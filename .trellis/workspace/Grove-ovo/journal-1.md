@@ -1588,3 +1588,58 @@ artifacts. All evidence uploads as secret-safe CI artifacts.
 
 - Proceed to PRD completion gaps: AC-08 cost_cap_exceeded trace field,
   Policy KB interface (17.4), Tool/Risk interface (17.5).
+
+
+## Session 48: PRD completion gaps (AC-08, 17.4, 17.5)
+
+**Date**: 2026-06-23
+**Task**: Close the 3 PRD-blocking gaps identified after Phase 7D wrap-up
+**Branch**: `feat/phase-7d-ci-security-supply-chain`
+
+### Summary
+
+Closed all three PRD-blocking gaps that prevented a demonstrable MVP: the
+AC-08 cost-cap trace field, the Policy Knowledge Base Dashboard interface
+(PRD 17.4), and the Tool Permission & Risk Rules read-only view + dry-run
+(PRD 17.5).
+
+### Main Changes
+
+- AC-08 (`1f1d2bc`): LLM runtime now persists a budget-blocked
+  `llm_call_logs` row (call_status=cancelled, budget_reason_code) instead of
+  silently returning; ticket service reflects that signal by merging
+  `cost_cap_exceeded=true` into `agent_traces.metadata`.
+- Policy KB (`aa5bf85`): 5 OperationsService methods + 5 operator routes
+  (versions list, documents list, create draft, publish, smoke test) and a
+  new Knowledge nav tab + PolicyKBView (upload form, version table, document
+  table, retrieval smoke test).
+- Tool/Risk (`3e2a410`): exported `RISK_RULE_DEFINITIONS` from guardrails;
+  3 methods + 3 routes (manifest, risk-rules, tool-dry-run); new Tools nav
+  tab + ToolRiskView (manifest table, risk-rules table, dry-run panel).
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `1f1d2bc` | feat: record cost_cap_exceeded in trace on budget overrun (AC-08) |
+| `aa5bf85` | feat: add Policy Knowledge Base Dashboard interface (PRD 17.4) |
+| `3e2a410` | feat: add Tool Permission & Risk Rules read-only view + dry-run (PRD 17.5) |
+
+### Testing
+
+- [OK] npm run lint, npm run typecheck
+- [OK] npm run test:api (18 pass, incl. policy KB + tool/risk route tests)
+- [OK] npm run test:web (3 pass, incl. new mockFetch branches)
+- [OK] npm test (full chain -> release readiness passed)
+- [OK] AGENTOPS_RUN_INTEGRATION=1 e2e: AC-08 cost-cap regression passes
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- PRD 17.5 "configure" (true DB-backed risk level / approval config) is
+  deferred — current Tool/Risk view is read-only + dry-run per agreed scope.
+- Remaining minor gaps (2 missing docs: security_eval.md, cost_governance.md)
+  not yet addressed.
