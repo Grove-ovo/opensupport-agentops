@@ -1643,3 +1643,38 @@ AC-08 cost-cap trace field, the Policy Knowledge Base Dashboard interface
   deferred — current Tool/Risk view is read-only + dry-run per agreed scope.
 - Remaining minor gaps (2 missing docs: security_eval.md, cost_governance.md)
   not yet addressed.
+
+
+## Session 47: Phase 7D wrap-up + PRD completion gaps (AC-08, 17.4, 17.5)
+
+**Date**: 2026-06-23
+**Task**: Phase 7D wrap-up + PRD completion gaps (AC-08, 17.4, 17.5)
+**Branch**: `feat/phase-7d-ci-security-supply-chain`
+
+### Summary
+
+Wrapped up Phase 7D CI security supply chain (archived), then closed the 3 PRD-blocking gaps: AC-08 cost_cap_exceeded trace field (budget-blocked calls now logged + flag merged into agent_traces.metadata), Policy KB Dashboard interface (upload/status/smoke-test via 5 operator routes + PolicyKBView), and Tool/Risk read-only view + dry-run (manifest + risk-rules + tool-dry-run via 3 routes + ToolRiskView). Full lint/typecheck/test chain + release readiness passed.
+
+### Main Changes
+
+(Add details)
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `1f1d2bc` | (see git log) |
+| `aa5bf85` | (see git log) |
+| `3e2a410` | (see git log) |
+
+### Testing
+
+- [OK] (Add test results)
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
