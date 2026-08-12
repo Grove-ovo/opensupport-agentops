@@ -142,6 +142,19 @@ test('mobile navigation does not overflow viewport', async (
   });
 });
 
+test('language choice persists across reloads', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Language' }).click();
+  await expect(page.getByRole('heading', { name: '概览' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '概览' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+});
+
 test('signed-out operators are sent to the identity provider', async ({ page }) => {
   await page.unroute('**/api/**');
   await page.route('**/api/v1/auth/session', (route) =>

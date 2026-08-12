@@ -34,6 +34,11 @@ Vitest covers render, mutation confirmation, and failure states. Playwright
 covers primary operator workflows and asserts no horizontal viewport overflow.
 API route tests verify confirmation schemas and command translation.
 
+Tests render components through the same required context providers as the
+production entry point. Localization changes additionally cover the visible
+language switch, persisted preference, document `lang` attribute, catalog
+parity through TypeScript, and fallback behavior for unknown dynamic statuses.
+
 ---
 
 ## Code Review Checklist

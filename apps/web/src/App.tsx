@@ -3,6 +3,7 @@ import { ApiError, api } from './api.js';
 import { AppShell } from './components/AppShell.js';
 import { StatePanel } from './components/StatePanel.js';
 import { useResource } from './hooks/useResource.js';
+import { useLocale, type TranslationKey } from './locales/index.js';
 import type { AuthSession, ViewName } from './types.js';
 import { ApprovalsView } from './views/ApprovalsView.js';
 import { OverviewView } from './views/OverviewView.js';
@@ -47,22 +48,22 @@ export function App() {
   }, []);
 
   if (authState === 'loading') {
-    return <AuthSurface title="Checking operator session" />;
+    return <AuthSurface title="auth.session.checking" />;
   }
   if (authState === 'signed_out') {
     return (
       <AuthSurface
-        title="Operator sign-in required"
-        detail="Local demo uses the bundled mock identity provider. Production uses the configured OIDC provider."
+        title="auth.signin.required"
+        detail="auth.signin.detail"
         action
       />
     );
   }
   if (authState === 'forbidden') {
-    return <AuthSurface title="Access not authorized" detail="Your identity does not include an AgentOps operator role or tenant scope." />;
+    return <AuthSurface title="auth.forbidden.title" detail="auth.forbidden.detail" />;
   }
   if (authState === 'error' || session === null) {
-    return <AuthSurface title="Identity service unavailable" detail="The operator session could not be verified." />;
+    return <AuthSurface title="auth.error.title" detail="auth.error.detail" />;
   }
 
   return (
@@ -85,6 +86,7 @@ function AuthenticatedApp({
   session: AuthSession;
   onLogout(): void;
 }) {
+  const { t } = useLocale();
   const [view, setView] = useState<ViewName>('overview');
   const [tenantId, setTenantId] = useState('');
   const tenants = useResource('tenants', api.tenants);
@@ -94,9 +96,9 @@ function AuthenticatedApp({
     if (!tenantId && tenants.data?.items[0]) setTenantId(tenants.data.items[0].id);
   }, [tenantId, tenants.data]);
 
-  if (tenants.loading && !tenants.data) return <div className="boot-state"><StatePanel kind="loading" title="Loading AgentOps" /></div>;
-  if (tenants.error && !tenants.data) return <div className="boot-state"><StatePanel kind="error" title="AgentOps unavailable" detail={tenants.error} onRetry={tenants.reload} /></div>;
-  if (!tenants.data?.items.length) return <div className="boot-state"><StatePanel kind="empty" title="No tenants configured" /></div>;
+  if (tenants.loading && !tenants.data) return <div className="boot-state"><StatePanel kind="loading" title={t('auth.loading.title')} /></div>;
+  if (tenants.error && !tenants.data) return <div className="boot-state"><StatePanel kind="error" title={t('auth.unavailable.title')} detail={tenants.error} onRetry={tenants.reload} /></div>;
+  if (!tenants.data?.items.length) return <div className="boot-state"><StatePanel kind="empty" title={t('auth.notenants.title')} /></div>;
   const content = tenantId ? {
     overview: <OverviewView tenantId={tenantId} />,
     traces: <TracesView tenantId={tenantId} />,
@@ -127,19 +129,20 @@ function AuthSurface({
   detail,
   action = false,
 }: {
-  title: string;
-  detail?: string;
+  title: TranslationKey;
+  detail?: TranslationKey;
   action?: boolean;
 }) {
+  const { t } = useLocale();
   return (
     <div className="auth-surface">
       <div className="auth-panel">
         <span className="auth-mark">OS</span>
-        <h1>{title}</h1>
-        {detail ? <p>{detail}</p> : null}
+        <h1>{t(title)}</h1>
+        {detail ? <p>{t(detail)}</p> : null}
         {action ? (
           <a className="button button-primary" href="/api/v1/auth/login">
-            Sign in with identity provider
+            {t('auth.signin.button')}
           </a>
         ) : null}
       </div>
