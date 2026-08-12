@@ -1757,3 +1757,36 @@ Improved the local production demo browser flow, made Vite proxy configurable fo
 ### Next Steps
 
 - None - task complete
+
+
+## Session 52: Complete dashboard localization
+
+**Date**: 2026-08-12
+**Task**: Complete dashboard localization
+**Branch**: `dev`
+
+### Summary
+
+Completed typed English/Chinese dashboard localization, localized all operator views, restored provider-aware tests and build, added dynamic status fallback, and verified desktop/mobile workflows.
+
+### Main Changes
+
+(Add details)
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c2a4b07` | (see git log) |
+
+### Testing
+
+- [OK] (Add test results)
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
