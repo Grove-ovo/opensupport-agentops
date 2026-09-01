@@ -69,7 +69,8 @@ reply is harder to detect than a *retryable* one.
 - State and delivery audit are atomic: no "sent but not recorded as sent"
   committed state.
 - A crash before `COMMIT` leaves the row `pending`, which is safely
-  **retryable** rather than silently terminal.
+  **retryable** rather than silently terminal — except the provider-success
+  case described under Accepted Residual Risk, which needs reconciliation.
 
 ### Negative
 
@@ -82,16 +83,33 @@ reply is harder to detect than a *retryable* one.
 
 ### Neutral / Accepted Residual Risk
 
-- **Commit-after-deliver window.** If the provider call succeeds but the
-  following `COMMIT` fails (e.g. a Postgres network partition), the row stays
-  `pending` and a retry re-delivers. This is de-duplicated by the provider-side
-  `idempotency_key` carried on the delivery command, so a retry using the **same**
-  key collapses to a duplicate/no-op at Chatwoot.
-- The unmitigated tail is a retry that supplies a **different** idempotency key
-  for the same logical reply. We accept this as low-likelihood (it requires both
-  a commit failure and a key change) in exchange for the stronger "never silently
-  drop a reply" guarantee. Tracked in
-  `docs/operations/known-risk-acceptance.md`.
+- **Ambiguous commit-after-deliver window.** If the provider call succeeds but
+  the following `COMMIT` fails (e.g. a Postgres network partition), the row stays
+  `pending` and a retry re-delivers. Chatwoot's create-message API exposes no
+  documented idempotency request key, and this API does not send the application
+  `idempotency_key` to the provider, so Chatwoot cannot de-duplicate the retry.
+  The outcome is genuinely ambiguous: the operator must reconcile against the
+  conversation in Chatwoot before retrying, not assume a same-key retry
+  collapses to a no-op. See "Recovery" below.
+- Every other failure mode is deterministic: a crash *before* provider success
+  leaves a retryable `pending` row, and the lock serializes concurrent
+  approvals so at most one delivery per committed action. Only the window
+  between provider success and `COMMIT` needs operator reconciliation. We
+  accept this low-likelihood window in exchange for the stronger "never
+  silently drop a reply" guarantee. Tracked in
+  `docs/operations/known-risk-acceptance.md` (R-1).
+
+### Recovery from the ambiguous window
+
+1. Stop retrying the approval while the row is `pending` — each retry can send
+   another public reply.
+2. Check the Chatwoot conversation for a message with the delivery command's
+   `content_hash`: present means the reply was sent; treat the action as
+   delivered and record the operator decision.
+3. Absent message, retrying the same operator action is safe and will not
+   double-send as long as the lock and the pending state still hold.
+
+## Alternatives Considered
 
 ## Alternatives Considered
 

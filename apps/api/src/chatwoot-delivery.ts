@@ -3,11 +3,15 @@ import {
   buildChatwootTransportRequest,
   FetchChatwootTransport,
   type ChatwootCredentialResolver,
+  type ChatwootTransport,
 } from '@opensupport/chatwoot';
+import { evaluateChatwootBaseUrl } from '@opensupport/shared';
 import type {
   ChatwootDeliveryCode,
   ChatwootDeliveryCommand,
   ChatwootDeliveryReceipt,
+  ChatwootUrlEvaluation,
+  ChatwootUrlPolicy,
 } from '@opensupport/shared';
 import type {
   ChatwootRuntimeConnection,
@@ -16,11 +20,11 @@ import type {
 } from './e2e-repository.js';
 
 export class PersistentChatwootDeliveryService {
-  readonly transport = new FetchChatwootTransport();
-
   constructor(
     readonly repository: ProductionE2ERepository,
     readonly secrets: ChatwootCredentialResolver,
+    readonly urlPolicy: ChatwootUrlPolicy | null = null,
+    readonly transport: ChatwootTransport = new FetchChatwootTransport(),
   ) {}
 
   async deliver(
@@ -28,6 +32,10 @@ export class PersistentChatwootDeliveryService {
     connection: ChatwootRuntimeConnection,
     executor?: QueryExecutor,
   ): Promise<ChatwootDeliveryReceipt> {
+    const baseUrl = evaluateRuntimeBaseUrl(connection.base_url, this.urlPolicy);
+    if (!baseUrl.ok) {
+      return failureReceipt(command, 'invalid_command', null);
+    }
     if (connection.api_token_ref === null) {
       return failureReceipt(command, 'credential_unavailable', null);
     }
@@ -52,7 +60,7 @@ export class PersistentChatwootDeliveryService {
       command,
       {
         tenant_id: connection.tenant_id,
-        base_url: connection.base_url,
+        base_url: baseUrl.normalized,
         account_id: connection.account_id,
         api_token_ref: connection.api_token_ref,
       },
@@ -154,13 +162,21 @@ export class PersistentChatwootDeliveryService {
 }
 
 export class ChatwootConversationService {
-  constructor(readonly secrets: ChatwootCredentialResolver) {}
+  constructor(
+    readonly secrets: ChatwootCredentialResolver,
+    readonly urlPolicy: ChatwootUrlPolicy | null = null,
+    readonly fetchFn: typeof fetch = fetch,
+  ) {}
 
   async handoff(
     connection: ChatwootRuntimeConnection,
     conversationId: string,
     deadlineAt: string,
   ): Promise<void> {
+    const baseUrl = evaluateRuntimeBaseUrl(connection.base_url, this.urlPolicy);
+    if (!baseUrl.ok) {
+      throw new Error(`chatwoot_url_policy_rejected:${baseUrl.reason}`);
+    }
     if (connection.api_token_ref === null) {
       throw new Error('Chatwoot API token is unavailable');
     }
@@ -170,7 +186,11 @@ export class ChatwootConversationService {
     );
     if (connection.assignee_id !== null || connection.team_id !== null) {
       await this.send(
-        `${conversationUrl(connection, conversationId)}/assignments`,
+        `${conversationUrl(
+          baseUrl.normalized,
+          connection.account_id,
+          conversationId,
+        )}/assignments`,
         {
           ...(connection.assignee_id === null
             ? {}
@@ -182,7 +202,11 @@ export class ChatwootConversationService {
       );
     }
     await this.send(
-      `${conversationUrl(connection, conversationId)}/toggle_status`,
+      `${conversationUrl(
+        baseUrl.normalized,
+        connection.account_id,
+        conversationId,
+      )}/toggle_status`,
       { status: 'open' },
       token,
       deadlineAt,
@@ -197,7 +221,7 @@ export class ChatwootConversationService {
   ): Promise<void> {
     const remaining = Date.parse(deadlineAt) - Date.now();
     if (remaining <= 0) throw new Error('Chatwoot handoff timed out');
-    const response = await fetch(url, {
+    const response = await this.fetchFn(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -286,12 +310,21 @@ function readProviderMessageId(body: unknown): string | null {
 }
 
 function conversationUrl(
-  connection: ChatwootRuntimeConnection,
+  baseUrl: string,
+  accountId: number,
   conversationId: string,
 ): string {
-  return `${connection.base_url.replace(/\/+$/, '')}/api/v1/accounts/${
-    connection.account_id
-  }/conversations/${conversationId}`;
+  return `${baseUrl.replace(/\/+$/, '')}/api/v1/accounts/${accountId}/conversations/${conversationId}`;
+}
+
+function evaluateRuntimeBaseUrl(
+  value: string,
+  policy: ChatwootUrlPolicy | null,
+): ChatwootUrlEvaluation {
+  if (policy === null) {
+    return { ok: true, normalized: value.replace(/\/+$/, '') };
+  }
+  return evaluateChatwootBaseUrl(value, policy);
 }
 
 function hash(value: string): string {

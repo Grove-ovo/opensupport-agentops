@@ -64,6 +64,8 @@ writeEnv('.env.ci.preflight', {
     '{"openai":"https://api.openai.com"}',
   AGENTOPS_MODEL_PRICING_JSON:
     '{"smoke-model":{"inputCostPerMillion":0.5,"outputCostPerMillion":1.5}}',
+  AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST: 'chatwoot-ci.example.invalid',
+  AGENTOPS_CHATWOOT_REQUIRE_HTTPS: 'true',
   CHATWOOT_WEBHOOK_SECRET: values.chatwootWebhook,
   CHATWOOT_API_TOKEN: values.chatwootToken,
   SMOKE_CHATWOOT_WEBHOOK_SECRET: '',
@@ -86,6 +88,8 @@ writeEnv('.env.ci.smoke', {
     '{"openai":"http://smoke-mock:18090"}',
   AGENTOPS_MODEL_PRICING_JSON:
     '{"smoke-model":{"inputCostPerMillion":0.5,"outputCostPerMillion":1.5}}',
+  AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST: 'smoke-mock',
+  AGENTOPS_CHATWOOT_REQUIRE_HTTPS: 'false',
   CHATWOOT_WEBHOOK_SECRET: '',
   CHATWOOT_API_TOKEN: '',
   SMOKE_CHATWOOT_WEBHOOK_SECRET: values.chatwootWebhook,

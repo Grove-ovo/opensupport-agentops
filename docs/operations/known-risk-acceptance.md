@@ -28,7 +28,7 @@ Source: `deliverables/gstack/pre-launch-check-agentops-2026-06-27.md`
 | 5 | 🟡 | Approval deliver-before-persist race (different idempotency keys) | Accept (mitigated) | 🟡 Closed w/ residual → R-1 | Row lock held across delivery; rationale in `../adr/ADR-003-approval-delivery-locking.md` |
 | 6 | 🟡 | `AGENTOPS_COOKIE_SECURE=false` | Fix | ✅ Closed | `apps/api/src/config.ts:166` defaults to `true` |
 | 7 | 🟡 | Integration/E2E not run (no Postgres+Redis) | Fix | ✅ Closed | CI `full-stack` job boots the production Compose stack and runs authenticated smoke + load |
-| 8 | 🟡 | CI `full-stack` used `continue-on-error: true` | Fix | ✅ Closed | Removed from `full-stack`; the only remaining `continue-on-error` is the **new non-blocking coverage job** (intentional, see D-3) |
+| 8 | 🟡 | CI `full-stack` used `continue-on-error: true` | Fix | ✅ Closed | Removed from `full-stack`; coverage is also a blocking gate after its real-service baseline stabilized (see D-3) |
 | 9 | 🟢 | secrets files at 0644 | Fix | ✅ Closed | `secrets/*` now `0600` |
 | 10 | 🟢 | Tool results unmasked into LLM prompt | Fix | ✅ Closed | Confirmed fixed in re-review |
 | 11 | 🟢 | Delivery catch block swallowed errors without logs | Fix | ✅ Closed | Confirmed fixed in re-review |
@@ -43,8 +43,8 @@ fully closed on this branch.
 
 | ID | Risk | Why accepted | Compensating control | Review trigger |
 |----|------|--------------|----------------------|----------------|
-| R-1 | Approval **commit-after-deliver** window: if delivery succeeds but the following `COMMIT` fails, a retry with a *different* idempotency key could double-send | Requires a commit failure **and** a key change; chosen over CAS-first because a silently dropped reply is worse than a retryable one | FOR UPDATE lock serializes concurrent approvals; same-key retries de-dupe at Chatwoot; documented in ADR-003 | Move to outbox/two-phase delivery if duplicate-reply incidents appear or sync-latency SLAs are added |
-| R-2 | SSRF allowlist is **operator-configured**, not enforced by default | The gate is only strong if `AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST` is populated in production; empty allowlist falls back to the IP-blacklist baseline | `AGENTOPS_CHATWOOT_REQUIRE_HTTPS` defaults to `true`; private-host blacklist always applies; `.env.production.example` ships a non-empty allowlist example | Make a non-empty allowlist a hard startup requirement in production if any tenant onboards an untrusted base URL |
+| R-1 | Approval **ambiguous commit-after-deliver** window: if delivery succeeds but the following `COMMIT` fails, a retry re-sends the public reply | Chatwoot's create-message API has no documented idempotency key and the application key is never sent to the provider, so the retry cannot be de-duplicated remotely; requires a commit failure after provider success, which is rare | FOR UPDATE lock serializes concurrent approvals; recovery procedure in ADR-003 (check the conversation by `content_hash` before retrying) | Move to outbox/two-phase delivery if duplicate-reply incidents appear or sync-latency SLAs are added |
+| R-2 | SSRF allowlist is **operator-configured**, not enforced by default | Fixed | ✅ Closed | Production fails closed: `apps/api/src/config.ts` rejects startup with an empty `AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST` when `NODE_ENV=production`; deploy preflight blocks on `chatwoot_allowlist_required`; stored URLs are re-validated at delivery/handoff so bypass rows cannot reach the network |
 
 ---
 
@@ -52,7 +52,7 @@ fully closed on this branch.
 
 | ID | Item | Decision | Plan |
 |----|------|----------|------|
-| D-3 | Test-coverage threshold not enforced; aggregate skews optimistic | Baseline measured honestly, non-blocking | `c8` baseline wired (`.c8rc.json`). The CI `coverage` job now runs the **integration** variant (`npm run coverage:integration`) against ephemeral Postgres/Redis, so I/O-heavy critical paths (`operations.ts`, repositories, persistent delivery, worker) are actually exercised instead of skipped. Two caveats remain **by design this iteration**: `check-coverage: false` (report-only, never fails CI) and `all: false` (files never imported are excluded, so the aggregate reads optimistic). Follow-up: once the integration baseline is stable, flip `check-coverage: true` at a realistic floor and evaluate `all: true` for full-tree honesty. The authoritative SSRF write-path gate (`normalizeHttpUrl`) is now unit-covered in `apps/api/src/operations-url.test.ts` regardless of DB availability. |
+| D-3 | Test-coverage threshold not enforced; aggregate skews optimistic | Fixed | `c8` now measures every production JavaScript module under API, Worker, and shared package build outputs (`all: true` with explicit `include` globs). CI runs the integration variant against ephemeral Postgres/Redis and fails below 80% lines/statements, 80% branches, or 85% functions. The first full-surface baseline was 84.86% lines/statements, 82.60% branches, and 88.39% functions. The authoritative SSRF write-path gate (`normalizeHttpUrl`) remains unit-covered regardless of DB availability. |
 | D-4 | Phase-staged validator scaffolding (43 `validate-phaseN.mjs`, 60+ serial `test` chain) | Defer | Remediation plan in `../test_topology_debt.md` |
 
 ---

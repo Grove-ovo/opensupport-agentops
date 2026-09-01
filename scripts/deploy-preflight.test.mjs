@@ -77,6 +77,7 @@ test('unsafe production configuration is blocked with stable reason codes', () =
       AGENTOPS_COOKIE_SECURE: 'false',
       AGENTOPS_PROVIDER_BASE_URLS_JSON:
         '{"openai":"http://127.0.0.1:18090"}',
+      AGENTOPS_CHATWOOT_REQUIRE_HTTPS: 'false',
       SMOKE_CHATWOOT_API_TOKEN: 'smoke-token',
     });
     const report = runDeployPreflight({
@@ -90,6 +91,7 @@ test('unsafe production configuration is blocked with stable reason codes', () =
       'build_version_mutable_or_placeholder',
       'https_policy_incomplete',
       'provider_origin_unsafe',
+      'chatwoot_https_required',
       'secret_file_permissions_unsafe',
       'smoke_credentials_present',
     ]) {
@@ -141,6 +143,8 @@ function createFixture() {
       '{"openai":"https://api.openai.com"}',
     AGENTOPS_MODEL_PRICING_JSON:
       '{"gpt-4.1-mini":{"inputCostPerMillion":0.4,"outputCostPerMillion":1.6}}',
+    AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST: 'chatwoot.acme.invalid',
+    AGENTOPS_CHATWOOT_REQUIRE_HTTPS: 'true',
     CHATWOOT_WEBHOOK_SECRET: 'C7v2N9m4R6x1T8q3W5k7F2h9',
     CHATWOOT_API_TOKEN: 'A9w3K6p1Y8r4M7n2Q5x9T3v6',
     GRAFANA_ADMIN_USER: 'agentops-admin',

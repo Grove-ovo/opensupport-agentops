@@ -68,11 +68,18 @@ export class PostgresOperationsService implements OperationsService {
     secrets: EnvironmentSecretResolver,
     readonly masterKeyReference: string,
     readonly masterKeyId: string,
-    readonly chatwootUrlPolicy: ChatwootUrlPolicy = PERMISSIVE_CHATWOOT_URL_POLICY,
+    readonly chatwootUrlPolicy: ChatwootUrlPolicy | null = null,
   ) {
     this.repository = new ProductionE2ERepository(pool);
-    this.delivery = new PersistentChatwootDeliveryService(this.repository, secrets);
-    this.conversations = new ChatwootConversationService(secrets);
+    this.delivery = new PersistentChatwootDeliveryService(
+      this.repository,
+      secrets,
+      chatwootUrlPolicy,
+    );
+    this.conversations = new ChatwootConversationService(
+      secrets,
+      chatwootUrlPolicy,
+    );
   }
 
   async getOverview(tenantId: string): Promise<DashboardOverviewRecord> {
@@ -349,9 +356,9 @@ export class PostgresOperationsService implements OperationsService {
       // already marked done. See docs/adr/ADR-003-approval-delivery-locking.md.
       // Residual window: if delivery succeeds (below) but the COMMIT that
       // follows fails (e.g. network partition to Postgres), the row stays
-      // 'pending' and a retry re-delivers. That re-delivery is de-duplicated by
-      // the provider-side idempotency_key; distinct keys are the accepted risk
-      // documented in the ADR.
+      // 'pending' and a retry can re-deliver. Chatwoot's create-message API has
+      // no documented idempotency request key, so this ambiguous outcome needs
+      // operator reconciliation as documented in the ADR.
       const delivery = await this.delivery.deliver(
         approvalDeliveryCommand(
           deliveryId,
@@ -712,7 +719,10 @@ export class PostgresOperationsService implements OperationsService {
        WHERE id = $1`,
       [
         row.id,
-        normalizeHttpUrl(input.baseUrl, this.chatwootUrlPolicy),
+        normalizeHttpUrl(
+          input.baseUrl,
+          this.chatwootUrlPolicy ?? PERMISSIVE_CHATWOOT_URL_POLICY,
+        ),
         input.accountId,
         input.inboxId,
         input.agentBotId,

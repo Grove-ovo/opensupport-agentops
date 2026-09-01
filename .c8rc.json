@@ -1,5 +1,11 @@
 {
-  "all": false,
+  "all": true,
+  "include": [
+    "apps/api/dist/**/*.js",
+    "apps/worker/dist/**/*.js",
+    "packages/*/dist/**/*.js"
+  ],
+  "extension": [".js"],
   "reporter": ["text-summary", "json-summary", "lcov"],
   "reports-dir": "coverage",
   "exclude": [
@@ -10,9 +16,9 @@
     "eval/**",
     "infra/**"
   ],
-  "check-coverage": false,
-  "lines": 70,
-  "branches": 70,
-  "functions": 70,
-  "statements": 70
+  "check-coverage": true,
+  "lines": 80,
+  "branches": 80,
+  "functions": 85,
+  "statements": 80
 }

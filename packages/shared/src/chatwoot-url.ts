@@ -1,4 +1,40 @@
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
+
+const BLOCKED_IPV4 = new BlockList();
+for (const [network, prefix] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+] as const) {
+  BLOCKED_IPV4.addSubnet(network, prefix, 'ipv4');
+}
+
+const BLOCKED_IPV6 = new BlockList();
+BLOCKED_IPV6.addAddress('::', 'ipv6');
+BLOCKED_IPV6.addAddress('::1', 'ipv6');
+for (const [network, prefix] of [
+  ['::ffff:0:0', 96],
+  ['64:ff9b:1::', 48],
+  ['100::', 64],
+  ['2001:2::', 48],
+  ['2001:db8::', 32],
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['ff00::', 8],
+] as const) {
+  BLOCKED_IPV6.addSubnet(network, prefix, 'ipv6');
+}
 
 /**
  * Policy applied to a Chatwoot `base_url` before it is trusted for delivery.
@@ -49,25 +85,20 @@ export function parseChatwootAllowlist(raw: string | undefined): string[] {
 }
 
 export function isPrivateHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase();
+  const host = normalizeIpLiteral(hostname);
   if (host === 'localhost' || host === '0.0.0.0') return true;
   const ip = isIP(host);
   if (ip === 0) return false;
-  if (ip === 4) {
-    return (
-      host.startsWith('127.') ||
-      host.startsWith('10.') ||
-      host.startsWith('169.254.') ||
-      host.startsWith('192.168.') ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
-    );
-  }
-  return (
-    host === '::1' ||
-    host.startsWith('fc') ||
-    host.startsWith('fd') ||
-    host.startsWith('fe80:')
-  );
+  return ip === 4
+    ? BLOCKED_IPV4.check(host, 'ipv4')
+    : BLOCKED_IPV6.check(host, 'ipv6');
+}
+
+function normalizeIpLiteral(hostname: string): string {
+  const host = hostname.trim().toLowerCase();
+  return host.startsWith('[') && host.endsWith(']')
+    ? host.slice(1, -1)
+    : host;
 }
 
 function matchesAllowlist(

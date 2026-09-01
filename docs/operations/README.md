@@ -5,11 +5,18 @@ The single "on-call starts here" page. It answers three questions fast:
 and links to the detailed procedures. Keep responses here short; put depth in
 the linked runbooks.
 
+> On the supported single-host topology Caddy terminates TLS, so every
+> `docker compose` command below must include the loopback override
+> `-f infra/docker/compose.caddy-loopback.yml`; without it the web port can
+> bind on every interface. The commands shown assume this topology.
+
 ## First 5 minutes (triage)
 
 ```sh
 # Service + dependency state
-docker compose --env-file .env.production -f infra/docker/compose.production.yml ps
+docker compose --env-file .env.production \
+  -f infra/docker/compose.production.yml \
+  -f infra/docker/compose.caddy-loopback.yml ps
 
 # Readiness probes
 curl -fsS http://127.0.0.1:8088/health/ready
@@ -17,7 +24,9 @@ curl -fsS http://127.0.0.1:8088/worker/health/ready
 
 # Prometheus targets + recent logs
 curl -fsS http://127.0.0.1:9090/api/v1/targets
-docker compose --env-file .env.production -f infra/docker/compose.production.yml \
+docker compose --env-file .env.production \
+  -f infra/docker/compose.production.yml \
+  -f infra/docker/compose.caddy-loopback.yml \
   logs --since 30m api worker web
 ```
 
@@ -47,7 +56,8 @@ Summary — full steps in [`deployment-runbook.md#rollback`](./deployment-runboo
 1. Stop new ingress at the upstream load balancer / TLS proxy.
 2. Capture logs and run a backup (`sh scripts/ops/backup.sh`).
 3. Set `AGENTOPS_BUILD_VERSION` to the previous immutable image tag.
-4. `docker compose ... up -d api worker web`, then verify readiness + Dashboard.
+4. `docker compose ... up -d api worker web` (with both `-f` files, as above),
+   then verify readiness + Dashboard.
 
 > Migrations are **forward-only**. If the previous build cannot read the migrated
 > schema, stop API/worker and restore the pre-rollout backup via

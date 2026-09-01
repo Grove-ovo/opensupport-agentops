@@ -104,6 +104,12 @@ export function loadApiConfig(
   const chatwootAllowlist = parseChatwootAllowlist(
     env.AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST,
   );
+  if (
+    env.NODE_ENV?.trim().toLowerCase() === 'production' &&
+    chatwootAllowlist.length === 0
+  ) {
+    issues.push('AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST:required_in_production');
+  }
   const providerBaseUrls = jsonRecord(
     env.AGENTOPS_PROVIDER_BASE_URLS_JSON,
     'AGENTOPS_PROVIDER_BASE_URLS_JSON',

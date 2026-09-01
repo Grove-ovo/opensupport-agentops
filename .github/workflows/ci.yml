@@ -50,15 +50,10 @@ jobs:
   coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Non-blocking baseline gate: publishes a coverage report and artifact but
-    # never fails the pipeline. Thresholds live in .c8rc.json (check-coverage is
-    # off this iteration); raise them in a follow-up once the baseline holds.
-    #
-    # This job runs the INTEGRATION variant against ephemeral Postgres/Redis so
-    # the I/O-heavy critical paths (operations.ts, repositories, persistent
-    # delivery, worker) are actually exercised. Without a DB the unit-only run
-    # skips those files and reports a misleadingly high aggregate.
-    continue-on-error: true
+    # Blocking coverage gate over every production API, Worker, and package
+    # module. The integration variant exercises the I/O-heavy paths against
+    # ephemeral Postgres/Redis; .c8rc.json also counts modules not imported by
+    # the test process so the aggregate cannot silently become optimistic.
 
     services:
       postgres:
@@ -116,7 +111,7 @@ jobs:
           path: |
             coverage/lcov.info
             coverage/coverage-summary.json
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 30
 
   browser:

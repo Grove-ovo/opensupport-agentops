@@ -36,6 +36,7 @@ export async function createRuntimeApp(config: ApiConfig): Promise<FastifyInstan
         dedupeTtlSeconds: config.dedupeTtlSeconds,
         pipelineDeadlineMs: config.pipelineDeadlineMs,
         approvalTtlMs: config.approvalTtlMs,
+        chatwootUrlPolicy: config.chatwootUrlPolicy,
         log: structuredLog,
       },
     );

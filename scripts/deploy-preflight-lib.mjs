@@ -53,6 +53,7 @@ export function runDeployPreflight(options) {
   validateSecretFiles(checks, env, repoRoot, composeFile);
   validateOidcAndPublicOrigin(checks, env);
   validateProviderConfiguration(checks, env);
+  validateChatwootConfiguration(checks, env);
   validateBuildAndPorts(checks, env);
   validateOperations(checks, env, repoRoot, composeFile);
   validateSmokeIsolation(checks, env);
@@ -130,6 +131,8 @@ function validateRequiredValues(checks, env) {
     'GRAFANA_ADMIN_PASSWORD_FILE',
     'AGENTOPS_PROVIDER_BASE_URLS_JSON',
     'AGENTOPS_MODEL_PRICING_JSON',
+    'AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST',
+    'AGENTOPS_CHATWOOT_REQUIRE_HTTPS',
     'CHATWOOT_WEBHOOK_SECRET',
     'CHATWOOT_API_TOKEN',
     'AGENTOPS_BACKUP_DIR',
@@ -321,6 +324,22 @@ function validateProviderConfiguration(checks, env) {
     ready(checks, 'model_pricing', 'model_pricing_valid', {
       count: Object.keys(pricing).length,
       config_hash: fingerprint(stableJson(pricing)),
+    });
+  }
+}
+
+function validateChatwootConfiguration(checks, env) {
+  const allowlist = (env.AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (allowlist.length === 0) {
+    blocked(checks, 'chatwoot_url_policy', 'chatwoot_allowlist_required');
+  } else if (env.AGENTOPS_CHATWOOT_REQUIRE_HTTPS !== 'true') {
+    blocked(checks, 'chatwoot_url_policy', 'chatwoot_https_required');
+  } else {
+    ready(checks, 'chatwoot_url_policy', 'chatwoot_url_policy_valid', {
+      allowlist_entries: allowlist.length,
     });
   }
 }

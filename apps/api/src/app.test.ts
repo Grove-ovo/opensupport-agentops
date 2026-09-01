@@ -80,6 +80,34 @@ test('configuration reads the deployment master key from a secret file', () => {
   }
 });
 
+test('production configuration requires an explicit Chatwoot host allowlist', () => {
+  const environment: NodeJS.ProcessEnv = {
+    ...validAuthEnvironment(),
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://agentops:agentops@localhost:5432/agentops',
+    REDIS_URL: 'redis://localhost:6379/0',
+    AGENTOPS_MASTER_KEY: `base64url:${Buffer.alloc(32, 3).toString('base64url')}`,
+  };
+  assert.throws(
+    () => loadApiConfig(environment),
+    (error: unknown) =>
+      error instanceof ConfigError &&
+      error.issues.includes(
+        'AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST:required_in_production',
+      ),
+  );
+
+  const config = loadApiConfig({
+    ...environment,
+    AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST:
+      'chatwoot.example.test, .support.example.test',
+  });
+  assert.deepEqual(config.chatwootUrlPolicy, {
+    allowlist: ['chatwoot.example.test', '.support.example.test'],
+    requireHttps: true,
+  });
+});
+
 function validAuthEnvironment(): NodeJS.ProcessEnv {
   return {
     AGENTOPS_OIDC_ISSUER: 'https://identity.example.test',

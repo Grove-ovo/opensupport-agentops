@@ -17,6 +17,7 @@ import { decideRuntimeMode } from '@opensupport/runtime-control';
 import type {
   AgentPipelineContext,
   ChatwootDeliveryCommand,
+  ChatwootUrlPolicy,
   GeneratedResponse,
   NewLLMCallLog,
   RuntimeModeDecision,
@@ -54,6 +55,7 @@ export interface ProductionTicketServiceOptions {
   dedupeTtlSeconds: number;
   pipelineDeadlineMs: number;
   approvalTtlMs: number;
+  chatwootUrlPolicy: ChatwootUrlPolicy | null;
   log?: StructuredLog;
 }
 
@@ -69,8 +71,15 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     readonly provider: LLMProviderAdapter,
     readonly options: ProductionTicketServiceOptions,
   ) {
-    this.delivery = new PersistentChatwootDeliveryService(repository, secrets);
-    this.conversations = new ChatwootConversationService(secrets);
+    this.delivery = new PersistentChatwootDeliveryService(
+      repository,
+      secrets,
+      options.chatwootUrlPolicy,
+    );
+    this.conversations = new ChatwootConversationService(
+      secrets,
+      options.chatwootUrlPolicy,
+    );
   }
 
   async handle(

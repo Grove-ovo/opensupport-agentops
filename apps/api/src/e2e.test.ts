@@ -206,6 +206,7 @@ integration(
         dedupeTtlSeconds: 86_400,
         pipelineDeadlineMs: 10_000,
         approvalTtlMs: 86_400_000,
+        chatwootUrlPolicy: null,
       },
     );
     const operations = new PostgresOperationsService(
@@ -817,6 +818,7 @@ integration(
         dedupeTtlSeconds: 86_400,
         pipelineDeadlineMs: 10_000,
         approvalTtlMs: 86_400_000,
+        chatwootUrlPolicy: null,
       },
     );
     const app = buildApp({

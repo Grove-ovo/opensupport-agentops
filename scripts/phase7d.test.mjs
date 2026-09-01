@@ -38,7 +38,18 @@ test('CI production preparation writes private ephemeral configuration', () => {
     assert.match(smoke, /SMOKE_OIDC_ISSUER=http:\/\/smoke-mock:18090/);
     assert.match(smoke, /SMOKE_OIDC_PUBLIC_ISSUER=http:\/\/127\.0\.0\.1:18090/);
     assert.match(smoke, /SMOKE_CHATWOOT_BASE_URL=http:\/\/smoke-mock:18090/);
+    assert.match(smoke, /AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST=smoke-mock/);
+    assert.match(smoke, /AGENTOPS_CHATWOOT_REQUIRE_HTTPS=false/);
     assert.match(smoke, /SMOKE_KEEP_DEMO_DATA=0/);
+    const preflight = readFileSync(
+      join(directory, '.env.ci.preflight'),
+      'utf8',
+    );
+    assert.match(
+      preflight,
+      /AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST=chatwoot-ci\.example\.invalid/,
+    );
+    assert.match(preflight, /AGENTOPS_CHATWOOT_REQUIRE_HTTPS=true/);
     assert.ok(!result.stdout.includes('AGENTOPS_POSTGRES_PASSWORD'));
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -100,4 +111,30 @@ test('Trivy allowlist generation rejects expired exceptions', () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('coverage gate measures all production modules and blocks regressions', () => {
+  const config = JSON.parse(readFileSync(resolve('.c8rc.json'), 'utf8'));
+  assert.equal(config.all, true);
+  assert.equal(config['check-coverage'], true);
+  assert.deepEqual(config.include, [
+    'apps/api/dist/**/*.js',
+    'apps/worker/dist/**/*.js',
+    'packages/*/dist/**/*.js',
+  ]);
+  assert.deepEqual(config.extension, ['.js']);
+  assert.equal(config.lines, 80);
+  assert.equal(config.statements, 80);
+  assert.equal(config.branches, 80);
+  assert.equal(config.functions, 85);
+
+  const workflow = readFileSync(resolve('.github/workflows/ci.yml'), 'utf8');
+  const coverageStart = workflow.indexOf('\n  coverage:\n');
+  const browserStart = workflow.indexOf('\n  browser:\n');
+  assert.ok(coverageStart >= 0);
+  assert.ok(browserStart > coverageStart);
+  const coverageJob = workflow.slice(coverageStart, browserStart);
+  assert.ok(!coverageJob.includes('continue-on-error'));
+  assert.match(coverageJob, /run: npm run coverage:integration/u);
+  assert.match(coverageJob, /if-no-files-found: error/u);
 });

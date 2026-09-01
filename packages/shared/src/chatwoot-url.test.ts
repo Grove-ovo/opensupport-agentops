@@ -21,7 +21,7 @@ test('parseChatwootAllowlist trims, lowercases, and drops blanks', () => {
   assert.deepEqual(parseChatwootAllowlist(''), []);
 });
 
-test('isPrivateHostname flags loopback, link-local, and RFC1918 ranges', () => {
+test('isPrivateHostname flags non-public IPv4 and IPv6 ranges', () => {
   for (const host of [
     'localhost',
     '127.0.0.1',
@@ -30,11 +30,21 @@ test('isPrivateHostname flags loopback, link-local, and RFC1918 ranges', () => {
     '192.168.0.1',
     '172.16.0.1',
     '::1',
+    '[::1]',
     'fd00::1',
+    '[fe90::1]',
+    'ff02::1',
+    '::ffff:127.0.0.1',
+    '198.51.100.10',
   ]) {
     assert.equal(isPrivateHostname(host), true, host);
   }
-  for (const host of ['chatwoot.example.com', '8.8.8.8', '172.32.0.1']) {
+  for (const host of [
+    'chatwoot.example.com',
+    '8.8.8.8',
+    '172.32.0.1',
+    '2001:4860:4860::8888',
+  ]) {
     assert.equal(isPrivateHostname(host), false, host);
   }
 });
@@ -59,6 +69,22 @@ test('private hosts are rejected before any allowlist check (DNS-free)', () => {
   assert.deepEqual(
     evaluateChatwootBaseUrl('http://127.0.0.1:3000', policy()),
     { ok: false, reason: 'private_host' },
+  );
+  for (const value of [
+    'https://[::1]',
+    'https://[fd00::1]',
+    'https://[fe90::1]',
+    'https://[::ffff:127.0.0.1]',
+  ]) {
+    assert.deepEqual(
+      evaluateChatwootBaseUrl(value, policy()),
+      { ok: false, reason: 'private_host' },
+      value,
+    );
+  }
+  assert.equal(
+    evaluateChatwootBaseUrl('https://[2001:4860:4860::8888]', policy()).ok,
+    true,
   );
 });
 
