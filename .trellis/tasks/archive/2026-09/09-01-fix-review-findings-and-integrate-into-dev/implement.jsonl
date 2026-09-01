@@ -1,0 +1,6 @@
+{"file":".trellis/spec/integrations/phase-3c-chatwoot-delivery.md","reason":"Persistent delivery policy and stable failure contract."}
+{"file":".trellis/spec/infra/phase-3e-approval-actions.md","reason":"Approval locking, retry, and residual-risk contract."}
+{"file":".trellis/spec/infra/phase-6e-production-operations.md","reason":"Supported Caddy host Compose requirements."}
+{"file":".trellis/spec/infra/phase-7d-ci-security-supply-chain.md","reason":"Blocking CI evidence and artifact requirements."}
+{"file":".trellis/spec/guides/cross-layer-thinking-guide.md","reason":"URL policy propagation across configuration, storage, and transport boundaries."}
+{"file":".trellis/tasks/09-01-fix-review-findings-and-integrate-into-dev/research/chatwoot-delivery-idempotency.md","reason":"Primary-source findings on Chatwoot message idempotency."}

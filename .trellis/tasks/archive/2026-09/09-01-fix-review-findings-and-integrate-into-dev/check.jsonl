@@ -1,0 +1,5 @@
+{"file":".trellis/spec/integrations/phase-3c-chatwoot-delivery.md","reason":"Verify delivery validation and test coverage."}
+{"file":".trellis/spec/infra/phase-3e-approval-actions.md","reason":"Verify approval behavior and documentation accuracy."}
+{"file":".trellis/spec/infra/phase-6e-production-operations.md","reason":"Verify runbook commands preserve loopback-only exposure."}
+{"file":".trellis/spec/infra/phase-7d-ci-security-supply-chain.md","reason":"Verify coverage and evidence fail closed."}
+{"file":".trellis/tasks/09-01-fix-review-findings-and-integrate-into-dev/research/chatwoot-delivery-idempotency.md","reason":"Verify no unsupported provider-side guarantee remains."}
