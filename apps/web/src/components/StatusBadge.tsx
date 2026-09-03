@@ -24,7 +24,7 @@ const SUCCESS_VALUES = new Set([
 ]);
 
 export function StatusBadge({ value }: StatusBadgeProps) {
-  const { t } = useLocale();
+  const { translateDynamic } = useLocale();
   const normalized = value.toLowerCase();
   const tone = ALERT_VALUES.has(normalized)
     ? 'danger'
@@ -33,6 +33,6 @@ export function StatusBadge({ value }: StatusBadgeProps) {
       : SUCCESS_VALUES.has(normalized)
         ? 'success'
         : 'neutral';
-  const label = t(`status.${normalized}`);
+  const label = translateDynamic(`status.${normalized}`) ?? value;
   return <span className={`status-badge status-${tone}`}>{label}</span>;
 }

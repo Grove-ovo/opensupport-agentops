@@ -47,6 +47,7 @@ export function AppShell({
   onLogout,
 }: AppShellProps) {
   const { t } = useLocale();
+  const activeLabelKey = NAV_ITEMS.find((item) => item.id === view)?.labelKey;
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -76,7 +77,7 @@ export function AppShell({
         <header className="topbar">
           <div>
             <span className="eyebrow">{t('shell.eyebrow')}</span>
-            <h1>{t(NAV_ITEMS.find((item) => item.id === view)?.labelKey ?? '')}</h1>
+            <h1>{activeLabelKey ? t(activeLabelKey) : ''}</h1>
           </div>
           <div className="operator-tools">
             <label className="tenant-picker">

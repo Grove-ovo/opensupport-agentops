@@ -1,4 +1,6 @@
-export const zh: Record<string, string> = {
+import type { TranslationKey } from './en.js';
+
+export const zh = {
   // 品牌
   'brand.name': 'OpenSupport',
 
@@ -81,6 +83,13 @@ export const zh: Record<string, string> = {
   'status.not_shipped': '未发货',
   'status.exception': '异常',
   'status.suspended': '已暂停',
+  'status.low': '低',
+  'status.medium': '中',
+  'status.high': '高',
+  'status.verified': '已验证',
+  'status.unverified': '未验证',
+  'status.duplicate': '重复',
+  'status.fail': '未通过',
   'status.complaint_escalation': '投诉升级',
   'status.order_status': '订单状态',
   'status.logistics_query': '物流查询',
@@ -177,7 +186,7 @@ export const zh: Record<string, string> = {
   'approval.escalate': '升级',
   'approval.reject': '拒绝',
   'approval.selectall': '全选待处理 ({count})',
-  'approval.confirm.title': '{action} 审批',
+  'approval.confirm.title': '{action}审批',
   'approval.confirm.approve.detail': '这将使用不可变审批快照向客户发送公开回复。',
   'approval.confirm.escalate.detail': '这将更改审批状态并在审计日志中记录运营员操作。',
   'approval.reply': '回复',
@@ -342,10 +351,10 @@ export const zh: Record<string, string> = {
   'tool.error.failed': '工具试运行失败',
   'tool.result.summary': '试运行 {status} ({code})',
 
-  // 语言切换
+  // 语言切换器
   'lang.switch.aria': '语言',
   'lang.switch.en': '切换到英文',
   'lang.switch.zh': '切换到中文',
   'lang.en': 'EN',
   'lang.zh': '中文',
-};
+} satisfies Readonly<Record<TranslationKey, string>>;

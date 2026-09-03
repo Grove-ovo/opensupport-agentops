@@ -1,4 +1,4 @@
-export const en: Record<string, string> = {
+export const en = {
   // Brand
   'brand.name': 'OpenSupport',
 
@@ -81,6 +81,13 @@ export const en: Record<string, string> = {
   'status.not_shipped': 'not_shipped',
   'status.exception': 'exception',
   'status.suspended': 'suspended',
+  'status.low': 'low',
+  'status.medium': 'medium',
+  'status.high': 'high',
+  'status.verified': 'verified',
+  'status.unverified': 'unverified',
+  'status.duplicate': 'duplicate',
+  'status.fail': 'fail',
   'status.complaint_escalation': 'complaint_escalation',
   'status.order_status': 'order_status',
   'status.logistics_query': 'logistics_query',
@@ -348,4 +355,6 @@ export const en: Record<string, string> = {
   'lang.switch.zh': 'Switch to Chinese',
   'lang.en': 'EN',
   'lang.zh': '中文',
-};
+} as const;
+
+export type TranslationKey = keyof typeof en;

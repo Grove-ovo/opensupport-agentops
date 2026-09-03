@@ -3,7 +3,7 @@ import { ApiError, api } from './api.js';
 import { AppShell } from './components/AppShell.js';
 import { StatePanel } from './components/StatePanel.js';
 import { useResource } from './hooks/useResource.js';
-import { LocaleProvider, useLocale } from './locales/index.js';
+import { LocaleProvider, useLocale, type TranslationKey } from './locales/index.js';
 import type { AuthSession, ViewName } from './types.js';
 import { ApprovalsView } from './views/ApprovalsView.js';
 import { OverviewView } from './views/OverviewView.js';
@@ -137,8 +137,8 @@ function AuthSurface({
   detail,
   action = false,
 }: {
-  title: string;
-  detail?: string;
+  title: TranslationKey;
+  detail?: TranslationKey;
   action?: boolean;
 }) {
   const { t } = useLocale();

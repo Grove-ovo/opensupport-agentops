@@ -5,7 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.js';
 import { StatePanel } from '../components/StatePanel.js';
 import { StatusBadge } from '../components/StatusBadge.js';
 import { useResource } from '../hooks/useResource.js';
-import { useLocale } from '../locales/index.js';
+import { useLocale, type TranslationKey } from '../locales/index.js';
 import type { Approval } from '../types.js';
 
 interface ApprovalsViewProps {
@@ -13,6 +13,13 @@ interface ApprovalsViewProps {
 }
 
 type ApprovalAction = 'approve' | 'edit' | 'reject' | 'escalate';
+
+const APPROVAL_ACTION_LABELS = {
+  approve: 'approval.approve',
+  edit: 'approval.edit',
+  reject: 'approval.reject',
+  escalate: 'approval.escalate',
+} satisfies Record<ApprovalAction, TranslationKey>;
 
 export function ApprovalsView({ tenantId }: ApprovalsViewProps) {
   const { t, locale } = useLocale();
@@ -28,6 +35,8 @@ export function ApprovalsView({ tenantId }: ApprovalsViewProps) {
     () => (approvals.data?.items ?? []).filter((a) => a.state === 'pending'),
     [approvals.data],
   );
+
+  const selectedActionLabel = selection ? t(APPROVAL_ACTION_LABELS[selection.action]) : '';
 
   const toggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -165,9 +174,9 @@ export function ApprovalsView({ tenantId }: ApprovalsViewProps) {
       ) : null}
       <ConfirmDialog
         open={selection !== null}
-        title={t('approval.confirm.title', { action: capitalize(selection?.action ?? '') })}
+        title={t('approval.confirm.title', { action: selectedActionLabel })}
         detail={selection?.action === 'approve' || selection?.action === 'edit' ? t('approval.confirm.approve.detail') : t('approval.confirm.escalate.detail')}
-        confirmLabel={capitalize(selection?.action ?? '')}
+        confirmLabel={selectedActionLabel}
         danger={selection?.action === 'reject'}
         busy={busy}
         onCancel={() => setSelection(null)}
@@ -185,8 +194,4 @@ export function ApprovalsView({ tenantId }: ApprovalsViewProps) {
       </ConfirmDialog>
     </div>
   );
-}
-
-function capitalize(value: string) {
-  return value ? value[0]!.toUpperCase() + value.slice(1) : '';
 }

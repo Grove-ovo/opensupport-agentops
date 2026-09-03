@@ -2,6 +2,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.js';
+import { StatusBadge } from './components/StatusBadge.js';
+import { LocaleProvider } from './locales/index.js';
 
 const TENANT_ID = '00000000-0000-4000-8000-000000000001';
 const APPROVAL_ID = '00000000-0000-4000-8000-000000000002';
@@ -117,6 +119,47 @@ describe('operations dashboard', () => {
     await screen.findByText('18');
     expect(screen.getAllByRole('button', { name: '概览' }).length).toBeGreaterThan(0);
     expect(document.documentElement.lang).toBe('zh-CN');
+  });
+
+  it('switches every operator workflow to Chinese and persists the locale', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('18');
+
+    await user.click(screen.getByRole('button', { name: 'Language' }));
+
+    expect(document.documentElement.lang).toBe('zh-CN');
+    expect(localStorage.getItem('agentops-locale')).toBe('zh');
+    expect(screen.getByRole('heading', { name: '概览' })).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: '知识库' })[0]!);
+    expect(await screen.findByRole('heading', { name: '新策略文档' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '冒烟测试' })).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: '工具' })[0]!);
+    expect(await screen.findByRole('heading', { name: '护栏' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '工具测试' })).toBeInTheDocument();
+    expect(await screen.findByText('低')).toBeInTheDocument();
+    expect(screen.getByText('中')).toBeInTheDocument();
+    expect(screen.getByText('P0')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: '审批' })[0]!);
+    await screen.findByText('Order ORD-100 is shipped.');
+    await user.click(screen.getByRole('button', { name: '通过' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: '通过审批' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: '通过' })).toBeInTheDocument();
+  });
+
+  it('renders unknown status values instead of translation keys', () => {
+    render(
+      <LocaleProvider>
+        <StatusBadge value="P0" />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByText('P0')).toBeInTheDocument();
+    expect(screen.queryByText('status.p0')).not.toBeInTheDocument();
   });
 });
 
