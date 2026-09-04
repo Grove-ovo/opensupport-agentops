@@ -1,0 +1,8 @@
+{"file":".trellis/spec/frontend/index.md","reason":"Frontend merge conflicts must follow the dashboard package guidance."}
+{"file":".trellis/spec/frontend/directory-structure.md","reason":"Keep localization components, views, and tests in established locations."}
+{"file":".trellis/spec/frontend/component-guidelines.md","reason":"Preserve component, confirmation, and accessibility contracts while resolving conflicts."}
+{"file":".trellis/spec/frontend/state-management.md","reason":"Reconcile locale persistence without disturbing authoritative view and server state."}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"Localization merge must retain desktop/mobile, persistence, fallback, and provider-based test coverage."}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"Localization catalogs and dynamic status fallbacks must keep strict key parity."}
+{"file":".trellis/spec/frontend/phase-6c-operations-dashboard.md","reason":"Ensure merge resolution does not regress operator mutation and dashboard contracts."}
+{"file":".trellis/tasks/09-01-merge-project-copies/research/repository-merge-analysis.md","reason":"Provides source topology, merge-base analysis, conflict scope, and the selected consolidation strategy."}

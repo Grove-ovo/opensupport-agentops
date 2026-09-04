@@ -107,3 +107,37 @@ Connected OpenCode Zen in production, completed real Chatwoot-to-AgentOps E2E, r
 ### Next Steps
 
 - None - task complete
+
+## Session 62: Fix review findings and integrate into dev
+
+**Date**: 2026-09-01
+**Task**: Fix review findings and integrate into dev (09-01)
+**Branch**: `fix/ssrf-allowlist-and-quality-hardening` → `dev`
+
+### Summary
+
+Closed the actionable dev...HEAD review findings: bracketed-IPv6/non-public-range SSRF blocking, production fail-closed allowlist, delivery/handoff-side URL re-validation, blocking c8 coverage gate, preflight allowlist checks, honest ADR-003/known-risk idempotency wording, and Caddy loopback compose commands in the operations entry point. Mixed files were split so only task hunks were committed; the 43 pre-existing unrelated worktree changes were preserved.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `6e54e23` | fix(security): close SSRF production gaps and make review claims honest |
+
+Merged into local `dev` by fast-forward (not pushed).
+
+### Testing
+
+- [OK] npm run build (tsc -b)
+- [OK] npm run lint
+- [OK] test:shared 8/8, test:api 27 pass (3 integration skipped), phase7d 4/4, deploy-preflight 3/3
+- [OK] Real-service integration: e2e 2/2, integration 1/1 against local Postgres (55432) / Redis (56379)
+- Fixed during verification: chatwoot-delivery.test.ts used invalid RuntimeMode 'approval' -> 'assist'
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- Pre-existing dirty worktree (RAG wiring, provider diagnostics, evidence excerpts, Docker hardening, recovery drill) remains uncommitted on the feature branch for its own task.

@@ -1,0 +1,6 @@
+{"file":".trellis/spec/frontend/index.md","reason":"Review the consolidated frontend against its package-level guidance."}
+{"file":".trellis/spec/frontend/component-guidelines.md","reason":"Check accessibility and confirmation boundaries after conflict resolution."}
+{"file":".trellis/spec/frontend/quality-guidelines.md","reason":"Defines required localization, responsive, Vitest, build, and Playwright verification."}
+{"file":".trellis/spec/frontend/type-safety.md","reason":"Check catalog parity, strict keys, and dynamic fallback behavior."}
+{"file":".trellis/spec/frontend/phase-6c-operations-dashboard.md","reason":"Check that dashboard security and state-machine behavior survived the merge."}
+{"file":".trellis/tasks/09-01-merge-project-copies/research/repository-merge-analysis.md","reason":"Verify source commits, refs, files, and conflict decisions against the merge analysis."}
