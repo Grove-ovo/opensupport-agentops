@@ -71,6 +71,8 @@ export interface ToolAuditRecord {
   input_hash: string;
   output_hash: string | null;
   created_at: string;
+  /** 实际执行次数(含重试);验证 manifest.max_retries 与执行一致。 */
+  attempts?: number;
 }
 
 export interface ToolCallResult<T = Record<string, unknown>> {

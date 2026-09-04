@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { ToolCallRequest, ToolName } from '@opensupport/shared';
 import {
   MockBusinessRepository,
+  TOOL_MANIFESTS,
   TOOL_MANIFEST_VERSION_ID,
   ToolExecutor,
 } from './index.js';
@@ -139,6 +140,89 @@ test('rejects idempotency reuse with different arguments and manifest versions',
   assert.equal(versionMismatch.code, 'manifest_version_mismatch');
 });
 
+test('retries transient failures within manifest bounds and reports attempts', async () => {
+  const executor = createExecutor();
+  // ORDER-TRANSIENT 失败一次后恢复;get_order_status max_retries=1。
+  const recovered = await executor.execute(
+    request('get_order_status', { order_id: 'ORDER-TRANSIENT' }, 'order:read'),
+    { now },
+  );
+  assert.equal(recovered.code, 'ok');
+  assert.equal(recovered.status, 'succeeded');
+  assert.equal(recovered.audit.attempts, 2);
+});
+
+test('exhausts retries for permanent retryable failures', async () => {
+  const executor = createExecutor();
+  const exhausted = await executor.execute(
+    request('get_order_status', { order_id: 'ORDER-RETRY' }, 'order:read'),
+    { now },
+  );
+  assert.equal(exhausted.code, 'retryable_error');
+  assert.equal(exhausted.retryable, true);
+  // 1 次初始执行 + manifest.max_retries=1 次重试。
+  assert.equal(exhausted.audit.attempts, 2);
+});
+
+test('never auto-retries non-idempotent tools even with retry budget', async () => {
+  const executor = new ToolExecutor(
+    new MockBusinessRepository([
+      {
+        tenant_id: tenantId,
+        contact_id: 'contact-1',
+        order_id: 'ORDER-RETRY',
+        order_status: 'processing',
+        logistics_status: 'not_shipped',
+        tracking_number: null,
+        refund_eligible: true,
+        refund_reason: null,
+        failure_mode: 'retryable',
+      },
+    ]),
+    {
+      ...TOOL_MANIFESTS,
+      get_order_status: {
+        ...TOOL_MANIFESTS.get_order_status,
+        max_retries: 2,
+        idempotent: false,
+      },
+    },
+  );
+  const result = await executor.execute(
+    request('get_order_status', { order_id: 'ORDER-RETRY' }, 'order:read'),
+    { now },
+  );
+  assert.equal(result.code, 'retryable_error');
+  assert.equal(result.audit.attempts, 1);
+});
+
+test('stops retrying when the timeout budget cannot fit the next attempt', async () => {
+  // latency=800、timeout=1500:首次尝试 0-800 失败,退避后下一次尝试
+  // 至少需要 800+100+800=1700ms > 1500ms,因此不重试。
+  const executor = createExecutor({ get_order_status: 800 });
+  const result = await executor.execute(
+    request('get_order_status', { order_id: 'ORDER-RETRY' }, 'order:read'),
+    { now },
+  );
+  assert.equal(result.code, 'retryable_error');
+  assert.equal(result.audit.attempts, 1);
+});
+
+test('retry backoff is deterministic for identical requests', async () => {
+  const first = await createExecutor().execute(
+    request('get_order_status', { order_id: 'ORDER-TRANSIENT' }, 'order:read'),
+    { now },
+  );
+  const second = await createExecutor().execute(
+    request('get_order_status', { order_id: 'ORDER-TRANSIENT' }, 'order:read'),
+    { now },
+  );
+  assert.equal(first.code, 'ok');
+  assert.equal(second.code, 'ok');
+  assert.equal(second.audit.created_at, first.audit.created_at);
+  assert.equal(second.result_id, first.result_id);
+});
+
 function createExecutor(latencyByTool: Readonly<Record<string, number>> = {}) {
   return new ToolExecutor(
     new MockBusinessRepository(
@@ -173,6 +257,17 @@ function createExecutor(latencyByTool: Readonly<Record<string, number>> = {}) {
           refund_eligible: true,
           refund_reason: null,
           failure_mode: 'retryable',
+        },
+        {
+          tenant_id: tenantId,
+          contact_id: 'contact-1',
+          order_id: 'ORDER-TRANSIENT',
+          order_status: 'shipped',
+          logistics_status: 'in_transit',
+          tracking_number: 'TRACK-TRANSIENT',
+          refund_eligible: true,
+          refund_reason: null,
+          transient_failures: 1,
         },
       ],
       latencyByTool,

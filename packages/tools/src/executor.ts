@@ -92,13 +92,33 @@ export class ToolExecutor {
       return createResult(request, manifest, 'timed_out', null, now);
     }
 
-    const outcome = executeBusinessTool(request, this.repository);
+    // P1-A bounded retry: manifest.max_retries 与真实执行一致。
+    // 仅当结果可重试且工具幂等时才自动重试(写动作永不自动重复);
+    // 重试受 deadline/timeout 预算约束,退避为指数 + 确定性 jitter。
+    const maxAttempts = 1 + manifest.max_retries;
+    const startMs = Date.parse(now);
+    let elapsedMs = 0;
+    let attempts = 0;
+    let outcome: BusinessOutcome = { code: 'retryable_error', data: null };
+    while (attempts < maxAttempts) {
+      attempts += 1;
+      elapsedMs += latency;
+      outcome = executeBusinessTool(request, this.repository);
+      if (outcome.code !== 'retryable_error' || !manifest.idempotent) break;
+      if (attempts >= maxAttempts) break;
+      const backoffMs = retryBackoffMs(request.idempotency_key, attempts);
+      // 下一次尝试无法在预算内完成时停止重试,返回最后一次结果。
+      if (startMs + elapsedMs + backoffMs + latency > timeoutAt) break;
+      elapsedMs += backoffMs;
+    }
+
     const result = createResult(
       request,
       manifest,
       outcome.code,
       outcome.data,
-      new Date(Date.parse(now) + latency).toISOString(),
+      new Date(startMs + elapsedMs).toISOString(),
+      attempts,
     );
     if (manifest.idempotent && result.status === 'succeeded') {
       this.idempotencyResults.set(idempotencyScope, {
@@ -108,6 +128,22 @@ export class ToolExecutor {
     }
     return result;
   }
+}
+
+// 指数退避 + 确定性 jitter:延迟由 idempotency_key 与尝试次数共同
+// 派生(同请求重放得到相同时间线),jitter 上限为该级退避基数。
+const RETRY_BACKOFF_BASE_MS = 100;
+
+function retryBackoffMs(idempotencyKey: string, attempt: number): number {
+  const base = RETRY_BACKOFF_BASE_MS * 2 ** (attempt - 1);
+  const jitter = Number.parseInt(
+    createHash('sha256')
+      .update(`${idempotencyKey}:${attempt}`, 'utf8')
+      .digest('hex')
+      .slice(0, 8),
+    16,
+  );
+  return base + (jitter % RETRY_BACKOFF_BASE_MS);
 }
 
 function executeBusinessTool(
@@ -135,6 +171,9 @@ function executeBusinessTool(
     order.contact_id !== request.contact_id
   ) {
     return { code: 'unauthorized_order', data: null };
+  }
+  if (repository.consumeTransientFailure(order.order_id)) {
+    return { code: 'retryable_error', data: null };
   }
   if (order.failure_mode === 'retryable') {
     return { code: 'retryable_error', data: null };
@@ -246,6 +285,7 @@ function createResult(
   code: ToolResultCode,
   data: Record<string, unknown> | null,
   createdAt: string,
+  attempts = 1,
 ): ToolCallResult {
   const succeeded = code === 'ok';
   const outputHash = data === null ? null : hashJson(data);
@@ -284,6 +324,7 @@ function createResult(
       input_hash: hashJson(request.arguments),
       output_hash: outputHash,
       created_at: createdAt,
+      attempts,
     },
   };
 }
