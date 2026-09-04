@@ -52,6 +52,71 @@ test('maps Anthropic text blocks and usage', async () => {
   });
 });
 
+test('falls back to estimated usage when the gateway omits usage', async () => {
+  const adapter = new HttpLLMProviderAdapter(
+    { opencode: 'https://gateway.example' },
+    async () =>
+      Response.json({
+        choices: [{ message: { content: '{"reply":"ok"}' } }],
+      }),
+  );
+
+  const result = await adapter.invoke(providerRequest('opencode'));
+
+  assert.equal(result.output, '{"reply":"ok"}');
+  // length/4 heuristic: 'prompt text' (11 chars) -> 3, '{"reply":"ok"}' (14) -> 4
+  assert.equal(result.inputTokens, 3);
+  assert.equal(result.outputTokens, 4);
+});
+
+test('joins array-of-parts message content from gateways', async () => {
+  const adapter = new HttpLLMProviderAdapter(
+    { opencode: 'https://gateway.example' },
+    async () =>
+      Response.json({
+        choices: [
+          {
+            message: {
+              content: [
+                { type: 'text', text: '{"reply":' },
+                { type: 'text', text: '"ok"}' },
+              ],
+            },
+          },
+        ],
+        usage: { prompt_tokens: 5, completion_tokens: 2 },
+      }),
+  );
+
+  assert.deepEqual(await adapter.invoke(providerRequest('opencode')), {
+    output: '{"reply":"ok"}',
+    inputTokens: 5,
+    outputTokens: 2,
+  });
+});
+
+test('emits a diagnostic with a body snippet on empty content', async () => {
+  const events: Array<Record<string, unknown>> = [];
+  const adapter = new HttpLLMProviderAdapter(
+    { opencode: 'https://gateway.example' },
+    async () => Response.json({ choices: [{ message: { content: '' } }] }),
+    (event) => events.push({ ...event }),
+  );
+
+  await assert.rejects(
+    adapter.invoke(providerRequest('opencode')),
+    (error) =>
+      error instanceof ProviderAdapterError &&
+      error.code === 'invalid_provider_response',
+  );
+  assert.equal(events.length, 1);
+  assert.equal(events[0]?.error_code, 'invalid_provider_response');
+  assert.equal(
+    String(events[0]?.body_snippet).includes('choices'),
+    true,
+  );
+});
+
 test('returns stable provider adapter errors', async () => {
   const adapter = new HttpLLMProviderAdapter(
     { openai: 'https://provider.example' },

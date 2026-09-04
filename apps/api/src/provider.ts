@@ -8,6 +8,9 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
   constructor(
     readonly baseUrls: Readonly<Record<string, string>> = {},
     readonly fetcher: typeof fetch = fetch,
+    readonly onDiagnostic?: (
+      event: Readonly<Record<string, unknown>>,
+    ) => void,
   ) {}
 
   async invoke(request: LLMProviderRequest): Promise<LLMProviderResponse> {
@@ -43,21 +46,38 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
     );
     if (!response.ok) {
       const providerMessage = await extractProviderError(response);
+      this.onDiagnostic?.({
+        provider: request.provider,
+        model: request.model,
+        http_status: response.status,
+        provider_message: providerMessage ?? null,
+      });
       throw new ProviderAdapterError(mapProviderStatus(response.status), providerMessage);
     }
     const body = await readJson(response);
-    const content = nested(body, ['choices', 0, 'message', 'content']);
-    const inputTokens = nested(body, ['usage', 'prompt_tokens']);
-    const outputTokens = nested(body, ['usage', 'completion_tokens']);
-    if (
-      typeof content !== 'string' ||
-      content.length === 0 ||
-      typeof inputTokens !== 'number' ||
-      typeof outputTokens !== 'number'
-    ) {
-      throw new ProviderAdapterError('invalid_provider_response');
+    const content = readTextContent(
+      nested(body, ['choices', 0, 'message', 'content']),
+    );
+    if (content.length === 0) {
+      const snippet = bodySnippet(body);
+      this.onDiagnostic?.({
+        provider: request.provider,
+        model: request.model,
+        error_code: 'invalid_provider_response',
+        body_snippet: snippet,
+      });
+      throw new ProviderAdapterError('invalid_provider_response', snippet);
     }
-    return { output: content, inputTokens, outputTokens };
+    return {
+      output: content,
+      ...readUsage(
+        body,
+        ['usage', 'prompt_tokens'],
+        ['usage', 'completion_tokens'],
+        request.prompt,
+        content,
+      ),
+    };
   }
 
   private async invokeAnthropic(
@@ -80,6 +100,12 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
     });
     if (!response.ok) {
       const providerMessage = await extractProviderError(response);
+      this.onDiagnostic?.({
+        provider: 'anthropic',
+        model: request.model,
+        http_status: response.status,
+        provider_message: providerMessage ?? null,
+      });
       throw new ProviderAdapterError(mapProviderStatus(response.status), providerMessage);
     }
     const body = await readJson(response);
@@ -96,16 +122,26 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
           .map((block) => block.text)
           .join('')
       : '';
-    const inputTokens = nested(body, ['usage', 'input_tokens']);
-    const outputTokens = nested(body, ['usage', 'output_tokens']);
-    if (
-      content.length === 0 ||
-      typeof inputTokens !== 'number' ||
-      typeof outputTokens !== 'number'
-    ) {
-      throw new ProviderAdapterError('invalid_provider_response');
+    if (content.length === 0) {
+      const snippet = bodySnippet(body);
+      this.onDiagnostic?.({
+        provider: 'anthropic',
+        model: request.model,
+        error_code: 'invalid_provider_response',
+        body_snippet: snippet,
+      });
+      throw new ProviderAdapterError('invalid_provider_response', snippet);
     }
-    return { output: content, inputTokens, outputTokens };
+    return {
+      output: content,
+      ...readUsage(
+        body,
+        ['usage', 'input_tokens'],
+        ['usage', 'output_tokens'],
+        request.prompt,
+        content,
+      ),
+    };
   }
 }
 
@@ -152,6 +188,64 @@ function mapProviderStatus(status: number): string {
     return 'provider_retryable_error';
   }
   return 'provider_rejected';
+}
+
+// OpenAI-compatible gateways sometimes return the message content as an
+// array of typed parts instead of a plain string.
+function readTextContent(value: unknown): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((part) => {
+        if (typeof part === 'string') return part;
+        if (typeof part === 'object' && part !== null) {
+          const text = Reflect.get(part, 'text');
+          return typeof text === 'string' ? text : '';
+        }
+        return '';
+      })
+      .join('');
+  }
+  return '';
+}
+
+// Some gateways omit usage entirely under load. Fall back to a coarse
+// length-based estimate instead of failing an otherwise valid completion.
+function readUsage(
+  body: unknown,
+  inputPath: readonly (string | number)[],
+  outputPath: readonly (string | number)[],
+  prompt: string,
+  content: string,
+): { inputTokens: number; outputTokens: number } {
+  const reportedInput = nested(body, inputPath);
+  const reportedOutput = nested(body, outputPath);
+  return {
+    inputTokens: isTokenCount(reportedInput)
+      ? reportedInput
+      : estimateTokensFromText(prompt),
+    outputTokens: isTokenCount(reportedOutput)
+      ? reportedOutput
+      : estimateTokensFromText(content),
+  };
+}
+
+function isTokenCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function estimateTokensFromText(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
+}
+
+function bodySnippet(body: unknown): string {
+  try {
+    return JSON.stringify(body)?.slice(0, 400) ?? 'null';
+  } catch {
+    return 'unserializable_body';
+  }
 }
 
 function stripTrailingSlash(value: string): string {

@@ -18,6 +18,7 @@
     { "path": "../../packages/runtime-control" },
     { "path": "../../packages/tools" },
     { "path": "../../packages/retrieval" },
+    { "path": "../../packages/rag" },
     { "path": "../../packages/guardrails" }
   ],
   "include": ["src/**/*.ts"]

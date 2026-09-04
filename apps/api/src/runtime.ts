@@ -29,7 +29,9 @@ export async function createRuntimeApp(config: ApiConfig): Promise<FastifyInstan
       e2eRepository,
       redis,
       secrets,
-      new HttpLLMProviderAdapter(config.providerBaseUrls),
+      new HttpLLMProviderAdapter(config.providerBaseUrls, fetch, (event) =>
+        structuredLog('provider_diagnostic', event),
+      ),
       {
         masterKey: config.masterKey,
         pricingByModel: config.modelPricing,

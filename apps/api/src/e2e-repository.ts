@@ -1,9 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient, QueryResultRow } from 'pg';
+import { retrieveLexicalCandidates } from '@opensupport/retrieval';
 import type {
   AgentPipelineRun,
   AgentTrace,
   NewLLMCallLog,
+  RetrievalCandidate,
+  RetrievalChunkRecord,
   RuntimeMode,
   RuntimeModeConfig,
   RuntimeModeDecision,
@@ -259,6 +262,62 @@ export class ProductionE2ERepository {
       [tenantId, contactId],
     );
     return result.rows;
+  }
+
+  async getPublishedPolicyVersionId(tenantId: string): Promise<string | null> {
+    const result = await this.pool.query<QueryResultRow>(
+      `SELECT id FROM policy_versions
+       WHERE tenant_id = $1 AND status = 'published'
+       ORDER BY published_at DESC LIMIT 1`,
+      [tenantId],
+    );
+    return result.rows.length > 0 ? String(result.rows[0]?.id) : null;
+  }
+
+  async searchPolicyChunksLexical(
+    tenantId: string,
+    policyVersionId: string,
+    query: string,
+    limit: number,
+  ): Promise<RetrievalCandidate[]> {
+    // Postgres 'simple' FTS cannot tokenize CJK text, so chunks are loaded
+    // and scored in-process with the CJK-aware retrieval package instead.
+    const result = await this.pool.query<QueryResultRow>(
+      `SELECT id, document_id, chunk_index, char_start, char_end, content,
+              content_hash, token_count
+       FROM policy_chunks
+       WHERE tenant_id = $1 AND policy_version_id = $2
+       ORDER BY document_id, chunk_index`,
+      [tenantId, policyVersionId],
+    );
+    const chunks: RetrievalChunkRecord[] = result.rows.map((row) => ({
+      id: String(row.id),
+      tenant_id: tenantId,
+      policy_version_id: policyVersionId,
+      document_id: String(row.document_id),
+      chunk_index: Number(row.chunk_index),
+      char_start: Number(row.char_start),
+      char_end: Number(row.char_end),
+      content: String(row.content),
+      content_hash: String(row.content_hash),
+      token_count: Number(row.token_count),
+      embedding: null,
+    }));
+    if (chunks.length === 0) {
+      return [];
+    }
+    try {
+      return retrieveLexicalCandidates({
+        tenantId,
+        policyVersionId,
+        query,
+        chunks,
+        limit,
+      });
+    } catch {
+      // Unsearchable queries (for example punctuation-only) yield no evidence.
+      return [];
+    }
   }
 
   async insertTrace(trace: AgentTrace): Promise<void> {

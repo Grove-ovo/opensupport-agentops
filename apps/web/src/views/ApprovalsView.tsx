@@ -146,7 +146,26 @@ export function ApprovalsView({ tenantId }: ApprovalsViewProps) {
             <blockquote>{approval.suggested_reply}</blockquote>
             <dl className="approval-meta">
               <div><dt>{t('approval.risk')}</dt><dd>{approval.risk_reason}</dd></div>
-              <div><dt>{t('approval.evidence')}</dt><dd>{t('approval.references', { count: approval.evidence_refs.length })}</dd></div>
+              <div>
+                <dt>{t('approval.evidence')}</dt>
+                <dd>
+                  {approval.evidence && approval.evidence.length > 0 ? (
+                    <details>
+                      <summary style={{ cursor: 'pointer' }}>{t('approval.evidence.expand', { count: approval.evidence.length })}</summary>
+                      <ul style={{ margin: '6px 0 0', paddingLeft: 16, display: 'grid', gap: 6 }}>
+                        {approval.evidence.map((item) => (
+                          <li key={item.evidence_id}>
+                            <span className="muted" style={{ fontSize: 10 }}>{item.evidence_id.slice(0, 20)}</span>
+                            <p style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap' }}>{item.excerpt}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : (
+                    t('approval.references', { count: approval.evidence_refs.length })
+                  )}
+                </dd>
+              </div>
               <div><dt>{t('approval.expires')}</dt><dd>{new Date(approval.expires_at).toLocaleString(locale === 'zh' ? 'zh-CN' : undefined)}</dd></div>
             </dl>
             {approval.state === 'pending' ? (

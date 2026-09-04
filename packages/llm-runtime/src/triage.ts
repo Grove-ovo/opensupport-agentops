@@ -3,7 +3,7 @@ import type {
   TriageDecision,
   TriageRiskLevel,
 } from '@opensupport/shared';
-import { invokeTenantModel, RuntimeError } from './runtime.js';
+import { extractJsonObject, invokeTenantModel, RuntimeError } from './runtime.js';
 import type {
   ConditionalTriageResult,
   RunConditionalTriageInput,
@@ -90,7 +90,7 @@ function parseTriageDecision(
   modelConfigVersionId: string,
 ): TriageDecision {
   const value =
-    typeof output === 'string' ? (JSON.parse(output) as unknown) : output;
+    typeof output === 'string' ? extractJsonObject(output) : output;
   if (!isRecord(value)) {
     throw new RuntimeError('invalid_model_output');
   }

@@ -208,7 +208,60 @@ test('preserves stable provider adapter error codes in logs and results', async 
     },
   });
   assert.equal(result.reason_code, 'provider_retryable_error');
-  assert.deepEqual(errors, ['provider_retryable_error']);
+  // Transient provider errors get one bounded retry per model.
+  assert.deepEqual(errors, [
+    'provider_retryable_error',
+    'provider_retryable_error',
+  ]);
+  assert.equal(result.attempts, 2);
+});
+
+test('retries once and succeeds after a transient invalid provider response', async () => {
+  let calls = 0;
+  const provider: LLMProviderAdapter = {
+    async invoke() {
+      calls += 1;
+      if (calls === 1) {
+        throw Object.assign(new Error('empty body'), {
+          code: 'invalid_provider_response',
+        });
+      }
+      return response({
+        intent: 'order_status',
+        order_ids: ['AB-1'],
+        risk_level: 'low',
+        clarification_needed: false,
+        clarification_question: null,
+        confidence: 0.9,
+      });
+    },
+  };
+  const result = await runConditionalTriage({
+    ...input(provider),
+    config: {
+      ...config,
+      fallback_model: config.fast_model,
+    },
+  });
+  assert.equal(result.status, 'succeeded');
+  assert.equal(result.attempts, 2);
+  assert.equal(calls, 2);
+});
+
+test('accepts triage JSON wrapped in markdown fences', async () => {
+  const provider: LLMProviderAdapter = {
+    async invoke() {
+      return {
+        output:
+          '```json\n{"intent":"order_status","order_ids":["AB-1"],"risk_level":"low","clarification_needed":false,"clarification_question":null,"confidence":0.9}\n```',
+        inputTokens: 20,
+        outputTokens: 10,
+      };
+    },
+  };
+  const result = await runConditionalTriage(input(provider));
+  assert.equal(result.status, 'succeeded');
+  assert.equal(result.decision?.intent, 'order_status');
 });
 
 test('returns an explicit timeout result', async () => {

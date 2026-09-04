@@ -1,4 +1,4 @@
-export { invokeTenantModel, RuntimeError } from './runtime.js';
+export { extractJsonObject, invokeTenantModel, RuntimeError } from './runtime.js';
 export { runConditionalTriage } from './triage.js';
 export type {
   ConditionalTriageResult,

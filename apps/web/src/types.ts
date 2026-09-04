@@ -71,6 +71,11 @@ export interface TraceDetail extends Trace {
   deliveries: Array<Record<string, unknown>>;
 }
 
+export interface ApprovalEvidence {
+  evidence_id: string;
+  excerpt: string;
+}
+
 export interface Approval {
   approval_id: string;
   tenant_id: string;
@@ -78,6 +83,7 @@ export interface Approval {
   state: 'pending' | 'approved' | 'edited' | 'rejected' | 'escalated' | 'expired';
   suggested_reply: string;
   evidence_refs: string[];
+  evidence?: ApprovalEvidence[];
   tool_result_refs: string[];
   risk_reason: string;
   expires_at: string;

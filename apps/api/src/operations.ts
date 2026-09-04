@@ -19,6 +19,7 @@ import {
 } from './chatwoot-delivery.js';
 import type {
   ApprovalActionCommand,
+  ApprovalEvidenceRecord,
   ApprovalSummaryRecord,
   DashboardOverviewRecord,
   OperationsService,
@@ -43,6 +44,33 @@ interface ApprovalActionRow extends QueryResultRow {
 }
 
 type QueryExecutor = Pool | PoolClient;
+
+// Recomputes each evidence_id hash (see packages/rag toEvidenceRef) to join
+// approval snapshots back to policy_chunks, so operators can read the cited
+// policy excerpts without a schema migration on the immutable snapshot table.
+const APPROVAL_EVIDENCE_SELECT = `(SELECT coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'evidence_id', ev.evidence_id,
+        'excerpt', left(pc.content, 512)
+      )
+      ORDER BY array_position(approval_requests.evidence_refs, ev.evidence_id)
+    ),
+    '[]'::jsonb
+  )
+  FROM policy_chunks pc
+  CROSS JOIN LATERAL (
+    SELECT 'evidence:' || substr(encode(digest(
+      approval_requests.tenant_id::text || ':' ||
+      approval_requests.policy_version_id || ':' ||
+      approval_requests.retrieval_config_version_id || ':' ||
+      pc.id::text || ':' || pc.content_hash,
+      'sha256'), 'hex'), 1, 32) AS evidence_id
+  ) ev
+  WHERE pc.tenant_id = approval_requests.tenant_id
+    AND pc.policy_version_id::text = approval_requests.policy_version_id
+    AND ev.evidence_id = ANY(approval_requests.evidence_refs)
+) AS evidence`;
 
 interface ReleaseTransitionRow extends QueryResultRow {
   transition_id: string;
@@ -166,7 +194,8 @@ export class PostgresOperationsService implements OperationsService {
           `SELECT approval_id, tenant_id, trace_id, state, suggested_reply,
                   evidence_refs, tool_result_refs, risk_reason, expires_at,
                   approver_action, approver_id, edited_reply,
-                  edit_distance::text, action_at, created_at
+                  edit_distance::text, action_at, created_at,
+                  ${APPROVAL_EVIDENCE_SELECT}
            FROM approval_requests
            WHERE tenant_id = $1 AND trace_id = $2`,
           [tenantId, traceId],
@@ -822,7 +851,8 @@ export class PostgresOperationsService implements OperationsService {
       `SELECT approval_id, tenant_id, trace_id, state, suggested_reply,
               evidence_refs, tool_result_refs, risk_reason, expires_at,
               approver_action, approver_id, edited_reply,
-              edit_distance::text, action_at, created_at
+              edit_distance::text, action_at, created_at,
+              ${APPROVAL_EVIDENCE_SELECT}
        FROM approval_requests
        WHERE tenant_id = $1 AND approval_id = $2
        ${lock ? 'FOR UPDATE' : ''}`,
@@ -1245,7 +1275,21 @@ function mapApproval(row: QueryResultRow): ApprovalSummaryRecord {
         : Number(row.edit_distance),
     action_at: nullableString(row.action_at),
     created_at: String(row.created_at),
+    evidence: mapApprovalEvidence(row.evidence),
   };
+}
+
+function mapApprovalEvidence(value: unknown): ApprovalEvidenceRecord[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map((item) => {
+    const record = item as { evidence_id?: unknown; excerpt?: unknown };
+    return {
+      evidence_id: String(record.evidence_id ?? ''),
+      excerpt: String(record.excerpt ?? ''),
+    };
+  });
 }
 
 function validateSecretReference(value: string | null): void {

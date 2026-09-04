@@ -67,6 +67,11 @@ export interface TraceSummaryRecord {
   updated_at: string;
 }
 
+export interface ApprovalEvidenceRecord {
+  evidence_id: string;
+  excerpt: string;
+}
+
 export interface ApprovalSummaryRecord {
   approval_id: string;
   tenant_id: string;
@@ -74,6 +79,7 @@ export interface ApprovalSummaryRecord {
   state: ApprovalState;
   suggested_reply: string;
   evidence_refs: string[];
+  evidence: ApprovalEvidenceRecord[];
   tool_result_refs: string[];
   risk_reason: string;
   expires_at: string;

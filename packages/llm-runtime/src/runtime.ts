@@ -65,54 +65,68 @@ export async function invokeTenantModel<T>(
     provider: input.config.provider,
   });
   let lastReason = 'provider_failed';
+  let attempts = 0;
 
   try {
     for (let index = 0; index < models.length; index += 1) {
       const model = models[index] as string;
       const pricing = requirePricing(input.pricingByModel, model);
-      const startedAt = (input.now ?? Date.now)();
 
-      try {
-        const response = await invokeWithDeadline(input, model, apiKey);
-        const parsed = input.parse(response.output, model) as T;
-        await writeLog(input, {
-          model,
-          pricing,
-          response,
-          startedAt,
-          status: 'succeeded',
-          errorCode: null,
-          budgetReasonCode: 'within_budget',
-        });
-        return {
-          status: 'succeeded',
-          data: parsed,
-          model_name: model,
-          fallback_used: index > 0,
-          reason_code: null,
-          attempts: index + 1,
-          usage: {
-            input_tokens: response.inputTokens,
-            output_tokens: response.outputTokens,
-            estimated_cost: estimateLLMCallCost({
-              inputTokens: response.inputTokens,
-              outputTokens: response.outputTokens,
-              ...pricingInput(pricing),
-            }).estimatedCost,
-          },
-        };
-      } catch (error) {
-        const reason = runtimeErrorCode(error);
-        lastReason = reason;
-        await writeLog(input, {
-          model,
-          pricing,
-          response: null,
-          startedAt,
-          status: reason === 'model_timeout' ? 'timed_out' : 'failed',
-          errorCode: reason,
-          budgetReasonCode: 'within_budget',
-        });
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt += 1) {
+        const startedAt = (input.now ?? Date.now)();
+        attempts += 1;
+
+        try {
+          const response = await invokeWithDeadline(input, model, apiKey);
+          const parsed = input.parse(response.output, model) as T;
+          await writeLog(input, {
+            model,
+            pricing,
+            response,
+            startedAt,
+            status: 'succeeded',
+            errorCode: null,
+            budgetReasonCode: 'within_budget',
+          });
+          return {
+            status: 'succeeded',
+            data: parsed,
+            model_name: model,
+            fallback_used: index > 0,
+            reason_code: null,
+            attempts,
+            usage: {
+              input_tokens: response.inputTokens,
+              output_tokens: response.outputTokens,
+              estimated_cost: estimateLLMCallCost({
+                inputTokens: response.inputTokens,
+                outputTokens: response.outputTokens,
+                ...pricingInput(pricing),
+              }).estimatedCost,
+            },
+          };
+        } catch (error) {
+          const reason = runtimeErrorCode(error);
+          lastReason = reason;
+          await writeLog(input, {
+            model,
+            pricing,
+            response: null,
+            startedAt,
+            status: reason === 'model_timeout' ? 'timed_out' : 'failed',
+            errorCode: reason,
+            budgetReasonCode: 'within_budget',
+          });
+          if (
+            attempt < MAX_ATTEMPTS_PER_MODEL &&
+            isTransientReason(reason) &&
+            hasDeadlineBudget(input)
+          ) {
+            await delay(RETRY_BACKOFF_MS);
+            continue;
+          }
+          break;
+        }
       }
     }
   } finally {
@@ -127,9 +141,65 @@ export async function invokeTenantModel<T>(
     model_name: models.at(-1) ?? null,
     fallback_used: models.length > 1,
     reason_code: lastReason,
-    attempts: models.length,
+    attempts,
     usage: null,
   };
+}
+
+const MAX_ATTEMPTS_PER_MODEL = 2;
+const RETRY_BACKOFF_MS = 250;
+const MIN_RETRY_DEADLINE_BUDGET_MS = 1_000;
+
+// Free-tier and gateway providers intermittently return malformed bodies or
+// throttle bursts; a single bounded retry recovers most of them.
+function isTransientReason(reason: string): boolean {
+  return (
+    reason === 'provider_retryable_error' || reason === 'invalid_provider_response'
+  );
+}
+
+function hasDeadlineBudget(input: InvokeTenantModelInput): boolean {
+  const remaining =
+    Date.parse(input.context.deadline_at) - (input.now ?? Date.now)();
+  return remaining > MIN_RETRY_DEADLINE_BUDGET_MS + RETRY_BACKOFF_MS;
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Models occasionally wrap the requested JSON in markdown fences or prose.
+// Recover the first balanced object before declaring the output invalid.
+export function extractJsonObject(output: string): unknown {
+  const trimmed = output.trim();
+  const direct = tryParseJson(trimmed);
+  if (direct.ok) {
+    return direct.value;
+  }
+  const unfenced = trimmed
+    .replace(/^```[a-zA-Z]*\s*/, '')
+    .replace(/\s*```$/, '');
+  const fenceless = tryParseJson(unfenced);
+  if (fenceless.ok) {
+    return fenceless.value;
+  }
+  const start = unfenced.indexOf('{');
+  const end = unfenced.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    const embedded = tryParseJson(unfenced.slice(start, end + 1));
+    if (embedded.ok) {
+      return embedded.value;
+    }
+  }
+  throw new RuntimeError('invalid_model_output');
+}
+
+function tryParseJson(text: string): { ok: boolean; value: unknown } {
+  try {
+    return { ok: true, value: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false, value: null };
+  }
 }
 
 async function invokeWithDeadline(

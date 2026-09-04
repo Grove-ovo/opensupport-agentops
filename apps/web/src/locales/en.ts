@@ -178,6 +178,7 @@ export const en = {
   'approval.risk': 'Risk',
   'approval.evidence': 'Evidence',
   'approval.references': '{count} references',
+  'approval.evidence.expand': '{count} references · view policy excerpts',
   'approval.expires': 'Expires',
   'approval.approve': 'Approve',
   'approval.edit': 'Edit',

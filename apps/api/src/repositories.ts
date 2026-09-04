@@ -188,7 +188,30 @@ export class PostgresAgentOpsStore implements AgentOpsStore {
            approval_id, tenant_id, trace_id, state, suggested_reply,
            evidence_refs, tool_result_refs, risk_reason, expires_at,
            approver_action, approver_id, edited_reply, edit_distance::text,
-           action_at, created_at
+           action_at, created_at,
+           (SELECT coalesce(
+              jsonb_agg(
+                jsonb_build_object(
+                  'evidence_id', ev.evidence_id,
+                  'excerpt', left(pc.content, 512)
+                )
+                ORDER BY array_position(approval_requests.evidence_refs, ev.evidence_id)
+              ),
+              '[]'::jsonb
+            )
+            FROM policy_chunks pc
+            CROSS JOIN LATERAL (
+              SELECT 'evidence:' || substr(encode(digest(
+                approval_requests.tenant_id::text || ':' ||
+                approval_requests.policy_version_id || ':' ||
+                approval_requests.retrieval_config_version_id || ':' ||
+                pc.id::text || ':' || pc.content_hash,
+                'sha256'), 'hex'), 1, 32) AS evidence_id
+            ) ev
+            WHERE pc.tenant_id = approval_requests.tenant_id
+              AND pc.policy_version_id::text = approval_requests.policy_version_id
+              AND ev.evidence_id = ANY(approval_requests.evidence_refs)
+           ) AS evidence
          FROM approval_requests
          WHERE tenant_id = $1${stateClause}
          ORDER BY created_at DESC, approval_id

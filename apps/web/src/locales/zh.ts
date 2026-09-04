@@ -180,6 +180,7 @@ export const zh = {
   'approval.risk': '风险',
   'approval.evidence': '证据',
   'approval.references': '{count} 条引用',
+  'approval.evidence.expand': '{count} 条引用 · 查看政策原文',
   'approval.expires': '过期时间',
   'approval.approve': '通过',
   'approval.edit': '编辑',
