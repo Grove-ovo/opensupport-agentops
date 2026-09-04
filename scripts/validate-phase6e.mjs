@@ -50,6 +50,7 @@ const prepareSecrets = await readFile(
   'scripts/ops/prepare-compose-secrets.sh',
   'utf8',
 );
+const packageJson = JSON.parse(await readFile('package.json', 'utf8'));
 
 for (const service of [
   'postgres:',
@@ -86,10 +87,16 @@ for (const dockerfile of [apiDockerfile, workerDockerfile]) {
   assert.match(dockerfile, /addgroup -S -g 999 agentops/);
   assert.match(dockerfile, /adduser -S -D -H -u 999 -G agentops agentops/);
   assert.match(dockerfile, /USER agentops/);
+  assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules\/npm/);
+  assert.match(dockerfile, /rm -f \/usr\/local\/bin\/npm/);
 }
+assert.equal(packageJson.overrides?.['fast-uri'], '3.1.4');
+assert.equal(packageJson.overrides?.['find-my-way'], '9.7.0');
 assert.match(apiDockerfile, /apk add --no-cache gcompat/);
 assert.match(apiDockerfile, /prebuilds\/linux-\$\{arch\}-musl/);
 assert.match(apiDockerfile, /ln -s "linux-\$\{arch\}" "\$musl_prebuild"/);
+assert.match(webDockerfile, /USER root\s+RUN apk upgrade --no-cache/u);
+assert.match(webDockerfile, /USER 101\s+EXPOSE 8080/u);
 assert.match(apiLog, /JSON\.stringify/);
 assert.match(workerLog, /JSON\.stringify/);
 assert.match(apiLog, /build_version/);

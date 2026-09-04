@@ -135,8 +135,8 @@ async function main() {
       await expectOk(`${mockBaseUrl}/__smoke/state`)
     ).json();
     const expectedMessages =
-      warmup.results.filter((result) => result.status === 'succeeded').length +
-      measured.results.filter((result) => result.status === 'succeeded').length;
+      warmup.results.filter((result) => result.ingress_delivered).length +
+      measured.results.filter((result) => result.ingress_delivered).length;
     const report = buildProductionLoadReport({
       public_url: publicUrl,
       tenant_id: tenantId,
@@ -228,8 +228,10 @@ async function runLoadPhase(options) {
 async function executeLoadIteration(options) {
   const startedAt = performance.now();
   const signal = AbortSignal.timeout(options.scenario.request_timeout_ms);
+  let ingressDelivered = false;
   try {
     await sendSignedWebhook({ ...options, signal });
+    ingressDelivered = true;
     if (options.scenario.include_operator_read_probe) {
       await expectOk(
         `${options.publicUrl}/api/v1/tenants/${options.tenantId}/overview`,
@@ -244,6 +246,10 @@ async function executeLoadIteration(options) {
       'succeeded',
       startedAt,
       null,
+      {
+        ingressDelivered,
+        failedStage: null,
+      },
     );
   } catch (error) {
     return iterationResult(
@@ -251,6 +257,10 @@ async function executeLoadIteration(options) {
       timeoutError(error, signal) ? 'timeout' : 'error',
       startedAt,
       timeoutError(error, signal) ? 'timeout' : stableErrorCode(error),
+      {
+        ingressDelivered,
+        failedStage: ingressDelivered ? 'operator_read' : 'chatwoot_ingress',
+      },
     );
   }
 }
@@ -634,12 +644,20 @@ function hash(value) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-function iterationResult(iterationIndex, status, startedAt, errorCode) {
+function iterationResult(
+  iterationIndex,
+  status,
+  startedAt,
+  errorCode,
+  details,
+) {
   return {
     iteration_index: iterationIndex,
     status,
     error_code: errorCode,
     latency_ms: rounded(Math.max(0, performance.now() - startedAt)),
+    ingress_delivered: details.ingressDelivered,
+    failed_stage: details.failedStage,
   };
 }
 

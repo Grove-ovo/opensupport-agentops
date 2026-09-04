@@ -152,10 +152,12 @@ writeProductionLoadReports(report, options): { jsonPath, markdownPath }
   probes, and final mock Chatwoot delivery count.
 - Warmup iterations use the same bounded worker pool as measured iterations
   but are excluded from measured latency, throughput, and error-rate metrics.
-- Measured iterations record `iteration_index`, `status`, stable
-  `error_code`, and `latency_ms` only. Reports must not persist cookies, CSRF
-  tokens, webhook secrets, database URLs, provider payloads, customer-like
-  text, or raw external responses.
+- Measured iterations record `iteration_index`, `status`, stable `error_code`,
+  `latency_ms`, `ingress_delivered`, and a bounded `failed_stage`. This keeps a
+  successful Chatwoot ingress distinct from a later operator-read probe
+  failure. Reports must not persist cookies, CSRF tokens, webhook secrets,
+  database URLs, provider payloads, customer-like text, or raw external
+  responses.
 - Reports are JSON + Markdown, written under `tmp/` by default, mode `0600`,
   with `schema_version`, `gate: production-http-load`, `status`, `scenario`,
   `thresholds`, `metrics`, `delivery`, `checks`, `iteration_results`, and an
@@ -179,7 +181,7 @@ writeProductionLoadReports(report, options): { jsonPath, markdownPath }
 | Signed Chatwoot ingress returns non-2xx | Iteration records `error` with `http_<status>` |
 | Iteration deadline expires | Iteration records `timeout` with `timeout` |
 | Error/timeout/error-rate/p95/throughput threshold breached | Report status `blocked`, exit non-zero |
-| Mock Chatwoot delivery count below expected successes | `chatwoot_delivery` blocked |
+| Mock Chatwoot delivery count differs from completed ingress count | `chatwoot_delivery` blocked as missing or unexpected |
 | Report text matches credential-shaped content | Report writing fails closed |
 | CI removes command or evidence upload | Aggregate `production_http_load` blocked |
 
@@ -199,8 +201,9 @@ writeProductionLoadReports(report, options): { jsonPath, markdownPath }
 ### 6. Tests Required
 
 - Unit: nearest-rank p50/p95/p99, throughput, success/error/timeout counts,
-  threshold pass/fail checks, delivery count checks, Markdown rendering, JSON
-  writing, mode `0600`, and secret scanner rejection.
+  threshold pass/fail checks, post-ingress read failures, exact delivery count
+  checks (missing and unexpected), Markdown rendering, JSON writing, mode
+  `0600`, and secret scanner rejection.
 - Aggregate: `scripts/aggregate-gate.test.mjs` must assert
   `production_http_load` is ready against the real repo and blocks if required
   CI/package/script evidence is absent.

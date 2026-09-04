@@ -19,10 +19,13 @@ export const SECRET_PATTERNS = [
   /GRAFANA_ADMIN_PASSWORD=.+/,
   /AGENTOPS_MASTER_KEY=.+/,
   /base64url:[A-Za-z0-9_-]{20,}/,
+  /postgres(?:ql)?:\/\/[^:\s/]+:(?!\*{3}@)[^@\s]+@/i,
+  /redis:\/\/[^:\s/]+:(?!\*{3}@)[^@\s]+@/i,
 ];
 
 export function buildDrillReport(input) {
   const checks = [];
+  validatePostgresTools(checks, input);
   validateBackupCreated(checks, input);
   validateRestoreCompleted(checks, input);
   validateMigrationVersion(checks, input);
@@ -37,7 +40,7 @@ export function buildDrillReport(input) {
       : 'ready';
 
   return {
-    schema_version: 1,
+    schema_version: 2,
     generated_at: (input.now ?? new Date()).toISOString(),
     drill_id: input.drillId,
     status,
@@ -50,12 +53,56 @@ export function buildDrillReport(input) {
     restore_database: input.restoreDatabase,
     backup_file: input.backupFile,
     migration_version: input.migrationVersion,
+    postgres_tools: input.postgresTools,
+    failure_reason: input.failureReason ?? null,
     rollback_decision: checkRollbackCompatibility(
       input.migrationVersion,
       input.targetRollbackVersion ?? input.migrationVersion,
     ),
     checks,
   };
+}
+
+export function assessPostgresToolCompatibility(input) {
+  const serverMajor = positiveIntegerOrNull(input.serverMajor);
+  const pgDumpMajor = positiveIntegerOrNull(input.pgDumpMajor);
+  const pgRestoreMajor = positiveIntegerOrNull(input.pgRestoreMajor);
+  const details = {
+    server_major: serverMajor,
+    pg_dump_major: pgDumpMajor,
+    pg_restore_major: pgRestoreMajor,
+  };
+  if (serverMajor === null || pgDumpMajor === null || pgRestoreMajor === null) {
+    return {
+      status: 'blocked',
+      reason: 'postgres_tool_version_unavailable',
+      ...details,
+    };
+  }
+  if (pgDumpMajor !== serverMajor || pgRestoreMajor !== serverMajor) {
+    return {
+      status: 'blocked',
+      reason: 'postgres_tool_major_mismatch',
+      ...details,
+    };
+  }
+  return {
+    status: 'compatible',
+    reason: 'postgres_tool_majors_match',
+    ...details,
+  };
+}
+
+export function redactDatabaseUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.password) url.password = '***';
+    url.search = '';
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return 'redacted';
+  }
 }
 
 export function checkRollbackCompatibility(currentVersion, targetVersion) {
@@ -107,10 +154,15 @@ export function writeDrillReports(report, options = {}) {
   const markdownPath = options.markdownPath ?? 'tmp/recovery-drill.md';
   mkdirSync(dirname(jsonPath), { recursive: true });
   mkdirSync(dirname(markdownPath), { recursive: true });
-  writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`, {
+  const json = `${JSON.stringify(report, null, 2)}\n`;
+  const markdown = renderDrillMarkdown(report);
+  if (scanForSecrets(`${json}\n${markdown}`).length > 0) {
+    throw new Error('recovery_report_contains_sensitive_value');
+  }
+  writeFileSync(jsonPath, json, {
     mode: 0o600,
   });
-  writeFileSync(markdownPath, renderDrillMarkdown(report), { mode: 0o600 });
+  writeFileSync(markdownPath, markdown, { mode: 0o600 });
   return { jsonPath, markdownPath };
 }
 
@@ -125,6 +177,14 @@ export function renderDrillMarkdown(report) {
     `**Restore database:** ${report.restore_database}`,
     `**Backup file:** ${report.backup_file}`,
     `**Migration version:** ${report.migration_version}`,
+    `**Failure reason:** ${report.failure_reason ?? 'none'}`,
+    ``,
+    `## PostgreSQL Tools`,
+    ``,
+    `- Status: ${report.postgres_tools?.status ?? 'unknown'}`,
+    `- Server major: ${report.postgres_tools?.server_major ?? 'unknown'}`,
+    `- pg_dump major: ${report.postgres_tools?.pg_dump_major ?? 'unknown'}`,
+    `- pg_restore major: ${report.postgres_tools?.pg_restore_major ?? 'unknown'}`,
     ``,
     `## Rollback Compatibility`,
     ``,
@@ -144,6 +204,30 @@ export function renderDrillMarkdown(report) {
     );
   }
   return `${lines.join('\n')}\n`;
+}
+
+function validatePostgresTools(checks, input) {
+  const tools = input.postgresTools ?? assessPostgresToolCompatibility({});
+  const evidence = {
+    server_major: tools.server_major,
+    pg_dump_major: tools.pg_dump_major,
+    pg_restore_major: tools.pg_restore_major,
+  };
+  if (tools.status === 'compatible') {
+    ready(
+      checks,
+      'postgres_tool_compatibility',
+      'postgres_tool_majors_match',
+      evidence,
+    );
+  } else {
+    blocked(
+      checks,
+      'postgres_tool_compatibility',
+      tools.reason ?? 'postgres_tool_version_unavailable',
+      evidence,
+    );
+  }
 }
 
 function validateBackupCreated(checks, input) {
@@ -203,7 +287,15 @@ function validateRecordIntegrity(checks, input) {
 }
 
 function validateSecretAbsence(checks, input) {
-  const reportContent = input.reportContent ?? '';
+  const reportContent = [
+    input.reportContent ?? '',
+    input.sourceDatabase ?? '',
+    input.restoreDatabase ?? '',
+    input.backupFile ?? '',
+    input.failureReason ?? '',
+    JSON.stringify(input.recordCountsBefore ?? {}),
+    JSON.stringify(input.recordCountsAfter ?? {}),
+  ].join('\n');
   const findings = scanForSecrets(reportContent);
   if (findings.length === 0) {
     ready(checks, 'secret_absence', 'no_secrets_in_report', {});
@@ -259,4 +351,8 @@ function redact(value) {
   const equal = value.indexOf('=');
   if (equal > 0) return `${value.slice(0, equal)}=***`;
   return `${value.slice(0, 4)}***`;
+}
+
+function positiveIntegerOrNull(value) {
+  return Number.isInteger(value) && value > 0 ? value : null;
 }

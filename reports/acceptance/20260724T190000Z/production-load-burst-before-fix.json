@@ -1,0 +1,3160 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-07-24T18:48:19.586Z",
+  "gate": "production-http-load",
+  "status": "blocked",
+  "summary": {
+    "ready": 11,
+    "warning": 0,
+    "blocked": 2
+  },
+  "environment": {
+    "public_origin": "http://127.0.0.1:8088",
+    "provider": "deterministic-smoke-provider",
+    "chatwoot": "deterministic-smoke-chatwoot",
+    "tenant_ref": "353afc197073"
+  },
+  "scenario": {
+    "warmup_iterations": 25,
+    "measured_iterations": 500,
+    "concurrency": 25,
+    "request_timeout_ms": 10000,
+    "iteration_delay_ms": 0,
+    "include_operator_read_probe": true
+  },
+  "thresholds": {
+    "max_error_count": 0,
+    "max_timeout_count": 0,
+    "max_error_rate": 0,
+    "max_p95_latency_ms": 3000,
+    "min_throughput_per_second": 10
+  },
+  "warmup": {
+    "iterations": 25,
+    "succeeded": 25,
+    "failed": 0
+  },
+  "metrics": {
+    "measured_iterations": 500,
+    "success_count": 28,
+    "error_count": 472,
+    "timeout_count": 0,
+    "error_rate": 0.944,
+    "duration_ms": 566.024,
+    "throughput_per_second": 883.354,
+    "p50_latency_ms": 0.777,
+    "p95_latency_ms": 200.303,
+    "p99_latency_ms": 229.166,
+    "max_observed_concurrency": 25
+  },
+  "delivery": {
+    "expected_messages": 53,
+    "observed_messages": 97
+  },
+  "checks": [
+    {
+      "id": "mock_reset",
+      "status": "ready",
+      "reason_code": "mock_state_reset",
+      "evidence": {}
+    },
+    {
+      "id": "api_readiness",
+      "status": "ready",
+      "reason_code": "api_ready",
+      "evidence": {}
+    },
+    {
+      "id": "worker_readiness",
+      "status": "ready",
+      "reason_code": "worker_ready",
+      "evidence": {}
+    },
+    {
+      "id": "tenant_seed",
+      "status": "ready",
+      "reason_code": "tenant_fixture_seeded",
+      "evidence": {}
+    },
+    {
+      "id": "operator_auth",
+      "status": "ready",
+      "reason_code": "operator_authenticated",
+      "evidence": {}
+    },
+    {
+      "id": "policy_publish",
+      "status": "ready",
+      "reason_code": "policy_version_published",
+      "evidence": {
+        "version": 1
+      }
+    },
+    {
+      "id": "warmup",
+      "status": "ready",
+      "reason_code": "warmup_succeeded",
+      "evidence": {
+        "iterations": 25
+      }
+    },
+    {
+      "id": "error_count",
+      "status": "blocked",
+      "reason_code": "error_count_exceeded",
+      "evidence": {
+        "count": 472,
+        "threshold": 0
+      }
+    },
+    {
+      "id": "timeout_count",
+      "status": "ready",
+      "reason_code": "timeout_count_within_threshold",
+      "evidence": {
+        "count": 0
+      }
+    },
+    {
+      "id": "error_rate",
+      "status": "blocked",
+      "reason_code": "error_rate_exceeded",
+      "evidence": {
+        "rate": 0.944,
+        "threshold": 0
+      }
+    },
+    {
+      "id": "p95_latency",
+      "status": "ready",
+      "reason_code": "p95_latency_within_threshold",
+      "evidence": {
+        "latency_ms": 200.303
+      }
+    },
+    {
+      "id": "throughput",
+      "status": "ready",
+      "reason_code": "throughput_within_threshold",
+      "evidence": {
+        "throughput_per_second": 883.354
+      }
+    },
+    {
+      "id": "chatwoot_delivery",
+      "status": "ready",
+      "reason_code": "delivery_count_confirmed",
+      "evidence": {
+        "expected": 53,
+        "observed": 97
+      }
+    }
+  ],
+  "iteration_results": [
+    {
+      "iteration_index": 0,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 162.969
+    },
+    {
+      "iteration_index": 1,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 156.222
+    },
+    {
+      "iteration_index": 2,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 165.103
+    },
+    {
+      "iteration_index": 3,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 151.289
+    },
+    {
+      "iteration_index": 4,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 155.514
+    },
+    {
+      "iteration_index": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 145.874
+    },
+    {
+      "iteration_index": 6,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 169.783
+    },
+    {
+      "iteration_index": 7,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 161.168
+    },
+    {
+      "iteration_index": 8,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 169.433
+    },
+    {
+      "iteration_index": 9,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 168.24
+    },
+    {
+      "iteration_index": 10,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 156.882
+    },
+    {
+      "iteration_index": 11,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 160.421
+    },
+    {
+      "iteration_index": 12,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 158.594
+    },
+    {
+      "iteration_index": 13,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 167.08
+    },
+    {
+      "iteration_index": 14,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 212.224
+    },
+    {
+      "iteration_index": 15,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 164.287
+    },
+    {
+      "iteration_index": 16,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 199.72
+    },
+    {
+      "iteration_index": 17,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 204.594
+    },
+    {
+      "iteration_index": 18,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 157.501
+    },
+    {
+      "iteration_index": 19,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 212.878
+    },
+    {
+      "iteration_index": 20,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 167.678
+    },
+    {
+      "iteration_index": 21,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 165.642
+    },
+    {
+      "iteration_index": 22,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 201.115
+    },
+    {
+      "iteration_index": 23,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 198.954
+    },
+    {
+      "iteration_index": 24,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 202.689
+    },
+    {
+      "iteration_index": 25,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 199.116
+    },
+    {
+      "iteration_index": 26,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 203.332
+    },
+    {
+      "iteration_index": 27,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 200.178
+    },
+    {
+      "iteration_index": 28,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 201.879
+    },
+    {
+      "iteration_index": 29,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 203.676
+    },
+    {
+      "iteration_index": 30,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 199.427
+    },
+    {
+      "iteration_index": 31,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 207.548
+    },
+    {
+      "iteration_index": 32,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 204.666
+    },
+    {
+      "iteration_index": 33,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 210.641
+    },
+    {
+      "iteration_index": 34,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 204.226
+    },
+    {
+      "iteration_index": 35,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 238.851
+    },
+    {
+      "iteration_index": 36,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 237.499
+    },
+    {
+      "iteration_index": 37,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 207.483
+    },
+    {
+      "iteration_index": 38,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 233.609
+    },
+    {
+      "iteration_index": 39,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 235.94
+    },
+    {
+      "iteration_index": 40,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 236.458
+    },
+    {
+      "iteration_index": 41,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 229.166
+    },
+    {
+      "iteration_index": 42,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 204.289
+    },
+    {
+      "iteration_index": 43,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 204.944
+    },
+    {
+      "iteration_index": 44,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 205.468
+    },
+    {
+      "iteration_index": 45,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 204.714
+    },
+    {
+      "iteration_index": 46,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 205.32
+    },
+    {
+      "iteration_index": 47,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 200.303
+    },
+    {
+      "iteration_index": 48,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 200.131
+    },
+    {
+      "iteration_index": 49,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 205.827
+    },
+    {
+      "iteration_index": 50,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 187.353
+    },
+    {
+      "iteration_index": 51,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 185.192
+    },
+    {
+      "iteration_index": 52,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 183.125
+    },
+    {
+      "iteration_index": 53,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 181.873
+    },
+    {
+      "iteration_index": 54,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 185.041
+    },
+    {
+      "iteration_index": 55,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 181.684
+    },
+    {
+      "iteration_index": 56,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 178.304
+    },
+    {
+      "iteration_index": 57,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 180.415
+    },
+    {
+      "iteration_index": 58,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 179.845
+    },
+    {
+      "iteration_index": 59,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 170.063
+    },
+    {
+      "iteration_index": 60,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 171.386
+    },
+    {
+      "iteration_index": 61,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 169.198
+    },
+    {
+      "iteration_index": 62,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 152.941
+    },
+    {
+      "iteration_index": 63,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 148.741
+    },
+    {
+      "iteration_index": 64,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 142.881
+    },
+    {
+      "iteration_index": 65,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 150.322
+    },
+    {
+      "iteration_index": 66,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 150.153
+    },
+    {
+      "iteration_index": 67,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 150.748
+    },
+    {
+      "iteration_index": 68,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 146.663
+    },
+    {
+      "iteration_index": 69,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.614
+    },
+    {
+      "iteration_index": 70,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.499
+    },
+    {
+      "iteration_index": 71,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.977
+    },
+    {
+      "iteration_index": 72,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.369
+    },
+    {
+      "iteration_index": 73,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.613
+    },
+    {
+      "iteration_index": 74,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.323
+    },
+    {
+      "iteration_index": 75,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.004
+    },
+    {
+      "iteration_index": 76,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.832
+    },
+    {
+      "iteration_index": 77,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.977
+    },
+    {
+      "iteration_index": 78,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.575
+    },
+    {
+      "iteration_index": 79,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.927
+    },
+    {
+      "iteration_index": 80,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.555
+    },
+    {
+      "iteration_index": 81,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.958
+    },
+    {
+      "iteration_index": 82,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.564
+    },
+    {
+      "iteration_index": 83,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.803
+    },
+    {
+      "iteration_index": 84,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.858
+    },
+    {
+      "iteration_index": 85,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.463
+    },
+    {
+      "iteration_index": 86,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.844
+    },
+    {
+      "iteration_index": 87,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.08
+    },
+    {
+      "iteration_index": 88,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.086
+    },
+    {
+      "iteration_index": 89,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.558
+    },
+    {
+      "iteration_index": 90,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.114
+    },
+    {
+      "iteration_index": 91,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.813
+    },
+    {
+      "iteration_index": 92,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.701
+    },
+    {
+      "iteration_index": 93,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.696
+    },
+    {
+      "iteration_index": 94,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.477
+    },
+    {
+      "iteration_index": 95,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.682
+    },
+    {
+      "iteration_index": 96,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.712
+    },
+    {
+      "iteration_index": 97,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.069
+    },
+    {
+      "iteration_index": 98,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.552
+    },
+    {
+      "iteration_index": 99,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.732
+    },
+    {
+      "iteration_index": 100,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.418
+    },
+    {
+      "iteration_index": 101,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.201
+    },
+    {
+      "iteration_index": 102,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.051
+    },
+    {
+      "iteration_index": 103,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.557
+    },
+    {
+      "iteration_index": 104,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.644
+    },
+    {
+      "iteration_index": 105,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.681
+    },
+    {
+      "iteration_index": 106,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.766
+    },
+    {
+      "iteration_index": 107,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.888
+    },
+    {
+      "iteration_index": 108,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.625
+    },
+    {
+      "iteration_index": 109,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.333
+    },
+    {
+      "iteration_index": 110,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.112
+    },
+    {
+      "iteration_index": 111,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.991
+    },
+    {
+      "iteration_index": 112,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.061
+    },
+    {
+      "iteration_index": 113,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.043
+    },
+    {
+      "iteration_index": 114,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.606
+    },
+    {
+      "iteration_index": 115,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.977
+    },
+    {
+      "iteration_index": 116,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.804
+    },
+    {
+      "iteration_index": 117,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.88
+    },
+    {
+      "iteration_index": 118,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.632
+    },
+    {
+      "iteration_index": 119,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.592
+    },
+    {
+      "iteration_index": 120,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.588
+    },
+    {
+      "iteration_index": 121,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.763
+    },
+    {
+      "iteration_index": 122,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.478
+    },
+    {
+      "iteration_index": 123,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.915
+    },
+    {
+      "iteration_index": 124,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.592
+    },
+    {
+      "iteration_index": 125,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.222
+    },
+    {
+      "iteration_index": 126,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.199
+    },
+    {
+      "iteration_index": 127,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.966
+    },
+    {
+      "iteration_index": 128,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.733
+    },
+    {
+      "iteration_index": 129,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.048
+    },
+    {
+      "iteration_index": 130,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.814
+    },
+    {
+      "iteration_index": 131,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 134.597
+    },
+    {
+      "iteration_index": 132,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.021
+    },
+    {
+      "iteration_index": 133,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.216
+    },
+    {
+      "iteration_index": 134,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.432
+    },
+    {
+      "iteration_index": 135,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.333
+    },
+    {
+      "iteration_index": 136,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.066
+    },
+    {
+      "iteration_index": 137,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.797
+    },
+    {
+      "iteration_index": 138,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.808
+    },
+    {
+      "iteration_index": 139,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.044
+    },
+    {
+      "iteration_index": 140,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.464
+    },
+    {
+      "iteration_index": 141,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.665
+    },
+    {
+      "iteration_index": 142,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.759
+    },
+    {
+      "iteration_index": 143,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.632
+    },
+    {
+      "iteration_index": 144,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.407
+    },
+    {
+      "iteration_index": 145,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1
+    },
+    {
+      "iteration_index": 146,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.821
+    },
+    {
+      "iteration_index": 147,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.255
+    },
+    {
+      "iteration_index": 148,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.457
+    },
+    {
+      "iteration_index": 149,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.803
+    },
+    {
+      "iteration_index": 150,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.402
+    },
+    {
+      "iteration_index": 151,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.977
+    },
+    {
+      "iteration_index": 152,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.653
+    },
+    {
+      "iteration_index": 153,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.476
+    },
+    {
+      "iteration_index": 154,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.624
+    },
+    {
+      "iteration_index": 155,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.836
+    },
+    {
+      "iteration_index": 156,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.708
+    },
+    {
+      "iteration_index": 157,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.649
+    },
+    {
+      "iteration_index": 158,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.878
+    },
+    {
+      "iteration_index": 159,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.031
+    },
+    {
+      "iteration_index": 160,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.916
+    },
+    {
+      "iteration_index": 161,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.845
+    },
+    {
+      "iteration_index": 162,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.799
+    },
+    {
+      "iteration_index": 163,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.618
+    },
+    {
+      "iteration_index": 164,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.333
+    },
+    {
+      "iteration_index": 165,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.31
+    },
+    {
+      "iteration_index": 166,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.461
+    },
+    {
+      "iteration_index": 167,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.086
+    },
+    {
+      "iteration_index": 168,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.164
+    },
+    {
+      "iteration_index": 169,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.031
+    },
+    {
+      "iteration_index": 170,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.834
+    },
+    {
+      "iteration_index": 171,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.689
+    },
+    {
+      "iteration_index": 172,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.65
+    },
+    {
+      "iteration_index": 173,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.525
+    },
+    {
+      "iteration_index": 174,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.621
+    },
+    {
+      "iteration_index": 175,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.361
+    },
+    {
+      "iteration_index": 176,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.545
+    },
+    {
+      "iteration_index": 177,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.448
+    },
+    {
+      "iteration_index": 178,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.837
+    },
+    {
+      "iteration_index": 179,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.148
+    },
+    {
+      "iteration_index": 180,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.253
+    },
+    {
+      "iteration_index": 181,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.824
+    },
+    {
+      "iteration_index": 182,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.563
+    },
+    {
+      "iteration_index": 183,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.179
+    },
+    {
+      "iteration_index": 184,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.851
+    },
+    {
+      "iteration_index": 185,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.789
+    },
+    {
+      "iteration_index": 186,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.777
+    },
+    {
+      "iteration_index": 187,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.117
+    },
+    {
+      "iteration_index": 188,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.512
+    },
+    {
+      "iteration_index": 189,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.722
+    },
+    {
+      "iteration_index": 190,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.686
+    },
+    {
+      "iteration_index": 191,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.665
+    },
+    {
+      "iteration_index": 192,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.86
+    },
+    {
+      "iteration_index": 193,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.765
+    },
+    {
+      "iteration_index": 194,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.937
+    },
+    {
+      "iteration_index": 195,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.147
+    },
+    {
+      "iteration_index": 196,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.355
+    },
+    {
+      "iteration_index": 197,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.968
+    },
+    {
+      "iteration_index": 198,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.823
+    },
+    {
+      "iteration_index": 199,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.516
+    },
+    {
+      "iteration_index": 200,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.471
+    },
+    {
+      "iteration_index": 201,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.523
+    },
+    {
+      "iteration_index": 202,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.634
+    },
+    {
+      "iteration_index": 203,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.541
+    },
+    {
+      "iteration_index": 204,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.484
+    },
+    {
+      "iteration_index": 205,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.553
+    },
+    {
+      "iteration_index": 206,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.563
+    },
+    {
+      "iteration_index": 207,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.496
+    },
+    {
+      "iteration_index": 208,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.164
+    },
+    {
+      "iteration_index": 209,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.288
+    },
+    {
+      "iteration_index": 210,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.026
+    },
+    {
+      "iteration_index": 211,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.76
+    },
+    {
+      "iteration_index": 212,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.509
+    },
+    {
+      "iteration_index": 213,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.07
+    },
+    {
+      "iteration_index": 214,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.161
+    },
+    {
+      "iteration_index": 215,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.876
+    },
+    {
+      "iteration_index": 216,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.01
+    },
+    {
+      "iteration_index": 217,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.024
+    },
+    {
+      "iteration_index": 218,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.709
+    },
+    {
+      "iteration_index": 219,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.591
+    },
+    {
+      "iteration_index": 220,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.574
+    },
+    {
+      "iteration_index": 221,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.538
+    },
+    {
+      "iteration_index": 222,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.502
+    },
+    {
+      "iteration_index": 223,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.619
+    },
+    {
+      "iteration_index": 224,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.404
+    },
+    {
+      "iteration_index": 225,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.657
+    },
+    {
+      "iteration_index": 226,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.973
+    },
+    {
+      "iteration_index": 227,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.145
+    },
+    {
+      "iteration_index": 228,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.284
+    },
+    {
+      "iteration_index": 229,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.471
+    },
+    {
+      "iteration_index": 230,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.435
+    },
+    {
+      "iteration_index": 231,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.162
+    },
+    {
+      "iteration_index": 232,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.028
+    },
+    {
+      "iteration_index": 233,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.897
+    },
+    {
+      "iteration_index": 234,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.692
+    },
+    {
+      "iteration_index": 235,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.589
+    },
+    {
+      "iteration_index": 236,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.556
+    },
+    {
+      "iteration_index": 237,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.528
+    },
+    {
+      "iteration_index": 238,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 110.361
+    },
+    {
+      "iteration_index": 239,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.418
+    },
+    {
+      "iteration_index": 240,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.406
+    },
+    {
+      "iteration_index": 241,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.398
+    },
+    {
+      "iteration_index": 242,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.388
+    },
+    {
+      "iteration_index": 243,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.574
+    },
+    {
+      "iteration_index": 244,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.832
+    },
+    {
+      "iteration_index": 245,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.936
+    },
+    {
+      "iteration_index": 246,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.965
+    },
+    {
+      "iteration_index": 247,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.8
+    },
+    {
+      "iteration_index": 248,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.55
+    },
+    {
+      "iteration_index": 249,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.771
+    },
+    {
+      "iteration_index": 250,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.881
+    },
+    {
+      "iteration_index": 251,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.942
+    },
+    {
+      "iteration_index": 252,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.018
+    },
+    {
+      "iteration_index": 253,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.769
+    },
+    {
+      "iteration_index": 254,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.829
+    },
+    {
+      "iteration_index": 255,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.96
+    },
+    {
+      "iteration_index": 256,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.15
+    },
+    {
+      "iteration_index": 257,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.229
+    },
+    {
+      "iteration_index": 258,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.101
+    },
+    {
+      "iteration_index": 259,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.066
+    },
+    {
+      "iteration_index": 260,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.868
+    },
+    {
+      "iteration_index": 261,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.745
+    },
+    {
+      "iteration_index": 262,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.706
+    },
+    {
+      "iteration_index": 263,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.527
+    },
+    {
+      "iteration_index": 264,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.464
+    },
+    {
+      "iteration_index": 265,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.444
+    },
+    {
+      "iteration_index": 266,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.42
+    },
+    {
+      "iteration_index": 267,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.415
+    },
+    {
+      "iteration_index": 268,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.398
+    },
+    {
+      "iteration_index": 269,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.398
+    },
+    {
+      "iteration_index": 270,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.388
+    },
+    {
+      "iteration_index": 271,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.385
+    },
+    {
+      "iteration_index": 272,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.478
+    },
+    {
+      "iteration_index": 273,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.284
+    },
+    {
+      "iteration_index": 274,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.553
+    },
+    {
+      "iteration_index": 275,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.62
+    },
+    {
+      "iteration_index": 276,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.634
+    },
+    {
+      "iteration_index": 277,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.664
+    },
+    {
+      "iteration_index": 278,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.488
+    },
+    {
+      "iteration_index": 279,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.45
+    },
+    {
+      "iteration_index": 280,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.441
+    },
+    {
+      "iteration_index": 281,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.426
+    },
+    {
+      "iteration_index": 282,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.421
+    },
+    {
+      "iteration_index": 283,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.393
+    },
+    {
+      "iteration_index": 284,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.389
+    },
+    {
+      "iteration_index": 285,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.381
+    },
+    {
+      "iteration_index": 286,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.377
+    },
+    {
+      "iteration_index": 287,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.374
+    },
+    {
+      "iteration_index": 288,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.361
+    },
+    {
+      "iteration_index": 289,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.356
+    },
+    {
+      "iteration_index": 290,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.385
+    },
+    {
+      "iteration_index": 291,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.385
+    },
+    {
+      "iteration_index": 292,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.391
+    },
+    {
+      "iteration_index": 293,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.404
+    },
+    {
+      "iteration_index": 294,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.39
+    },
+    {
+      "iteration_index": 295,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.388
+    },
+    {
+      "iteration_index": 296,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.387
+    },
+    {
+      "iteration_index": 297,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.38
+    },
+    {
+      "iteration_index": 298,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.384
+    },
+    {
+      "iteration_index": 299,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.181
+    },
+    {
+      "iteration_index": 300,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.551
+    },
+    {
+      "iteration_index": 301,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.303
+    },
+    {
+      "iteration_index": 302,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.458
+    },
+    {
+      "iteration_index": 303,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.683
+    },
+    {
+      "iteration_index": 304,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.57
+    },
+    {
+      "iteration_index": 305,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.328
+    },
+    {
+      "iteration_index": 306,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.551
+    },
+    {
+      "iteration_index": 307,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.309
+    },
+    {
+      "iteration_index": 308,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.432
+    },
+    {
+      "iteration_index": 309,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.446
+    },
+    {
+      "iteration_index": 310,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.425
+    },
+    {
+      "iteration_index": 311,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.394
+    },
+    {
+      "iteration_index": 312,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.403
+    },
+    {
+      "iteration_index": 313,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.389
+    },
+    {
+      "iteration_index": 314,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.476
+    },
+    {
+      "iteration_index": 315,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.291
+    },
+    {
+      "iteration_index": 316,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.363
+    },
+    {
+      "iteration_index": 317,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.363
+    },
+    {
+      "iteration_index": 318,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.443
+    },
+    {
+      "iteration_index": 319,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.267
+    },
+    {
+      "iteration_index": 320,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.353
+    },
+    {
+      "iteration_index": 321,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.357
+    },
+    {
+      "iteration_index": 322,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.356
+    },
+    {
+      "iteration_index": 323,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.356
+    },
+    {
+      "iteration_index": 324,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.355
+    },
+    {
+      "iteration_index": 325,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.366
+    },
+    {
+      "iteration_index": 326,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.897
+    },
+    {
+      "iteration_index": 327,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.619
+    },
+    {
+      "iteration_index": 328,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.862
+    },
+    {
+      "iteration_index": 329,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.892
+    },
+    {
+      "iteration_index": 330,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.573
+    },
+    {
+      "iteration_index": 331,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.485
+    },
+    {
+      "iteration_index": 332,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.456
+    },
+    {
+      "iteration_index": 333,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.435
+    },
+    {
+      "iteration_index": 334,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.427
+    },
+    {
+      "iteration_index": 335,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.421
+    },
+    {
+      "iteration_index": 336,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.554
+    },
+    {
+      "iteration_index": 337,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.553
+    },
+    {
+      "iteration_index": 338,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.573
+    },
+    {
+      "iteration_index": 339,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.573
+    },
+    {
+      "iteration_index": 340,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.433
+    },
+    {
+      "iteration_index": 341,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.416
+    },
+    {
+      "iteration_index": 342,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.404
+    },
+    {
+      "iteration_index": 343,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.393
+    },
+    {
+      "iteration_index": 344,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.387
+    },
+    {
+      "iteration_index": 345,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.384
+    },
+    {
+      "iteration_index": 346,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.362
+    },
+    {
+      "iteration_index": 347,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.37
+    },
+    {
+      "iteration_index": 348,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.363
+    },
+    {
+      "iteration_index": 349,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.367
+    },
+    {
+      "iteration_index": 350,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.369
+    },
+    {
+      "iteration_index": 351,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.369
+    },
+    {
+      "iteration_index": 352,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.369
+    },
+    {
+      "iteration_index": 353,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.392
+    },
+    {
+      "iteration_index": 354,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.393
+    },
+    {
+      "iteration_index": 355,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.394
+    },
+    {
+      "iteration_index": 356,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.404
+    },
+    {
+      "iteration_index": 357,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.373
+    },
+    {
+      "iteration_index": 358,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.377
+    },
+    {
+      "iteration_index": 359,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.371
+    },
+    {
+      "iteration_index": 360,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.356
+    },
+    {
+      "iteration_index": 361,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.357
+    },
+    {
+      "iteration_index": 362,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.361
+    },
+    {
+      "iteration_index": 363,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.685
+    },
+    {
+      "iteration_index": 364,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.77
+    },
+    {
+      "iteration_index": 365,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.138
+    },
+    {
+      "iteration_index": 366,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.343
+    },
+    {
+      "iteration_index": 367,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.479
+    },
+    {
+      "iteration_index": 368,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.796
+    },
+    {
+      "iteration_index": 369,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.656
+    },
+    {
+      "iteration_index": 370,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.744
+    },
+    {
+      "iteration_index": 371,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.461
+    },
+    {
+      "iteration_index": 372,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.135
+    },
+    {
+      "iteration_index": 373,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.96
+    },
+    {
+      "iteration_index": 374,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.71
+    },
+    {
+      "iteration_index": 375,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.566
+    },
+    {
+      "iteration_index": 376,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.553
+    },
+    {
+      "iteration_index": 377,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.527
+    },
+    {
+      "iteration_index": 378,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.557
+    },
+    {
+      "iteration_index": 379,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.72
+    },
+    {
+      "iteration_index": 380,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.735
+    },
+    {
+      "iteration_index": 381,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.738
+    },
+    {
+      "iteration_index": 382,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.825
+    },
+    {
+      "iteration_index": 383,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.721
+    },
+    {
+      "iteration_index": 384,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.705
+    },
+    {
+      "iteration_index": 385,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.707
+    },
+    {
+      "iteration_index": 386,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.69
+    },
+    {
+      "iteration_index": 387,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.623
+    },
+    {
+      "iteration_index": 388,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.6
+    },
+    {
+      "iteration_index": 389,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.575
+    },
+    {
+      "iteration_index": 390,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.452
+    },
+    {
+      "iteration_index": 391,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.43
+    },
+    {
+      "iteration_index": 392,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.42
+    },
+    {
+      "iteration_index": 393,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.415
+    },
+    {
+      "iteration_index": 394,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.391
+    },
+    {
+      "iteration_index": 395,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.394
+    },
+    {
+      "iteration_index": 396,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.374
+    },
+    {
+      "iteration_index": 397,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.679
+    },
+    {
+      "iteration_index": 398,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.468
+    },
+    {
+      "iteration_index": 399,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.586
+    },
+    {
+      "iteration_index": 400,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.591
+    },
+    {
+      "iteration_index": 401,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.415
+    },
+    {
+      "iteration_index": 402,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.388
+    },
+    {
+      "iteration_index": 403,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.668
+    },
+    {
+      "iteration_index": 404,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.74
+    },
+    {
+      "iteration_index": 405,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.755
+    },
+    {
+      "iteration_index": 406,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.786
+    },
+    {
+      "iteration_index": 407,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.537
+    },
+    {
+      "iteration_index": 408,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.479
+    },
+    {
+      "iteration_index": 409,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.454
+    },
+    {
+      "iteration_index": 410,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.445
+    },
+    {
+      "iteration_index": 411,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.411
+    },
+    {
+      "iteration_index": 412,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.413
+    },
+    {
+      "iteration_index": 413,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.495
+    },
+    {
+      "iteration_index": 414,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.298
+    },
+    {
+      "iteration_index": 415,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.384
+    },
+    {
+      "iteration_index": 416,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.363
+    },
+    {
+      "iteration_index": 417,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.36
+    },
+    {
+      "iteration_index": 418,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.363
+    },
+    {
+      "iteration_index": 419,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.362
+    },
+    {
+      "iteration_index": 420,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.386
+    },
+    {
+      "iteration_index": 421,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.383
+    },
+    {
+      "iteration_index": 422,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.398
+    },
+    {
+      "iteration_index": 423,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.392
+    },
+    {
+      "iteration_index": 424,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.366
+    },
+    {
+      "iteration_index": 425,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.432
+    },
+    {
+      "iteration_index": 426,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.485
+    },
+    {
+      "iteration_index": 427,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.551
+    },
+    {
+      "iteration_index": 428,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.574
+    },
+    {
+      "iteration_index": 429,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.528
+    },
+    {
+      "iteration_index": 430,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.472
+    },
+    {
+      "iteration_index": 431,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.416
+    },
+    {
+      "iteration_index": 432,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.396
+    },
+    {
+      "iteration_index": 433,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.399
+    },
+    {
+      "iteration_index": 434,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.402
+    },
+    {
+      "iteration_index": 435,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.399
+    },
+    {
+      "iteration_index": 436,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.4
+    },
+    {
+      "iteration_index": 437,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.385
+    },
+    {
+      "iteration_index": 438,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.368
+    },
+    {
+      "iteration_index": 439,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.386
+    },
+    {
+      "iteration_index": 440,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.387
+    },
+    {
+      "iteration_index": 441,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.381
+    },
+    {
+      "iteration_index": 442,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.416
+    },
+    {
+      "iteration_index": 443,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.484
+    },
+    {
+      "iteration_index": 444,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.526
+    },
+    {
+      "iteration_index": 445,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.533
+    },
+    {
+      "iteration_index": 446,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.555
+    },
+    {
+      "iteration_index": 447,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.487
+    },
+    {
+      "iteration_index": 448,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.444
+    },
+    {
+      "iteration_index": 449,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.424
+    },
+    {
+      "iteration_index": 450,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.393
+    },
+    {
+      "iteration_index": 451,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.373
+    },
+    {
+      "iteration_index": 452,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.458
+    },
+    {
+      "iteration_index": 453,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.274
+    },
+    {
+      "iteration_index": 454,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.355
+    },
+    {
+      "iteration_index": 455,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.433
+    },
+    {
+      "iteration_index": 456,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.255
+    },
+    {
+      "iteration_index": 457,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.426
+    },
+    {
+      "iteration_index": 458,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.257
+    },
+    {
+      "iteration_index": 459,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.419
+    },
+    {
+      "iteration_index": 460,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.252
+    },
+    {
+      "iteration_index": 461,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.409
+    },
+    {
+      "iteration_index": 462,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.25
+    },
+    {
+      "iteration_index": 463,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 77.109
+    },
+    {
+      "iteration_index": 464,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.493
+    },
+    {
+      "iteration_index": 465,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.812
+    },
+    {
+      "iteration_index": 466,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.581
+    },
+    {
+      "iteration_index": 467,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.528
+    },
+    {
+      "iteration_index": 468,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.385
+    },
+    {
+      "iteration_index": 469,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.428
+    },
+    {
+      "iteration_index": 470,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.406
+    },
+    {
+      "iteration_index": 471,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.392
+    },
+    {
+      "iteration_index": 472,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.299
+    },
+    {
+      "iteration_index": 473,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.289
+    },
+    {
+      "iteration_index": 474,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.399
+    },
+    {
+      "iteration_index": 475,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.45
+    },
+    {
+      "iteration_index": 476,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.465
+    },
+    {
+      "iteration_index": 477,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.365
+    },
+    {
+      "iteration_index": 478,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.527
+    },
+    {
+      "iteration_index": 479,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.597
+    },
+    {
+      "iteration_index": 480,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.619
+    },
+    {
+      "iteration_index": 481,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.418
+    },
+    {
+      "iteration_index": 482,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.435
+    },
+    {
+      "iteration_index": 483,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.413
+    },
+    {
+      "iteration_index": 484,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.596
+    },
+    {
+      "iteration_index": 485,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.623
+    },
+    {
+      "iteration_index": 486,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.643
+    },
+    {
+      "iteration_index": 487,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.462
+    },
+    {
+      "iteration_index": 488,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.344
+    },
+    {
+      "iteration_index": 489,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.456
+    },
+    {
+      "iteration_index": 490,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.463
+    },
+    {
+      "iteration_index": 491,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.479
+    },
+    {
+      "iteration_index": 492,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.579
+    },
+    {
+      "iteration_index": 493,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.62
+    },
+    {
+      "iteration_index": 494,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.603
+    },
+    {
+      "iteration_index": 495,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.38
+    },
+    {
+      "iteration_index": 496,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.569
+    },
+    {
+      "iteration_index": 497,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.71
+    },
+    {
+      "iteration_index": 498,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.633
+    },
+    {
+      "iteration_index": 499,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.4
+    }
+  ],
+  "interpretation_boundary": [
+    "Measures the local production-style HTTP path through Compose and deterministic mocks.",
+    "Does not measure public internet capacity, live provider latency, live Chatwoot SaaS latency, or SaaS control-plane readiness.",
+    "Reports are secret-safe and intentionally exclude cookies, tokens, provider payloads, customer text, and database URLs."
+  ]
+}

@@ -146,7 +146,9 @@ npm run perf:production -- \
 ```
 
 The report is secret-safe and excludes cookies, tokens, database URLs,
-customer-like text, and provider payloads. Treat it as staging/local evidence
+customer-like text, and provider payloads. It records whether Chatwoot ingress
+completed before a later read-probe failure and requires the observed delivery
+count to match completed ingress exactly. Treat it as staging/local evidence
 for the self-hosted Compose topology, not as a public internet capacity claim.
 Use `--iteration-delay-ms 0` for a deliberate burst test; HTTP `429` results
 then indicate the configured Nginx rate limits are protecting the edge.

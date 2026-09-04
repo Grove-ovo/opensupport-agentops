@@ -21,6 +21,16 @@ PostgreSQL is the authoritative business record.
 
 ## Restore Drill
 
+Use `pg_dump` and `pg_restore` from the same PostgreSQL major version as the
+server. The drill checks this before backup. When multiple client versions are
+installed, select the matching binaries explicitly:
+
+```sh
+PG_DUMP_BIN=/path/to/postgresql-16/bin/pg_dump \
+PG_RESTORE_BIN=/path/to/postgresql-16/bin/pg_restore \
+DATABASE_URL=... npm run recovery:drill
+```
+
 Preview the destructive command:
 
 ```sh

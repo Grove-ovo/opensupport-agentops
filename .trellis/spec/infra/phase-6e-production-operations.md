@@ -38,6 +38,19 @@ installs `gcompat` and creates the architecture-specific musl alias only when
 the package has no native musl prebuild. Do not remove that compatibility path
 without proving OIDC session startup on every release architecture.
 
+The runtime API and Worker images contain only the Node runtime and production
+application dependencies. Remove npm, npx, Corepack, and their package-manager
+shims after the build stage; they are not runtime requirements and must not
+carry build-time CVEs into production. Transitive runtime dependency overrides
+must stay at or above the reviewed `fast-uri` and `find-my-way` security floors
+recorded in the root package manifest and lockfile.
+
+The Web runtime upgrades packages from the selected Alpine repository during
+the image build, then explicitly returns to nginx-unprivileged UID 101 before
+copying or serving application assets. A current Trivy report must prove that
+the repository upgrade actually removed fixable findings; the Dockerfile
+instruction alone is not sufficient evidence.
+
 The supported single-host identity and customer-support topology runs pinned
 Keycloak and Chatwoot images in a separate Compose project. Keycloak owns a
 dedicated PostgreSQL database; Chatwoot owns dedicated PostgreSQL, Redis, and
@@ -103,6 +116,8 @@ Structured JSON logs include service and build metadata plus applicable
 | Secret file is host-owned by root/runner and mode `0600` | Run the secret ownership preparation script before Compose startup |
 | TypeScript build info exists without `dist` | Docker build uses `tsc -b --force` |
 | Alpine API cannot resolve the sodium native addon | Preserve the conditional musl alias plus `gcompat`, then prove authenticated production smoke |
+| Runtime image still contains npm/Corepack or a dependency below the security floor | Production structure validation or Trivy blocks promotion |
+| Web package upgrade leaves the image as root | Production structure validation blocks promotion |
 | Provider or Chatwoot call fails | Persist correlated failure and downgrade/handoff |
 | Worker retries are exhausted | Move identifier-only work to the dead-letter stream |
 | Previous image is required | Roll back immutable image tags; do not reverse migrations |
@@ -151,6 +166,8 @@ Structured JSON logs include service and build metadata plus applicable
   digest.
 - Assert API and Worker run as UID/GID `999:999`, and load the API sodium
   native addon before treating an Alpine migration as complete.
+- Assert API and Worker runtime images do not contain npm/Corepack, and verify
+  the locked `fast-uri` and `find-my-way` versions before scanning.
 - Run `sh -n scripts/ops/prepare-compose-secrets.sh` and assert CI invokes it
   before production Compose startup.
 - Start the full production Compose stack and verify every long-running service

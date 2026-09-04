@@ -12,8 +12,8 @@ Generated: 2026-06-20T00:00:00.000Z
 | Dataset split | test |
 | Evaluated cases | 50 |
 | Workload version | benchmark-workload-v1 |
-| Config hash | `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa` |
-| Scope hash | `3c04df790f8c3cf67ea9e55b32967875133be071f5b1c7b5a9cf49cc2f053751` |
+| Config hash | `a65e0c29afe5bf1e773e4d1922b39f3d63dd0920b676476b5a60b654b31d221f` |
+| Scope hash | `f3ea57bf65b4f8411137387b15a6083fc63004dcff0a8ac2563dddff7e4a8fa3` |
 
 All four variants executed the same ordered case set, budget fields, edit threshold, configuration hash, and workload version. The shared scope hash excludes variant identity and idempotency keys.
 

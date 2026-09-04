@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import {
   ApplicationLoadHarness,
@@ -12,12 +13,35 @@ import {
 
 export const generatedAt = '2026-06-20T00:00:00.000Z';
 export const tenantId = '018f7f4a-7c1d-7b22-8d41-1234567890aa';
-export const configHash = 'a'.repeat(64);
 export const tenantBudget = Object.freeze({
   currency: 'USD',
   per_ticket: 0.1,
   daily: 100,
 });
+
+// Shared, variant-independent configuration knobs. Hoisted into named
+// constants so the config fingerprint below is computed from the exact same
+// values the four benchmark runs execute (they cannot silently diverge).
+export const variantVersion = 'phase5-reference-v1';
+export const benchmarkWorkloadVersion = 'benchmark-workload-v1';
+export const humanEditDistanceThreshold = 0.1;
+
+// Real configuration fingerprint. This was previously a fixed `'a'.repeat(64)`
+// placeholder that passed the hex-format check but fingerprinted nothing; a
+// changed budget or edit threshold produced the same hash. It is now a
+// deterministic sha256 over the immutable configuration shared by every
+// variant, mirroring the Phase 4 report pattern. The hash changes whenever any
+// shared knob changes and stays byte-for-byte reproducible for the report
+// reproducibility check.
+export const configHash = sha256(
+  stableJson({
+    variant_version: variantVersion,
+    workload_version: benchmarkWorkloadVersion,
+    dataset_split: 'test',
+    human_edit_distance_threshold: humanEditDistanceThreshold,
+    tenant_budget: tenantBudget,
+  }),
+);
 
 const variants = [
   ['v0_super_agent', new V0SuperAgentBenchmarkAdapter()],
@@ -36,13 +60,13 @@ export async function createBenchmarkComparison() {
           run_id: `018f7f4a-7c1d-7b22-8d41-1234567892${index.toString().padStart(2, '0')}`,
           tenant_id: tenantId,
           variant,
-          variant_version: 'phase5-reference-v1',
+          variant_version: variantVersion,
           dataset_version: dataset.dataset_version,
           dataset_split: 'test',
           config_hash: configHash,
-          workload_version: 'benchmark-workload-v1',
+          workload_version: benchmarkWorkloadVersion,
           cases: testCases,
-          human_edit_distance_threshold: 0.1,
+          human_edit_distance_threshold: humanEditDistanceThreshold,
           idempotency_key: `phase5-report-${variant}`,
           created_at: generatedAt,
         },
@@ -145,4 +169,17 @@ function deterministicEventLoopProbe(concurrency) {
 
 function rounded(value) {
   return Number(value.toFixed(6));
+}
+
+function sha256(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function stableJson(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  return `{${Object.keys(value)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
+    .join(',')}}`;
 }

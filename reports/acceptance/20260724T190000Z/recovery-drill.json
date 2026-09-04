@@ -1,0 +1,88 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-07-24T18:57:00.294Z",
+  "drill_id": "drill-d632dc93",
+  "status": "ready",
+  "summary": {
+    "ready": 7,
+    "warning": 0,
+    "blocked": 0
+  },
+  "source_database": "postgresql://agentops:***@127.0.0.1:55432/agentops",
+  "restore_database": "agentops_drill_drill_d632dc93",
+  "backup_file": "./tmp/drill-d632dc93.dump",
+  "migration_version": 16,
+  "postgres_tools": {
+    "status": "compatible",
+    "reason": "postgres_tool_majors_match",
+    "server_major": 16,
+    "pg_dump_major": 16,
+    "pg_restore_major": 16
+  },
+  "failure_reason": null,
+  "rollback_decision": {
+    "decision": "compatible",
+    "current_version": 16,
+    "target_version": 16,
+    "reason": "same_version_no_schema_change"
+  },
+  "checks": [
+    {
+      "id": "postgres_tool_compatibility",
+      "status": "ready",
+      "reason_code": "postgres_tool_majors_match",
+      "evidence": {
+        "server_major": 16,
+        "pg_dump_major": 16,
+        "pg_restore_major": 16
+      }
+    },
+    {
+      "id": "backup_created",
+      "status": "ready",
+      "reason_code": "backup_created",
+      "evidence": {
+        "backup_file": "8f65a1604447"
+      }
+    },
+    {
+      "id": "restore_completed",
+      "status": "ready",
+      "reason_code": "restore_completed",
+      "evidence": {
+        "restore_database": "agentops_drill_drill_d632dc93"
+      }
+    },
+    {
+      "id": "migration_version",
+      "status": "ready",
+      "reason_code": "migration_version_confirmed",
+      "evidence": {
+        "version": 16
+      }
+    },
+    {
+      "id": "record_integrity",
+      "status": "ready",
+      "reason_code": "records_match",
+      "evidence": {
+        "tables_checked": 6,
+        "record_hashes": "dea03067bf55"
+      }
+    },
+    {
+      "id": "secret_absence",
+      "status": "ready",
+      "reason_code": "no_secrets_in_report",
+      "evidence": {}
+    },
+    {
+      "id": "rollback_compatibility",
+      "status": "ready",
+      "reason_code": "rollback_compatible",
+      "evidence": {
+        "decision": "compatible"
+      }
+    }
+  ]
+}

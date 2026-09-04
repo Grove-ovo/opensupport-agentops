@@ -1,0 +1,4158 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-07-24T18:52:12.866Z",
+  "gate": "production-http-load",
+  "status": "ready",
+  "summary": {
+    "ready": 13,
+    "warning": 0,
+    "blocked": 0
+  },
+  "environment": {
+    "public_origin": "http://127.0.0.1:8088",
+    "provider": "deterministic-smoke-provider",
+    "chatwoot": "deterministic-smoke-chatwoot",
+    "tenant_ref": "0f13e7f90c42"
+  },
+  "scenario": {
+    "warmup_iterations": 10,
+    "measured_iterations": 500,
+    "concurrency": 10,
+    "request_timeout_ms": 10000,
+    "iteration_delay_ms": 500,
+    "include_operator_read_probe": true
+  },
+  "thresholds": {
+    "max_error_count": 0,
+    "max_timeout_count": 0,
+    "max_error_rate": 0,
+    "max_p95_latency_ms": 1000,
+    "min_throughput_per_second": 10
+  },
+  "warmup": {
+    "iterations": 10,
+    "succeeded": 10,
+    "failed": 0
+  },
+  "metrics": {
+    "measured_iterations": 500,
+    "success_count": 500,
+    "error_count": 0,
+    "timeout_count": 0,
+    "error_rate": 0,
+    "duration_ms": 26573.176,
+    "throughput_per_second": 18.816,
+    "p50_latency_ms": 38.639,
+    "p95_latency_ms": 51.821,
+    "p99_latency_ms": 53.107,
+    "max_observed_concurrency": 10
+  },
+  "delivery": {
+    "expected_messages": 510,
+    "observed_messages": 510
+  },
+  "checks": [
+    {
+      "id": "mock_reset",
+      "status": "ready",
+      "reason_code": "mock_state_reset",
+      "evidence": {}
+    },
+    {
+      "id": "api_readiness",
+      "status": "ready",
+      "reason_code": "api_ready",
+      "evidence": {}
+    },
+    {
+      "id": "worker_readiness",
+      "status": "ready",
+      "reason_code": "worker_ready",
+      "evidence": {}
+    },
+    {
+      "id": "tenant_seed",
+      "status": "ready",
+      "reason_code": "tenant_fixture_seeded",
+      "evidence": {}
+    },
+    {
+      "id": "operator_auth",
+      "status": "ready",
+      "reason_code": "operator_authenticated",
+      "evidence": {}
+    },
+    {
+      "id": "policy_publish",
+      "status": "ready",
+      "reason_code": "policy_version_published",
+      "evidence": {
+        "version": 1
+      }
+    },
+    {
+      "id": "warmup",
+      "status": "ready",
+      "reason_code": "warmup_succeeded",
+      "evidence": {
+        "iterations": 10
+      }
+    },
+    {
+      "id": "error_count",
+      "status": "ready",
+      "reason_code": "error_count_within_threshold",
+      "evidence": {
+        "count": 0
+      }
+    },
+    {
+      "id": "timeout_count",
+      "status": "ready",
+      "reason_code": "timeout_count_within_threshold",
+      "evidence": {
+        "count": 0
+      }
+    },
+    {
+      "id": "error_rate",
+      "status": "ready",
+      "reason_code": "error_rate_within_threshold",
+      "evidence": {
+        "rate": 0
+      }
+    },
+    {
+      "id": "p95_latency",
+      "status": "ready",
+      "reason_code": "p95_latency_within_threshold",
+      "evidence": {
+        "latency_ms": 51.821
+      }
+    },
+    {
+      "id": "throughput",
+      "status": "ready",
+      "reason_code": "throughput_within_threshold",
+      "evidence": {
+        "throughput_per_second": 18.816
+      }
+    },
+    {
+      "id": "chatwoot_delivery",
+      "status": "ready",
+      "reason_code": "delivery_count_confirmed",
+      "evidence": {
+        "expected": 510,
+        "observed": 510
+      }
+    }
+  ],
+  "iteration_results": [
+    {
+      "iteration_index": 0,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.946,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 1,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.195,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 2,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 53.115,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 3,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 50.501,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 4,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.54,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 53.049,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 6,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.87,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 7,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.559,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 8,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.123,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 9,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.821,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 10,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.925,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 11,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.867,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 12,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.962,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 13,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.1,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 14,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.04,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 15,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.048,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 16,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.033,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 17,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.021,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 18,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.576,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 19,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.91,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 20,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.356,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 21,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.004,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 22,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.772,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 23,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.202,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 24,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.253,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 25,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.086,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 26,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.494,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 27,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.867,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 28,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.857,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 29,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.056,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 30,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.672,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 31,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.305,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 32,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.168,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 33,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.765,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 34,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.269,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 35,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.094,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 36,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.885,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 37,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.213,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 38,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.127,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 39,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.875,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 40,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.651,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 41,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.157,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 42,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.496,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 43,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.574,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 44,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.133,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 45,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.781,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 46,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.613,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 47,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.04,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 48,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.841,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 49,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.628,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 50,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.291,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 51,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.623,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 52,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.362,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 53,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.303,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 54,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.993,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 55,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.262,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 56,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.501,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 57,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.422,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 58,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.693,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 59,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.755,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 60,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.274,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 61,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.371,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 62,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.499,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 63,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.931,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 64,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.392,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 65,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.779,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 66,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.749,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 67,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.095,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 68,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.701,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 69,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.059,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 70,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.621,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 71,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.5,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 72,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.176,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 73,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.563,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 74,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.912,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 75,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.894,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 76,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.434,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 77,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.708,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 78,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.965,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 79,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.204,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 80,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.682,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 81,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.57,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 82,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.03,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 83,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.876,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 84,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.085,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 85,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.426,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 86,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.749,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 87,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.244,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 88,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.312,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 89,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.174,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 90,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.669,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 91,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.285,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 92,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.041,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 93,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.135,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 94,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.031,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 95,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.049,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 96,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.085,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 97,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.462,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 98,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.566,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 99,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.2,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 100,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.465,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 101,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.337,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 102,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.967,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 103,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.726,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 104,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.107,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 105,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.321,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 106,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.212,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 107,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.33,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 108,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.403,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 109,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.917,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 110,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.216,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 111,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.769,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 112,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.585,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 113,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.083,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 114,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.564,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 115,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.709,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 116,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.843,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 117,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.394,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 118,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.401,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 119,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.086,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 120,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.726,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 121,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.232,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 122,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.542,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 123,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.189,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 124,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.011,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 125,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.392,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 126,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.401,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 127,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.477,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 128,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.507,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 129,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.507,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 130,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.9,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 131,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.905,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 132,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.1,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 133,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.987,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 134,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.454,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 135,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.061,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 136,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.129,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 137,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.717,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 138,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 50.465,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 139,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.562,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 140,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.758,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 141,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 50.782,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 142,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 50.779,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 143,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.01,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 144,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.611,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 145,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.553,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 146,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.49,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 147,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.75,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 148,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.82,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 149,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.978,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 150,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.846,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 151,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.951,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 152,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.071,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 153,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.617,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 154,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.399,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 155,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.509,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 156,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.288,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 157,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.591,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 158,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.257,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 159,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.267,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 160,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.907,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 161,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.348,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 162,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.343,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 163,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.226,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 164,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.668,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 165,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.251,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 166,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.582,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 167,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.841,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 168,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.574,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 169,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.002,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 170,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.243,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 171,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.681,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 172,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.576,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 173,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.206,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 174,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.488,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 175,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.869,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 176,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.971,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 177,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.026,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 178,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.231,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 179,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.717,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 180,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.179,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 181,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.53,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 182,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.758,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 183,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.688,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 184,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.658,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 185,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.898,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 186,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.514,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 187,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 50.071,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 188,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.607,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 189,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.512,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 190,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.156,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 191,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.031,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 192,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.893,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 193,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.576,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 194,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.856,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 195,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.446,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 196,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.199,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 197,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.804,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 198,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.916,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 199,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.993,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 200,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.316,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 201,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.692,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 202,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 28.267,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 203,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.214,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 204,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 28.686,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 205,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.279,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 206,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.378,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 207,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 28.447,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 208,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.021,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 209,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.351,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 210,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.256,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 211,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.383,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 212,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.642,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 213,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.155,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 214,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.396,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 215,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.726,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 216,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.999,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 217,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.595,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 218,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.97,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 219,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.296,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 220,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.41,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 221,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.256,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 222,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.471,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 223,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.452,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 224,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.978,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 225,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.077,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 226,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.781,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 227,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.173,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 228,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.742,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 229,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.373,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 230,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.741,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 231,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.254,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 232,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.915,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 233,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.076,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 234,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.821,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 235,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.562,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 236,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.558,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 237,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.883,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 238,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.557,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 239,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.447,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 240,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.198,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 241,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.049,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 242,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.061,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 243,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.346,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 244,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.653,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 245,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.437,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 246,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.319,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 247,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.674,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 248,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.483,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 249,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.069,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 250,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.241,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 251,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.763,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 252,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.278,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 253,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.9,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 254,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.986,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 255,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.337,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 256,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.46,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 257,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.298,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 258,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.49,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 259,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.882,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 260,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.197,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 261,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.062,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 262,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.304,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 263,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.732,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 264,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.092,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 265,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.954,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 266,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.954,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 267,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.317,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 268,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.378,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 269,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.609,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 270,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.557,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 271,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.581,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 272,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.249,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 273,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.918,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 274,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.845,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 275,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.453,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 276,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.318,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 277,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.175,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 278,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.739,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 279,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.548,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 280,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.389,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 281,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.362,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 282,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.426,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 283,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.231,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 284,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.629,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 285,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.427,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 286,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.145,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 287,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.071,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 288,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.92,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 289,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.999,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 290,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.126,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 291,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.552,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 292,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.031,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 293,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.173,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 294,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.874,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 295,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.746,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 296,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.265,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 297,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.493,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 298,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.99,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 299,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.83,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 300,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.049,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 301,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.744,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 302,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 53.107,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 303,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 54.065,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 304,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.319,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 305,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.729,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 306,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.933,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 307,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.281,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 308,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.948,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 309,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 50.791,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 310,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.943,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 311,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.964,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 312,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.438,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 313,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.222,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 314,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.068,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 315,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.931,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 316,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.39,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 317,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.737,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 318,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.639,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 319,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.478,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 320,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.507,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 321,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.978,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 322,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.06,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 323,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.173,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 324,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.373,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 325,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.726,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 326,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.396,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 327,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.358,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 328,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.958,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 329,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.299,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 330,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.166,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 331,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.85,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 332,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.731,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 333,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.569,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 334,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.36,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 335,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.561,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 336,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.001,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 337,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.247,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 338,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.961,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 339,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.808,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 340,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.301,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 341,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.622,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 342,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.559,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 343,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.022,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 344,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.966,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 345,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.037,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 346,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.978,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 347,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.111,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 348,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.679,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 349,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.737,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 350,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.747,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 351,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.459,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 352,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.04,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 353,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.104,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 354,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.216,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 355,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.679,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 356,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.393,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 357,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.084,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 358,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.698,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 359,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.546,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 360,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.733,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 361,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.954,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 362,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.288,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 363,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.737,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 364,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.862,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 365,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.841,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 366,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.752,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 367,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.514,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 368,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.535,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 369,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 29.956,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 370,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.147,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 371,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.285,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 372,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.601,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 373,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.19,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 374,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.865,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 375,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.442,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 376,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.023,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 377,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 39.45,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 378,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.53,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 379,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.981,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 380,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.661,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 381,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.702,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 382,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.574,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 383,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.985,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 384,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.887,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 385,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.553,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 386,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.725,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 387,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.96,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 388,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.763,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 389,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.425,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 390,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.751,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 391,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.021,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 392,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.085,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 393,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.543,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 394,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.764,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 395,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 34.166,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 396,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.214,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 397,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.751,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 398,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.396,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 399,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.818,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 400,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 51.758,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 401,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 50.903,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 402,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.434,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 403,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.918,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 404,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.233,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 405,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.45,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 406,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.463,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 407,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.262,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 408,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.81,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 409,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.273,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 410,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.941,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 411,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.186,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 412,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.61,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 413,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.03,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 414,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 33.042,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 415,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.352,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 416,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.545,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 417,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 31.371,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 418,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 30.749,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 419,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 32.17,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 420,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.558,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 421,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.515,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 422,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.145,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 423,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.819,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 424,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.308,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 425,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.621,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 426,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.488,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 427,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.841,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 428,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.665,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 429,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.855,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 430,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.259,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 431,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.949,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 432,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.701,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 433,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.045,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 434,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 38.142,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 435,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.277,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 436,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 35.968,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 437,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.847,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 438,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 37.383,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 439,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 36.794,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 440,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.4,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 441,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.726,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 442,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.226,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 443,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.198,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 444,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.946,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 445,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.558,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 446,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.32,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 447,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.392,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 448,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.695,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 449,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.12,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 450,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.235,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 451,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.725,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 452,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.371,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 453,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.821,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 454,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.769,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 455,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.834,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 456,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.019,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 457,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.979,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 458,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.941,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 459,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 40.347,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 460,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.505,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 461,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.705,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 462,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.479,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 463,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.503,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 464,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.921,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 465,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.045,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 466,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.96,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 467,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.714,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 468,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.308,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 469,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 43.438,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 470,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.652,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 471,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.102,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 472,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.281,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 473,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.42,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 474,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.742,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 475,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.831,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 476,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.739,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 477,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.563,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 478,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 44.59,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 479,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.812,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 480,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 54.89,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 481,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 49.206,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 482,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 53.095,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 483,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.148,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 484,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.73,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 485,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 47.797,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 486,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 53.752,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 487,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.125,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 488,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 52.279,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 489,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 53.146,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 490,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.984,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 491,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.175,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 492,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 48.024,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 493,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 46.689,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 494,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.934,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 495,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.528,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 496,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 45.438,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 497,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.759,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 498,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 42.053,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 499,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 41.453,
+      "ingress_delivered": true,
+      "failed_stage": null
+    }
+  ],
+  "interpretation_boundary": [
+    "Measures the local production-style HTTP path through Compose and deterministic mocks.",
+    "Does not measure public internet capacity, live provider latency, live Chatwoot SaaS latency, or SaaS control-plane readiness.",
+    "Reports are secret-safe and intentionally exclude cookies, tokens, provider payloads, customer text, and database URLs."
+  ]
+}

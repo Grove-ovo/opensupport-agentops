@@ -68,6 +68,15 @@ test('builds a ready report when thresholds and delivery counts pass', () => {
   assert.equal(report.summary.blocked, 0);
   assert.equal(report.environment.tenant_ref.length, 12);
   assert.equal(report.iteration_results.length, 3);
+  assert.equal(report.schema_version, 2);
+  assert.deepEqual(report.iteration_results[0], {
+    iteration_index: 0,
+    status: 'succeeded',
+    error_code: null,
+    latency_ms: 10,
+    ingress_delivered: true,
+    failed_stage: null,
+  });
 });
 
 test('blocks report on latency, errors, timeouts, throughput, warmup, and delivery gaps', () => {
@@ -109,6 +118,68 @@ test('blocks report on latency, errors, timeouts, throughput, warmup, and delive
   ]) {
     assert.ok(reasons.has(reason), `missing ${reason}`);
   }
+});
+
+test('records post-ingress probe failures without undercounting deliveries', () => {
+  const report = buildProductionLoadReport({
+    public_url: 'http://127.0.0.1:8088',
+    scenario: {
+      warmup_iterations: 0,
+      measured_iterations: 2,
+      concurrency: 2,
+      request_timeout_ms: 1000,
+    },
+    thresholds: {
+      max_error_count: 1,
+      max_timeout_count: 0,
+      max_error_rate: 0.5,
+      max_p95_latency_ms: 100,
+      min_throughput_per_second: 1,
+    },
+    warmup_results: [],
+    measured_results: [
+      iteration(0, 'succeeded', 20),
+      iteration(1, 'error', 30, 'http_429', {
+        ingressDelivered: true,
+        failedStage: 'operator_read',
+      }),
+    ],
+    duration_ms: 100,
+    max_observed_concurrency: 2,
+    delivery: { expected_messages: 2, observed_messages: 2 },
+  });
+
+  assert.equal(report.status, 'ready');
+  assert.equal(report.metrics.error_count, 1);
+  assert.equal(report.iteration_results[1].ingress_delivered, true);
+  assert.equal(report.iteration_results[1].failed_stage, 'operator_read');
+  assert.equal(
+    report.checks.find((check) => check.id === 'chatwoot_delivery').status,
+    'ready',
+  );
+});
+
+test('blocks unexpected extra Chatwoot deliveries', () => {
+  const report = buildProductionLoadReport({
+    public_url: 'http://127.0.0.1:8088',
+    scenario: {
+      warmup_iterations: 0,
+      measured_iterations: 1,
+      concurrency: 1,
+      request_timeout_ms: 1000,
+    },
+    warmup_results: [],
+    measured_results: [iteration(0, 'succeeded', 12)],
+    duration_ms: 50,
+    max_observed_concurrency: 1,
+    delivery: { expected_messages: 1, observed_messages: 2 },
+  });
+
+  assert.equal(report.status, 'blocked');
+  assert.equal(
+    report.checks.find((check) => check.id === 'chatwoot_delivery').reason_code,
+    'delivery_count_unexpected',
+  );
 });
 
 test('renders and writes secret-safe JSON and Markdown reports with private modes', () => {
@@ -171,11 +242,22 @@ test('CLI reports startup validation failures with stable codes', () => {
   assert.doesNotMatch(result.stderr, /Error:|at /);
 });
 
-function iteration(iterationIndex, status, latencyMs, errorCode = null) {
+function iteration(
+  iterationIndex,
+  status,
+  latencyMs,
+  errorCode = null,
+  details = {},
+) {
   return {
     iteration_index: iterationIndex,
     status,
     error_code: errorCode,
     latency_ms: latencyMs,
+    ingress_delivered:
+      details.ingressDelivered ?? status === 'succeeded',
+    failed_stage:
+      details.failedStage ??
+      (status === 'succeeded' ? null : 'chatwoot_ingress'),
   };
 }

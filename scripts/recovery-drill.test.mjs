@@ -12,8 +12,10 @@ import { delimiter, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import {
+  assessPostgresToolCompatibility,
   buildDrillReport,
   checkRollbackCompatibility,
+  redactDatabaseUrl,
   renderDrillMarkdown,
   scanForSecrets,
   writeDrillReports,
@@ -28,6 +30,11 @@ const baseInput = {
   backupFile: './tmp/drill-test1234.dump',
   backupCreated: true,
   restoreCompleted: true,
+  postgresTools: assessPostgresToolCompatibility({
+    serverMajor: 16,
+    pgDumpMajor: 16,
+    pgRestoreMajor: 16,
+  }),
   migrationVersion: REQUIRED_MIGRATION_VERSION,
   recordCountsBefore: {
     tenants: 3,
@@ -55,6 +62,46 @@ test('drill report is ready when all checks pass', () => {
   assert.equal(report.summary.blocked, 0);
   assert.equal(report.rollback_decision.decision, 'compatible');
   assert.equal(report.migration_version, REQUIRED_MIGRATION_VERSION);
+  assert.equal(report.schema_version, 2);
+  assert.equal(report.postgres_tools.status, 'compatible');
+});
+
+test('PostgreSQL tool compatibility blocks missing and mismatched majors', () => {
+  assert.equal(
+    assessPostgresToolCompatibility({
+      serverMajor: 16,
+      pgDumpMajor: 18,
+      pgRestoreMajor: 18,
+    }).reason,
+    'postgres_tool_major_mismatch',
+  );
+  assert.equal(
+    assessPostgresToolCompatibility({
+      serverMajor: 16,
+      pgDumpMajor: null,
+      pgRestoreMajor: 16,
+    }).reason,
+    'postgres_tool_version_unavailable',
+  );
+});
+
+test('drill report blocks incompatible PostgreSQL client tools', () => {
+  const report = buildDrillReport({
+    ...baseInput,
+    postgresTools: assessPostgresToolCompatibility({
+      serverMajor: 16,
+      pgDumpMajor: 18,
+      pgRestoreMajor: 18,
+    }),
+  });
+  assert.equal(report.status, 'blocked');
+  assert.ok(
+    report.checks.some(
+      (check) =>
+        check.id === 'postgres_tool_compatibility' &&
+        check.reason_code === 'postgres_tool_major_mismatch',
+    ),
+  );
 });
 
 test('drill report is blocked when backup creation fails', () => {
@@ -133,6 +180,14 @@ test('secret scanner passes for clean content', () => {
   assert.equal(findings.length, 0);
 });
 
+test('database URL redaction removes credentials and query parameters', () => {
+  const redacted = redactDatabaseUrl(
+    'postgresql://agentops:super-secret@localhost:5432/agentops?sslmode=disable',
+  );
+  assert.equal(redacted, 'postgresql://agentops:***@localhost:5432/agentops');
+  assert.doesNotMatch(redacted, /super-secret|sslmode/u);
+});
+
 test('markdown report contains drill id and rollback decision', () => {
   const report = buildDrillReport(baseInput);
   const markdown = renderDrillMarkdown(report);
@@ -156,7 +211,29 @@ test('writeDrillReports writes JSON and Markdown files with mode 0600', () => {
     assert.match(markdown, /Recovery Drill Report/);
     for (const path of [result.jsonPath, result.markdownPath]) {
       assert.equal(readFileSync(path, 'utf8').length > 0, true);
+      assert.equal(statSync(path).mode & 0o077, 0);
     }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('report writer rejects credential-bearing output', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentops-drill-secret-'));
+  try {
+    const report = {
+      ...buildDrillReport(baseInput),
+      source_database:
+        'postgresql://agentops:super-secret@localhost:5432/agentops',
+    };
+    assert.throws(
+      () =>
+        writeDrillReports(report, {
+          jsonPath: join(directory, 'recovery-drill.json'),
+          markdownPath: join(directory, 'recovery-drill.md'),
+        }),
+      /recovery_report_contains_sensitive_value/u,
+    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

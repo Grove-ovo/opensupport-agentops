@@ -1,0 +1,83 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-07-24T18:56:43.933Z",
+  "drill_id": "drill-de42337c",
+  "status": "blocked",
+  "summary": {
+    "ready": 1,
+    "warning": 1,
+    "blocked": 5
+  },
+  "source_database": "postgresql://agentops:***@127.0.0.1:55432/agentops",
+  "restore_database": "agentops_drill_drill_de42337c",
+  "backup_file": "./tmp/drill-de42337c.dump",
+  "migration_version": 0,
+  "postgres_tools": {
+    "status": "blocked",
+    "reason": "postgres_tool_major_mismatch",
+    "server_major": 16,
+    "pg_dump_major": 18,
+    "pg_restore_major": 18
+  },
+  "failure_reason": "postgres_tool_major_mismatch",
+  "rollback_decision": {
+    "decision": "incompatible",
+    "current_version": 0,
+    "target_version": 16,
+    "reason": "target_version_higher_than_current"
+  },
+  "checks": [
+    {
+      "id": "postgres_tool_compatibility",
+      "status": "blocked",
+      "reason_code": "postgres_tool_major_mismatch",
+      "evidence": {
+        "server_major": 16,
+        "pg_dump_major": 18,
+        "pg_restore_major": 18
+      }
+    },
+    {
+      "id": "backup_created",
+      "status": "blocked",
+      "reason_code": "backup_failed",
+      "evidence": {}
+    },
+    {
+      "id": "restore_completed",
+      "status": "blocked",
+      "reason_code": "restore_failed",
+      "evidence": {}
+    },
+    {
+      "id": "migration_version",
+      "status": "blocked",
+      "reason_code": "migration_version_mismatch",
+      "evidence": {
+        "actual": 0,
+        "expected": 16
+      }
+    },
+    {
+      "id": "record_integrity",
+      "status": "warning",
+      "reason_code": "no_representative_records",
+      "evidence": {}
+    },
+    {
+      "id": "secret_absence",
+      "status": "ready",
+      "reason_code": "no_secrets_in_report",
+      "evidence": {}
+    },
+    {
+      "id": "rollback_compatibility",
+      "status": "blocked",
+      "reason_code": "rollback_incompatible",
+      "evidence": {
+        "decision": "incompatible",
+        "reason": "target_version_higher_than_current"
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-07-24T18:53:24.017Z",
+  "drill_id": "drill-d46cbd99",
+  "status": "blocked",
+  "summary": {
+    "ready": 4,
+    "warning": 0,
+    "blocked": 2
+  },
+  "source_database": "postgresql://agentops:***@127.0.0.1:55432/agentops",
+  "restore_database": "agentops_drill_drill_d46cbd99",
+  "backup_file": "./tmp/drill-d46cbd99.dump",
+  "migration_version": 16,
+  "rollback_decision": {
+    "decision": "compatible",
+    "current_version": 16,
+    "target_version": 16,
+    "reason": "same_version_no_schema_change"
+  },
+  "checks": [
+    {
+      "id": "backup_created",
+      "status": "ready",
+      "reason_code": "backup_created",
+      "evidence": {
+        "backup_file": "24aa766bdeb0"
+      }
+    },
+    {
+      "id": "restore_completed",
+      "status": "blocked",
+      "reason_code": "restore_failed",
+      "evidence": {}
+    },
+    {
+      "id": "migration_version",
+      "status": "ready",
+      "reason_code": "migration_version_confirmed",
+      "evidence": {
+        "version": 16
+      }
+    },
+    {
+      "id": "record_integrity",
+      "status": "blocked",
+      "reason_code": "records_mismatch",
+      "evidence": {
+        "mismatched_tables": 6
+      }
+    },
+    {
+      "id": "secret_absence",
+      "status": "ready",
+      "reason_code": "no_secrets_in_report",
+      "evidence": {}
+    },
+    {
+      "id": "rollback_compatibility",
+      "status": "ready",
+      "reason_code": "rollback_compatible",
+      "evidence": {
+        "decision": "compatible"
+      }
+    }
+  ]
+}

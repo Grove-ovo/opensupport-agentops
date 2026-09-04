@@ -1,0 +1,4160 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-07-24T18:51:18.228Z",
+  "gate": "production-http-load",
+  "status": "blocked",
+  "summary": {
+    "ready": 11,
+    "warning": 0,
+    "blocked": 2
+  },
+  "environment": {
+    "public_origin": "http://127.0.0.1:8088",
+    "provider": "deterministic-smoke-provider",
+    "chatwoot": "deterministic-smoke-chatwoot",
+    "tenant_ref": "a5c7b22e83ef"
+  },
+  "scenario": {
+    "warmup_iterations": 25,
+    "measured_iterations": 500,
+    "concurrency": 25,
+    "request_timeout_ms": 10000,
+    "iteration_delay_ms": 0,
+    "include_operator_read_probe": true
+  },
+  "thresholds": {
+    "max_error_count": 0,
+    "max_timeout_count": 0,
+    "max_error_rate": 0,
+    "max_p95_latency_ms": 3000,
+    "min_throughput_per_second": 10
+  },
+  "warmup": {
+    "iterations": 25,
+    "succeeded": 25,
+    "failed": 0
+  },
+  "metrics": {
+    "measured_iterations": 500,
+    "success_count": 23,
+    "error_count": 477,
+    "timeout_count": 0,
+    "error_rate": 0.954,
+    "duration_ms": 378.796,
+    "throughput_per_second": 1319.971,
+    "p50_latency_ms": 2.489,
+    "p95_latency_ms": 131.469,
+    "p99_latency_ms": 170.672,
+    "max_observed_concurrency": 25
+  },
+  "delivery": {
+    "expected_messages": 87,
+    "observed_messages": 87
+  },
+  "checks": [
+    {
+      "id": "mock_reset",
+      "status": "ready",
+      "reason_code": "mock_state_reset",
+      "evidence": {}
+    },
+    {
+      "id": "api_readiness",
+      "status": "ready",
+      "reason_code": "api_ready",
+      "evidence": {}
+    },
+    {
+      "id": "worker_readiness",
+      "status": "ready",
+      "reason_code": "worker_ready",
+      "evidence": {}
+    },
+    {
+      "id": "tenant_seed",
+      "status": "ready",
+      "reason_code": "tenant_fixture_seeded",
+      "evidence": {}
+    },
+    {
+      "id": "operator_auth",
+      "status": "ready",
+      "reason_code": "operator_authenticated",
+      "evidence": {}
+    },
+    {
+      "id": "policy_publish",
+      "status": "ready",
+      "reason_code": "policy_version_published",
+      "evidence": {
+        "version": 1
+      }
+    },
+    {
+      "id": "warmup",
+      "status": "ready",
+      "reason_code": "warmup_succeeded",
+      "evidence": {
+        "iterations": 25
+      }
+    },
+    {
+      "id": "error_count",
+      "status": "blocked",
+      "reason_code": "error_count_exceeded",
+      "evidence": {
+        "count": 477,
+        "threshold": 0
+      }
+    },
+    {
+      "id": "timeout_count",
+      "status": "ready",
+      "reason_code": "timeout_count_within_threshold",
+      "evidence": {
+        "count": 0
+      }
+    },
+    {
+      "id": "error_rate",
+      "status": "blocked",
+      "reason_code": "error_rate_exceeded",
+      "evidence": {
+        "rate": 0.954,
+        "threshold": 0
+      }
+    },
+    {
+      "id": "p95_latency",
+      "status": "ready",
+      "reason_code": "p95_latency_within_threshold",
+      "evidence": {
+        "latency_ms": 131.469
+      }
+    },
+    {
+      "id": "throughput",
+      "status": "ready",
+      "reason_code": "throughput_within_threshold",
+      "evidence": {
+        "throughput_per_second": 1319.971
+      }
+    },
+    {
+      "id": "chatwoot_delivery",
+      "status": "ready",
+      "reason_code": "delivery_count_confirmed",
+      "evidence": {
+        "expected": 87,
+        "observed": 87
+      }
+    }
+  ],
+  "iteration_results": [
+    {
+      "iteration_index": 0,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 122.42,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 1,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 168.52,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 2,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 169.018,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 3,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 124.263,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 4,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 122.45,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 123.285,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 6,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 120.35,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 7,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 171.15,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 8,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 167.634,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 9,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 170.252,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 10,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 172.759,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 11,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 170.409,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 12,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 167.366,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 13,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 120.492,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 14,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 167.106,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 15,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 121.126,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 16,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 167.716,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 17,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 167.531,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 18,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 170.672,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 19,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 171.084,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 20,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 170.931,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 21,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 173.86,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 22,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 121.263,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 23,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 166.209,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 24,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 122.065,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 25,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 147.539,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 26,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 152.881,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 27,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 148.005,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 28,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 151.531,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 29,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 146.917,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 30,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 152.257,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 31,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 153.342,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 32,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 153.011,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 33,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 152.904,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 34,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 112.322,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 35,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 110.417,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 36,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 112.679,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 37,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 119.418,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 38,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 119.528,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 39,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 120.537,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 40,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 131.469,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 41,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 125.225,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 42,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 125.608,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 43,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 119.397,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 44,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 118.265,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 45,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 128.857,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 46,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 123.933,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 47,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 121.326,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 48,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 114.614,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 49,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 123.353,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 50,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 62.254,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 51,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 57.683,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 52,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 57.101,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 53,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 51.629,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 54,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 58.439,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 55,
+      "status": "succeeded",
+      "error_code": null,
+      "latency_ms": 63.88,
+      "ingress_delivered": true,
+      "failed_stage": null
+    },
+    {
+      "iteration_index": 56,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 51.903,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 57,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 56.74,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 58,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 52.908,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 59,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.899,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 60,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.923,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 61,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.782,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 62,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.867,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 63,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.023,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 64,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.777,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 65,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 49.067,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 66,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.421,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 67,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.477,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 68,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.403,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 69,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.605,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 70,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.737,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 71,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.53,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 72,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.523,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 73,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.584,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 74,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.906,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 75,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.817,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 76,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.671,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 77,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.799,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 78,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.64,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 79,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.462,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 80,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.808,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 81,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.961,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 82,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.647,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 83,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.6,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 84,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.699,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 85,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.692,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 86,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.69,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 87,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.811,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 88,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.061,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 89,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.953,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 90,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.975,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 91,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.968,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 92,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.277,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 93,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.226,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 94,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.051,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 95,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.169,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 96,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.343,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 97,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.029,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 98,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.158,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 99,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.967,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 100,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.128,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 101,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.864,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 102,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.271,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 103,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.033,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 104,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.785,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 105,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.939,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 106,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.957,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 107,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.97,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 108,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.069,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 109,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.157,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 110,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 5.169,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 111,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.146,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 112,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.938,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 113,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.669,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 114,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.464,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 115,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.404,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 116,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 5.461,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 117,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 5.403,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 118,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 5.632,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 119,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 5.182,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 120,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.99,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 121,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.87,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 122,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.527,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 123,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.123,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 124,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.779,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 125,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.981,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 126,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.065,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 127,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.219,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 128,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.796,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 129,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.831,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 130,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.788,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 131,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.588,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 132,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.412,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 133,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.075,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 134,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.048,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 135,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.736,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 136,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.853,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 137,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.844,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 138,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.792,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 139,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.799,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 140,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.791,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 141,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.783,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 142,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.764,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 143,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.968,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 144,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.833,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 145,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.785,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 146,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.93,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 147,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.679,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 148,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.774,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 149,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.704,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 150,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.688,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 151,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.752,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 152,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.523,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 153,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.714,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 154,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.48,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 155,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.696,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 156,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.477,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 157,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.601,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 158,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.633,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 159,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.735,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 160,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.54,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 161,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.581,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 162,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.57,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 163,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.031,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 164,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.548,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 165,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.108,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 166,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.157,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 167,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.178,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 168,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.451,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 169,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.542,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 170,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.617,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 171,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.763,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 172,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.796,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 173,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.787,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 174,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.802,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 175,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.851,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 176,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.873,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 177,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.891,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 178,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.811,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 179,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.542,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 180,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.374,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 181,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.336,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 182,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.351,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 183,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.099,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 184,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.019,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 185,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.084,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 186,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.965,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 187,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.035,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 188,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.803,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 189,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.907,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 190,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.875,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 191,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.185,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 192,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.763,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 193,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.067,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 194,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.407,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 195,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.395,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 196,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.401,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 197,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.362,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 198,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.511,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 199,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.326,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 200,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.291,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 201,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.087,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 202,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.601,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 203,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.187,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 204,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.281,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 205,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.776,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 206,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.536,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 207,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.664,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 208,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.02,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 209,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.29,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 210,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.362,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 211,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.166,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 212,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.081,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 213,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.065,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 214,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.074,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 215,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.023,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 216,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.035,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 217,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.044,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 218,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.199,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 219,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.936,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 220,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.106,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 221,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.241,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 222,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.7,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 223,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.919,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 224,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.118,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 225,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.051,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 226,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.365,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 227,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.459,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 228,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.937,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 229,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.048,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 230,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.208,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 231,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.247,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 232,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.845,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 233,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.308,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 234,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.044,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 235,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.183,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 236,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.182,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 237,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 56.372,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 238,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.064,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 239,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.866,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 240,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.582,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 241,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.428,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 242,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.386,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 243,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.023,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 244,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.118,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 245,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.161,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 246,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.604,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 247,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.103,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 248,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.842,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 249,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.503,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 250,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.709,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 251,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.639,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 252,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.749,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 253,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.898,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 254,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.695,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 255,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.856,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 256,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.847,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 257,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.896,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 258,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.657,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 259,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.531,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 260,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.515,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 261,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.349,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 262,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.129,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 263,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.032,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 264,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.104,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 265,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.894,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 266,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.873,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 267,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.823,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 268,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.909,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 269,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.849,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 270,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.556,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 271,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.994,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 272,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.983,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 273,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.7,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 274,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.635,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 275,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.814,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 276,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.831,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 277,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.851,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 278,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.198,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 279,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.918,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 280,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.181,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 281,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.289,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 282,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.347,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 283,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.352,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 284,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.459,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 285,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.405,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 286,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.575,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 287,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.303,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 288,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.263,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 289,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.345,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 290,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.254,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 291,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.206,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 292,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.294,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 293,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.514,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 294,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.46,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 295,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.394,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 296,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.299,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 297,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.351,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 298,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.358,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 299,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.418,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 300,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.528,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 301,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.343,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 302,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.393,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 303,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.397,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 304,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.39,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 305,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.621,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 306,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.358,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 307,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.48,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 308,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.489,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 309,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.46,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 310,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.412,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 311,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.227,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 312,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.543,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 313,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.54,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 314,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.284,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 315,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.203,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 316,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.186,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 317,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.421,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 318,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.483,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 319,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.511,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 320,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.516,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 321,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.519,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 322,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.525,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 323,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.518,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 324,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.567,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 325,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.571,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 326,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.574,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 327,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.577,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 328,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.579,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 329,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.68,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 330,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.51,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 331,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.591,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 332,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.84,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 333,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.737,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 334,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.52,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 335,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.696,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 336,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.635,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 337,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.636,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 338,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.735,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 339,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.787,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 340,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.924,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 341,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.704,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 342,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.825,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 343,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.778,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 344,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.766,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 345,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.754,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 346,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.749,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 347,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.834,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 348,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.653,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 349,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.735,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 350,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.819,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 351,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.642,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 352,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.753,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 353,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.554,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 354,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.787,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 355,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.794,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 356,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.8,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 357,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.794,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 358,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.771,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 359,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.669,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 360,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.724,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 361,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.509,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 362,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.599,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 363,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.702,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 364,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.778,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 365,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.588,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 366,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.689,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 367,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.701,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 368,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.749,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 369,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.782,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 370,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.219,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 371,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.847,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 372,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.224,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 373,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.147,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 374,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.868,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 375,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.976,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 376,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.96,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 377,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.024,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 378,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.83,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 379,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.905,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 380,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.961,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 381,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.973,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 382,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.967,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 383,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.962,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 384,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 4.035,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 385,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.841,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 386,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.912,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 387,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.991,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 388,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.809,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 389,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.887,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 390,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.957,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 391,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.774,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 392,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.825,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 393,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 3.792,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 394,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.281,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 395,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 6.096,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 396,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.442,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 397,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.42,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 398,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.406,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 399,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.398,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 400,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.396,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 401,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.494,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 402,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.32,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 403,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.495,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 404,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.254,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 405,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.308,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 406,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.299,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 407,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.367,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 408,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.199,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 409,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.602,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 410,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.34,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 411,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.545,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 412,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.56,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 413,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.565,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 414,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.573,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 415,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.604,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 416,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.588,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 417,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.586,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 418,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.564,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 419,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.517,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 420,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.496,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 421,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.489,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 422,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.476,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 423,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.456,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 424,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.448,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 425,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.436,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 426,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.506,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 427,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.348,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 428,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.416,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 429,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.41,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 430,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.406,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 431,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.256,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 432,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.15,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 433,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.12,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 434,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.093,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 435,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.153,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 436,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.149,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 437,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.116,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 438,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.154,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 439,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.155,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 440,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.099,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 441,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.075,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 442,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.067,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 443,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.123,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 444,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.959,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 445,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.093,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 446,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.936,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 447,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.007,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 448,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.998,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 449,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.07,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 450,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.916,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 451,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.99,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 452,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.986,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 453,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.982,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 454,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.98,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 455,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.975,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 456,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.973,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 457,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.956,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 458,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.957,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 459,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.013,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 460,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.84,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 461,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.01,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 462,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.05,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 463,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.885,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 464,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 30.531,
+      "ingress_delivered": true,
+      "failed_stage": "operator_read"
+    },
+    {
+      "iteration_index": 465,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.881,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 466,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.957,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 467,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.795,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 468,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.877,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 469,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 2.044,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 470,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.887,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 471,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.724,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 472,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.89,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 473,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.89,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 474,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.888,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 475,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.995,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 476,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.832,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 477,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.946,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 478,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.896,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 479,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.775,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 480,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.809,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 481,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.759,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 482,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.708,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 483,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.614,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 484,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.547,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 485,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.41,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 486,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.372,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 487,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.271,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 488,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.238,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 489,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.181,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 490,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.131,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 491,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.148,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 492,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 1.006,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 493,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.945,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 494,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.883,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 495,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.859,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 496,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.828,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 497,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.732,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 498,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.687,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    },
+    {
+      "iteration_index": 499,
+      "status": "error",
+      "error_code": "http_429",
+      "latency_ms": 0.642,
+      "ingress_delivered": false,
+      "failed_stage": "chatwoot_ingress"
+    }
+  ],
+  "interpretation_boundary": [
+    "Measures the local production-style HTTP path through Compose and deterministic mocks.",
+    "Does not measure public internet capacity, live provider latency, live Chatwoot SaaS latency, or SaaS control-plane readiness.",
+    "Reports are secret-safe and intentionally exclude cookies, tokens, provider payloads, customer text, and database URLs."
+  ]
+}

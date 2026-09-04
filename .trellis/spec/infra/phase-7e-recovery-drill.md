@@ -29,6 +29,10 @@ writeDrillReports(report, options): { jsonPath, markdownPath }
 - **Backup is real custom-format.** The drill creates a `pg_dump -Fc` backup
   of the source database — not a logical SQL dump. The backup is a real file
   that can be restored via `pg_restore`.
+- **PostgreSQL tool majors must match.** Before backup, the drill compares the
+  server, `pg_dump`, and `pg_restore` major versions. Missing tools or a major
+  mismatch block with a stable reason before a misleading partial restore.
+  `PG_DUMP_BIN` and `PG_RESTORE_BIN` may select matching binaries explicitly.
 - **Restore is disposable.** The drill creates a temporary database
   (`agentops_drill_<id>`), restores the backup into it with `--clean --if-exists
   --no-owner`, verifies record integrity, then drops the temporary database and
@@ -46,7 +50,8 @@ writeDrillReports(report, options): { jsonPath, markdownPath }
   `compatible`. Target-higher-than-current is `incompatible`.
 - **Reports are secret-safe.** The drill report never contains database URLs
   with passwords, secret values, or credential patterns. The source database
-  URL is redacted (`:***@`) in the report.
+  URL is parsed and redacted (`:***@`) in the report, and both final JSON and
+  Markdown are scanned before either file is written.
 - **Corrupted/missing backups fail safely.** If `pg_dump` or `pg_restore`
   fails, the drill reports `blocked` with a clear reason code and cleans up the
   temporary database.
@@ -55,6 +60,7 @@ writeDrillReports(report, options): { jsonPath, markdownPath }
 
 | Condition | Behavior |
 |---|---|
+| PostgreSQL tool unavailable or major differs from server | `postgres_tool_compatibility` blocked with stable unavailable/mismatch reason |
 | pg_dump fails | `backup_created` blocked with `backup_failed` |
 | pg_restore fails | `restore_completed` blocked with `restore_failed` |
 | Migration version != 16 | `migration_version` blocked with `migration_version_mismatch` |
@@ -79,11 +85,11 @@ writeDrillReports(report, options): { jsonPath, markdownPath }
 
 ### 6. Tests Required
 
-- Unit tests (`scripts/recovery-drill.test.mjs`): ready case, backup-failed
-  blocked, migration-mismatch blocked, record-mismatch blocked, rollback
-  compatibility (compatible/incompatible/downgrade/higher), secret scanner
-  (detect + redact + clean pass), markdown rendering, report file writing with
-  mode 0600.
+- Unit tests (`scripts/recovery-drill.test.mjs`): ready case, PostgreSQL tool
+  compatibility, backup-failed blocked, migration-mismatch blocked,
+  record-mismatch blocked, rollback compatibility
+  (compatible/incompatible/downgrade/higher), URL redaction, secret scanner
+  and fail-closed report writing, Markdown rendering, and mode 0600.
 - Artifact validation (`scripts/validate-phase7e.mjs`): script existence,
   contract strings, package.json scripts, spec concepts.
 

@@ -54,6 +54,11 @@ prepareTrivyIgnore(allowlistPath, outputPath)
 - The `full-stack` and `supply-chain` jobs run every step that captures or
   cleans up with `if: always()` so evidence is uploaded and the stack is torn
   down even on failure.
+- Coverage is a blocking integration gate, not a report-only advisory. It runs
+  against ephemeral PostgreSQL and Redis, counts every production JavaScript
+  module under API, Worker, and shared package build outputs (including files
+  not imported by the test process), enforces the thresholds in `.c8rc.json`,
+  and uploads the JSON summary plus LCOV evidence even when the threshold fails.
 
 ## 4. Validation & Error Matrix
 
@@ -62,6 +67,7 @@ prepareTrivyIgnore(allowlistPath, outputPath)
 | Allowlist entry expired | `expired_trivy_allowlist_entry:<id>` (non-zero) |
 | Allowlist entry malformed/duplicate | `invalid_trivy_allowlist_entry` / `duplicate_trivy_allowlist_entry` |
 | Unresolved CRITICAL vulnerability | Trivy step `exit-code: 1`, job fails |
+| Coverage below any configured threshold | `coverage` job fails |
 | Smoke ingress/provider/delivery/worker/Dashboard fails | `full-stack` job fails with reason code |
 | OIDC login/callback not 302 | `oidc_login_failed` / `oidc_callback_failed` |
 | Evidence dir empty | `if-no-files-found: error` fails the upload step |
@@ -80,8 +86,8 @@ prepareTrivyIgnore(allowlistPath, outputPath)
 ## 6. Tests Required
 
 - `scripts/phase7d.test.mjs` covers ephemeral config generation (private
-  modes, deterministic issuer, no secret in stdout) and allowlist expiry
-  rejection.
+  modes, deterministic issuer, no secret in stdout), allowlist expiry
+  rejection, and the blocking full-surface coverage contract.
 - `npm run test:release` confirms CI still contains the required quality
   commands and `.gitignore` covers generated CI artifacts.
 - Full `npm test` chain passes (the `test` script includes `test:phase7d`).

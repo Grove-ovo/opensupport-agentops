@@ -14,7 +14,9 @@ import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import pg from 'pg';
 import {
+  assessPostgresToolCompatibility,
   buildDrillReport,
+  redactDatabaseUrl,
   writeDrillReports,
   REQUIRED_MIGRATION_VERSION,
 } from './recovery-drill-lib.mjs';
@@ -27,6 +29,8 @@ const sourceDatabaseUrl =
 const reportJson = process.env.RECOVERY_DRILL_JSON ?? 'tmp/recovery-drill.json';
 const reportMarkdown =
   process.env.RECOVERY_DRILL_MARKDOWN ?? 'tmp/recovery-drill.md';
+const pgDumpBin = process.env.PG_DUMP_BIN ?? 'pg_dump';
+const pgRestoreBin = process.env.PG_RESTORE_BIN ?? 'pg_restore';
 
 const drillId = `drill-${randomUUID().slice(0, 8)}`;
 const restoreDbName = `agentops_drill_${drillId.replace(/-/g, '_')}`;
@@ -41,22 +45,28 @@ let restoreCompleted = false;
 let migrationVersion = 0;
 let recordCountsBefore = {};
 let recordCountsAfter = {};
+let postgresTools = assessPostgresToolCompatibility({});
+let failureReason = null;
 let exitCode = 0;
 
 try {
   await sourceClient.connect();
+  postgresTools = await inspectPostgresTools(sourceClient);
+  if (postgresTools.status !== 'compatible') {
+    throw new Error(postgresTools.reason);
+  }
   const counts = await captureRecordCounts(sourceClient);
   recordCountsBefore = counts;
   migrationVersion = await getMigrationVersion(sourceClient);
 
-  backupCreated = createBackup(sourceDatabaseUrl, backupFile);
+  backupCreated = createBackup(sourceDatabaseUrl, backupFile, pgDumpBin);
   if (!backupCreated) throw new Error('backup_failed');
 
   await sourceClient.query(
     `DROP DATABASE IF EXISTS ${restoreDbName}`,
   );
   await sourceClient.query(`CREATE DATABASE ${restoreDbName}`);
-  restoreCompleted = restoreBackup(backupFile, drillUrl);
+  restoreCompleted = restoreBackup(backupFile, drillUrl, pgRestoreBin);
   if (!restoreCompleted) throw new Error('restore_failed');
 
   await drillClient.connect();
@@ -68,7 +78,8 @@ try {
     );
   }
 } catch (error) {
-  process.stderr.write(`${error.message}\n`);
+  failureReason = stableRecoveryFailure(error);
+  process.stderr.write(`${failureReason}\n`);
   exitCode = 1;
 } finally {
   await sourceClient.end().catch(() => {});
@@ -80,11 +91,13 @@ try {
 const report = buildDrillReport({
   drillId,
   now: new Date(),
-  sourceDatabase: sourceDatabaseUrl.replace(/:[^:@]*@/, ':***@'),
+  sourceDatabase: redactDatabaseUrl(sourceDatabaseUrl),
   restoreDatabase: restoreDbName,
   backupFile: backupFile.replace(process.cwd(), '.'),
   backupCreated,
   restoreCompleted,
+  postgresTools,
+  failureReason,
   migrationVersion,
   recordCountsBefore,
   recordCountsAfter,
@@ -131,22 +144,57 @@ async function getMigrationVersion(client) {
   return result.rows[0]?.version ?? 0;
 }
 
-function createBackup(databaseUrl, outputFile) {
+function createBackup(databaseUrl, outputFile, command) {
   const result = spawnSync(
-    'pg_dump',
+    command,
     ['-Fc', '-d', databaseUrl, '-f', outputFile],
     { encoding: 'utf8' },
   );
   return result.status === 0;
 }
 
-function restoreBackup(backupFile, databaseUrl) {
+function restoreBackup(backupFile, databaseUrl, command) {
   const result = spawnSync(
-    'pg_restore',
+    command,
     ['--clean', '--if-exists', '--no-owner', '-d', databaseUrl, backupFile],
     { encoding: 'utf8' },
   );
   return result.status === 0;
+}
+
+async function inspectPostgresTools(client) {
+  const result = await client.query('SHOW server_version_num');
+  const serverVersion = Number(result.rows[0]?.server_version_num);
+  return assessPostgresToolCompatibility({
+    serverMajor: Number.isFinite(serverVersion)
+      ? Math.trunc(serverVersion / 10_000)
+      : null,
+    pgDumpMajor: postgresToolMajor(pgDumpBin),
+    pgRestoreMajor: postgresToolMajor(pgRestoreBin),
+  });
+}
+
+function postgresToolMajor(command) {
+  const result = spawnSync(command, ['--version'], { encoding: 'utf8' });
+  if (result.status !== 0) return null;
+  const match = result.stdout.match(/PostgreSQL\)\s+(\d+)/u);
+  return match ? Number(match[1]) : null;
+}
+
+function stableRecoveryFailure(error) {
+  const message = typeof error?.message === 'string' ? error.message : '';
+  const known = new Set([
+    'postgres_tool_version_unavailable',
+    'postgres_tool_major_mismatch',
+    'backup_failed',
+    'restore_failed',
+  ]);
+  const reason = message.split(':', 1)[0];
+  if (known.has(reason)) return reason;
+  if (message.startsWith('migration_version_mismatch:')) {
+    return 'migration_version_mismatch';
+  }
+  return 'recovery_drill_failed';
 }
 
 async function cleanupRestoreDb(databaseUrl, dbName) {

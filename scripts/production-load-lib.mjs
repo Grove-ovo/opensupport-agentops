@@ -81,7 +81,7 @@ export function buildProductionLoadReport(input) {
       ? 'warning'
       : 'ready';
   return Object.freeze({
-    schema_version: 1,
+    schema_version: 2,
     generated_at: (input.now ?? new Date()).toISOString(),
     gate: 'production-http-load',
     status,
@@ -145,7 +145,7 @@ export function renderProductionLoadMarkdown(report) {
     '',
     '## Delivery',
     '',
-    `- Expected mock Chatwoot messages: ${report.delivery.expected_messages}`,
+    `- Expected completed Chatwoot ingress messages: ${report.delivery.expected_messages}`,
     `- Observed mock Chatwoot messages: ${report.delivery.observed_messages}`,
     '',
     '## Checks',
@@ -232,6 +232,8 @@ export function safeIteration(result) {
     status: result.status,
     error_code: result.error_code ?? null,
     latency_ms: result.latency_ms,
+    ingress_delivered: result.ingress_delivered === true,
+    failed_stage: result.failed_stage ?? null,
   });
 }
 
@@ -310,15 +312,22 @@ function buildThresholdChecks(metrics, thresholds, delivery, warmup) {
         }),
   );
   checks.push(
-    delivery.observed_messages >= delivery.expected_messages
+    delivery.observed_messages === delivery.expected_messages
       ? loadCheck('chatwoot_delivery', 'ready', 'delivery_count_confirmed', {
           expected: delivery.expected_messages,
           observed: delivery.observed_messages,
         })
-      : loadCheck('chatwoot_delivery', 'blocked', 'delivery_count_missing', {
+      : loadCheck(
+          'chatwoot_delivery',
+          'blocked',
+          delivery.observed_messages < delivery.expected_messages
+            ? 'delivery_count_missing'
+            : 'delivery_count_unexpected',
+          {
           expected: delivery.expected_messages,
           observed: delivery.observed_messages,
-        }),
+          },
+        ),
   );
   return checks;
 }
@@ -354,7 +363,13 @@ function validateMetricInputs(results, durationMs, maxObservedConcurrency) {
       seen.has(result.iteration_index) ||
       !['succeeded', 'error', 'timeout'].includes(result.status) ||
       !Number.isFinite(result.latency_ms) ||
-      result.latency_ms < 0
+      result.latency_ms < 0 ||
+      (result.ingress_delivered !== undefined &&
+        typeof result.ingress_delivered !== 'boolean') ||
+      (result.failed_stage !== undefined &&
+        result.failed_stage !== null &&
+        !['chatwoot_ingress', 'operator_read'].includes(result.failed_stage)) ||
+      (result.status === 'succeeded' && result.failed_stage != null)
     ) {
       throw new Error('invalid_load_iteration');
     }
