@@ -31,6 +31,12 @@ export type FailureLeafReason =
   // 工具
   | 'tool_timeout'
   | 'stale_result'
+  | 'tool_server_error' // 外部系统持续 5xx
+  | 'tool_unavailable' // 连接层不可用
+  | 'tool_malformed_result' // 外部 200 但响应不符合输出 schema
+  | 'tool_rate_limited' // 本方限流(429)
+  | 'tool_budget_exceeded' // 每 ticket 工具调用预算耗尽
+  | 'circuit_open' // 熔断打开导致的安全降级(治理动作,非故障)
   // 投递
   | 'delivery_uncertain';
 

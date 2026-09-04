@@ -46,6 +46,41 @@ test('grounds order status claims in tool result references', async () => {
   assert.equal(result.trace_append.tool_call_ids.length, 1);
 });
 
+test('circuit-open tool failure degrades safely to handoff without a response model call', async () => {
+  // P1-A 验收:circuit open 时直接安全降级并记录原因——熔断失败的
+  // 工具结果触发 grounding 门控,退化为 handoff 且不调用响应模型,
+  // 不得基于缺失的证据生成订单事实。
+  let responseCalls = 0;
+  const base = adapters();
+  base.executeTool = (request) => ({
+    ...toolResult(request),
+    status: 'failed',
+    code: 'circuit_open',
+    retryable: false,
+    data: null,
+    fallback_reason: 'circuit_open:server_error',
+  });
+  base.generateResponse = () => {
+    responseCalls += 1;
+    return generated('fast-model');
+  };
+  const result = await runAgentPipeline(
+    input('Order id: A-100. Show order status.'),
+    base,
+  );
+  assert.equal(responseCalls, 0);
+  assert.equal(result.response.action, 'handoff');
+  assert.equal(result.response.grounded, false);
+  // 阻断原因记录为护栏的稳定 reason code(比泛化的
+  // grounding_tool_result_missing 更精确,可直接归因到熔断)。
+  assert.equal(result.response.blocking_reason, 'tool_circuit_open');
+  assert.equal(result.tool_results[0]?.code, 'circuit_open');
+  assert.equal(
+    result.tool_results[0]?.fallback_reason,
+    'circuit_open:server_error',
+  );
+});
+
 test('degrades no-evidence policy requests without calling response model', async () => {
   let responseCalls = 0;
   const base = adapters();

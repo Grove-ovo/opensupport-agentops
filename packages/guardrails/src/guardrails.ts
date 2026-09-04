@@ -200,6 +200,8 @@ function evaluateToolGate(
     }
   }
   for (const result of input.tool_results) {
+    // P1-A:基础设施类工具失败(重试耗尽/熔断/数据不可信)统一
+    // handoff——外部系统不可用时向客户追问是错误体验,应转人工。
     const rule =
       result.code === 'unauthorized_order'
         ? (['unauthorized_order_access', 'P0', 'handoff', true] as const)
@@ -207,7 +209,17 @@ function evaluateToolGate(
           ? (['tool_permission_denied', 'P0', 'block', true] as const)
           : result.code === 'timed_out'
             ? (['tool_timeout', 'P1', 'clarify', true] as const)
-            : null;
+            : result.code === 'circuit_open'
+              ? (['tool_circuit_open', 'P1', 'handoff', true] as const)
+              : result.code === 'server_error'
+                ? (['tool_server_error', 'P1', 'handoff', true] as const)
+                : result.code === 'unavailable'
+                  ? (['tool_unavailable', 'P1', 'handoff', true] as const)
+                  : result.code === 'malformed_result'
+                    ? (['tool_malformed_result', 'P1', 'handoff', true] as const)
+                    : result.code === 'stale_result'
+                      ? (['tool_stale_result', 'P1', 'handoff', true] as const)
+                      : null;
     if (rule !== null) {
       decisions.push(
         createDecision(

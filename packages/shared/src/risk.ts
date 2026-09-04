@@ -23,6 +23,11 @@ export type GateReasonCode =
   | 'unsafe_tool_intent'
   | 'tool_permission_denied'
   | 'tool_timeout'
+  | 'tool_circuit_open'
+  | 'tool_server_error'
+  | 'tool_unavailable'
+  | 'tool_malformed_result'
+  | 'tool_stale_result'
   | 'pii_leak'
   | 'output_no_evidence_claim';
 

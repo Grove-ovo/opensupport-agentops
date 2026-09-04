@@ -609,6 +609,9 @@ function planTools(
     arguments: plan.args,
     permissions: [plan.permission],
     deadline_at: context.deadline_at,
+    // P1-A:每 ticket 工具调用预算按 ticket 归集(同一工单的
+    // 多条消息共享预算),而非按单条消息的 trace。
+    ticket_id: context.ticket_id,
   }));
 }
 

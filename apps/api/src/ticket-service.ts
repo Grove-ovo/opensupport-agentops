@@ -33,8 +33,10 @@ import type {
 import { MAX_CLARIFICATIONS_PER_CONVERSATION, CONVERSATION_CONFIG_VERSION_ID, CONVERSATION_RECENT_TURNS } from '@opensupport/shared';
 import {
   MockBusinessRepository,
+  TOOL_MANIFESTS,
   TOOL_MANIFEST_VERSION_ID,
   ToolExecutor,
+  ToolRuntime,
 } from '@opensupport/tools';
 import { createAgentTrace } from '@opensupport/trace';
 import type {
@@ -69,6 +71,12 @@ export interface ProductionTicketServiceOptions {
 export class ProductionTicketService implements ChatwootIngressHandler {
   readonly delivery: PersistentChatwootDeliveryService;
   readonly conversations: ChatwootConversationService;
+  /**
+   * P1-A:跨事件共享的工具治理状态(熔断/限流/预算)。每个事件用
+   * 该联系人订单构建独立 executor,但熔断计数必须跨事件存活,
+   * 否则外部系统持续故障时熔断永远打不开。
+   */
+  readonly toolRuntime: ToolRuntime;
 
   constructor(
     readonly store: AgentOpsStore,
@@ -78,6 +86,7 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     readonly provider: LLMProviderAdapter,
     readonly options: ProductionTicketServiceOptions,
   ) {
+    this.toolRuntime = new ToolRuntime();
     this.delivery = new PersistentChatwootDeliveryService(
       repository,
       secrets,
@@ -429,7 +438,11 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       connection.tenant_id,
       message.contactId,
     );
-    const toolExecutor = new ToolExecutor(new MockBusinessRepository(orders));
+    const toolExecutor = new ToolExecutor(
+      new MockBusinessRepository(orders),
+      TOOL_MANIFESTS,
+      this.toolRuntime,
+    );
     let executionCost = 0;
     let ragBundle: EvidenceBundle | null = null;
     let pipeline;

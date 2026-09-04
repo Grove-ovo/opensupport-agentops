@@ -818,7 +818,7 @@ reopened
 
 - [x] 不可重试写动作永不自动重复执行。
 
-- [ ] Circuit open 时直接安全降级并记录原因。
+- [x] Circuit open 时直接安全降级并记录原因。（2026-09-04：ToolRuntime 熔断器 per tenant+tool，连续健康类失败 5 次打开/30s 冷却/half-open 试探恢复；circuit_open 快速失败零外部调用，fallback_reason 记录 `circuit_open:<最后失败码>`；护栏 tool gate 将基础设施类失败统一 P1 handoff，端到端降级路径由 agent-runtime 测试背书。）
 
 - [x] Tool 失败后模型不能生成未经证据支持的业务事实。
 
