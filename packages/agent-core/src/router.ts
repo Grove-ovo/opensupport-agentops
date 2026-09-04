@@ -5,6 +5,7 @@ import type {
   AgentRoute,
   RouteDecision,
   RouteReasonCode,
+  RouterConversationContext,
   SensitiveSignal,
 } from '@opensupport/shared';
 
@@ -146,13 +147,34 @@ const ORDER_REQUIRED_INTENTS = new Set<AgentIntent>([
 
 export function routeAgentMessage(
   context: AgentPipelineContext,
+  conversation?: RouterConversationContext,
 ): RouteDecision {
   const text = context.masked_text.normalize('NFKC');
   const matches = INTENT_RULES.filter((rule) =>
     rule.patterns.some((pattern) => pattern.test(text)),
   );
-  const orderIds = extractOrderIds(text);
+  // extractOrderIds 现同时覆盖显式标签与显式前缀形态(ORDER-2020);
+  // 挂起澄清时,本轮抽到的订单号即澄清应答。
+  const ownOrderIds = extractOrderIds(text);
+  const clarificationBound =
+    conversation?.open_clarification !== null &&
+    conversation?.open_clarification !== undefined &&
+    ownOrderIds.length > 0;
+  const carried = conversation?.carried_order_ids ?? [];
+  const orderIds = dedupeIds(ownOrderIds, carried);
   const sensitiveSignals = detectSensitiveSignals(text);
+  const entityReasonCodes = orderIds.length > 0
+    ? (['order_id_extracted'] as const)
+    : [];
+  const carryReasonCodes = [
+    ...(clarificationBound
+      ? (['clarification_answer_bound'] as const)
+      : []),
+    ...(ownOrderIds.length === 0 &&
+    carried.some((id) => orderIds.includes(id))
+      ? (['carried_entity_applied'] as const)
+      : []),
+  ];
 
   if (matches.length === 0) {
     return {
@@ -165,9 +187,8 @@ export function routeAgentMessage(
       sensitive_signals: sensitiveSignals,
       triage_required: true,
       reason_codes: [
-        ...(orderIds.length > 0
-          ? (['order_id_extracted'] as const)
-          : []),
+        ...entityReasonCodes,
+        ...carryReasonCodes,
         'no_supported_intent',
       ],
     };
@@ -185,9 +206,8 @@ export function routeAgentMessage(
       triage_required: true,
       reason_codes: [
         ...matches.map((match) => match.reason),
-        ...(orderIds.length > 0
-          ? (['order_id_extracted'] as const)
-          : []),
+        ...entityReasonCodes,
+        ...carryReasonCodes,
         'conflicting_intent_signals',
       ],
     };
@@ -210,9 +230,8 @@ export function routeAgentMessage(
     triage_required: missingOrderId,
     reason_codes: [
       match.reason,
-      ...(orderIds.length > 0
-        ? (['order_id_extracted'] as const)
-        : []),
+      ...entityReasonCodes,
+      ...carryReasonCodes,
       ...(missingOrderId
         ? (['required_order_id_missing'] as const)
         : []),
@@ -224,11 +243,43 @@ function extractOrderIds(text: string): string[] {
   const result: string[] = [];
   const seen = new Set<string>();
 
+  // 两路抽取:显式标签("order id: X" / 订单号:X)与
+  // 显式前缀形态("ORDER-2020" 自带 ORDER/ORD/E2E 前缀 + 数字,
+  // 特异性足以无标签识别,如 "When will ORDER-2020 be delivered?")。
   for (const match of text.matchAll(ORDER_ID_PATTERN)) {
+    const orderId = match[1]?.toUpperCase();
+    // 订单号必须含数字:"order soon/confirmation" 等名词短语
+    // 不带数字,借此过滤 \border\s+ 直接相邻分支的误报。
+    if (orderId !== undefined && /\d/u.test(orderId) && !seen.has(orderId)) {
+      seen.add(orderId);
+      result.push(orderId);
+    }
+  }
+  for (const match of text.matchAll(BARE_ORDER_ID_PATTERN)) {
     const orderId = match[1]?.toUpperCase();
     if (orderId !== undefined && !seen.has(orderId)) {
       seen.add(orderId);
       result.push(orderId);
+    }
+  }
+
+  return result;
+}
+
+// 显式前缀形态的订单号(ORDER-2020 / E2E-100 等):前缀词 + 数字,
+// 无需 "order id" 标签或挂起的澄清即可安全识别。
+const BARE_ORDER_ID_PATTERN =
+  /\b((?:ORDER|ORD|E2E)[-#]?\d{2,}[A-Z0-9-]*)\b/giu;
+
+function dedupeIds(...groups: readonly (readonly string[])[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const group of groups) {
+    for (const id of group) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        result.push(id);
+      }
     }
   }
 

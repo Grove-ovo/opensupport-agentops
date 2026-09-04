@@ -6,6 +6,13 @@ export type {
   PlatformCapabilities,
 } from './platform.js';
 export type {
+  ConversationAutomationState,
+  ConversationContext,
+  OpenClarification,
+  RouterConversationContext,
+} from './conversation.js';
+export { MAX_CLARIFICATIONS_PER_CONVERSATION } from './conversation.js';
+export type {
   ChatwootDeliveryAudit,
   ChatwootDeliveryCode,
   ChatwootDeliveryCommand,

@@ -7,6 +7,7 @@ import type {
   ResponseProposal,
   RiskAssessment,
   RouteDecision,
+  RouterConversationContext,
   TenantModelConfig,
   ToolCallRequest,
   ToolCallResult,
@@ -18,6 +19,8 @@ export interface RunAgentPipelineInput {
   contactId: string;
   modelConfig: TenantModelConfig;
   ragConfig: RAGPipelineConfig | null;
+  // P0-B 会话上下文(L2 携带实体 + 澄清绑定),供给 Router;缺省为单消息模式。
+  conversation?: RouterConversationContext;
 }
 
 export interface ResponseGenerationRequest {

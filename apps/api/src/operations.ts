@@ -374,6 +374,16 @@ export class PostgresOperationsService implements OperationsService {
         approval.trace_id,
         client,
       );
+      // P0-B human_owned 守卫:人工已接管该会话时,拒绝批准/编辑后的
+      // 公开回复投递(409),防止 Bot 覆盖人工与客户的对话。
+      const ownership = await client.query(
+        `SELECT automation_state FROM conversation_automation_states
+         WHERE tenant_id = $1 AND conversation_id = $2`,
+        [command.tenantId, conversationId],
+      );
+      if (ownership.rows[0]?.automation_state === 'human_owned') {
+        throw new OperationsError('conversation_human_owned', 409);
+      }
       const deliveryId = randomUUID();
       // DESIGN: hold the FOR UPDATE row lock (acquired by loadApproval above)
       // across provider I/O rather than doing a CAS/optimistic flip first.

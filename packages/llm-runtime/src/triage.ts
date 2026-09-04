@@ -72,6 +72,10 @@ function buildTriagePrompt(input: RunConditionalTriageInput): string {
     candidate_intents: input.routeDecision.candidate_intents,
     known_entities: input.routeDecision.entities,
     masked_customer_text: input.context.masked_text,
+    // L1 对话层:最近客户消息(已脱敏),用于多轮指代消解;
+    // 列表按时间正序,最后一条之外均为历史。
+    recent_customer_messages:
+      input.context.recent_customer_messages ?? [],
     output_schema: {
       intent: 'allowed intent',
       order_ids: ['normalized order ids'],

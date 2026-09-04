@@ -79,6 +79,85 @@ test('requires triage for missing order identity', () => {
   assert.ok(decision.reason_codes.includes('required_order_id_missing'));
 });
 
+test('P0-B: carried order ids resolve follow-ups without re-asking', () => {
+  // "查一下订单 X" 之后的 "那另一个呢 / what about the other one" 场景:
+  // 当前消息抽不到订单号,但携带实体让路由不再退回 required_order_id_missing。
+  const decision = routeAgentMessage(
+    createContext('What about the other one I placed?'),
+    {
+      carried_order_ids: ['ORDER-2001', 'ORDER-2002'],
+      open_clarification: null,
+    },
+  );
+
+  assert.equal(decision.intent, 'unknown');
+  assert.equal(decision.triage_required, true);
+  assert.deepEqual(decision.entities.order_ids, ['ORDER-2001', 'ORDER-2002']);
+  assert.ok(decision.reason_codes.includes('carried_entity_applied'));
+  assert.ok(!decision.reason_codes.includes('required_order_id_missing'));
+});
+
+test('P0-B: own extraction takes precedence over carried ids', () => {
+  const decision = routeAgentMessage(
+    createContext('Track order id: NEW-3003 please'),
+    {
+      carried_order_ids: ['OLD-1001'],
+      open_clarification: null,
+    },
+  );
+
+  assert.deepEqual(decision.entities.order_ids, ['NEW-3003', 'OLD-1001']);
+  assert.ok(!decision.reason_codes.includes('carried_entity_applied'));
+});
+
+test('P0-B: bare order id binds to an open clarification', () => {
+  // 系统刚问过 "哪个订单",客户只回裸订单号:
+  // 抽取到的订单号被标记为澄清应答,绑定挂起问题继续执行。
+  const decision = routeAgentMessage(createContext('ORDER-2001'), {
+    carried_order_ids: [],
+    open_clarification: {
+      question: 'Which order?',
+      entity_type: 'order_id',
+      asked_at: '2026-09-04T00:00:00.000Z',
+    },
+  });
+
+  assert.equal(decision.intent, 'unknown');
+  assert.deepEqual(decision.entities.order_ids, ['ORDER-2001']);
+  assert.ok(decision.reason_codes.includes('clarification_answer_bound'));
+});
+
+test('P0-B: explicit-prefix order ids are extracted without labels', () => {
+  // "When will ORDER-2020 be delivered?" 无 "order id" 标签,
+  // 但 ORDER-2020 自带前缀 + 数字,特异性足以直接识别。
+  const decision = routeAgentMessage(
+    createContext('When will ORDER-2020 be delivered?'),
+  );
+
+  assert.deepEqual(decision.entities.order_ids, ['ORDER-2020']);
+  assert.ok(decision.reason_codes.includes('order_id_extracted'));
+  // 未挂起澄清时,不应标记 clarification_answer_bound。
+  assert.ok(!decision.reason_codes.includes('clarification_answer_bound'));
+});
+
+test('P0-B: plain noun phrases after "order" are not order ids', () => {
+  const decision = routeAgentMessage(
+    createContext('I want to order soon, please help'),
+  );
+
+  assert.deepEqual(decision.entities.order_ids, []);
+});
+
+test('P0-B: router without conversation context keeps single-message behavior', () => {
+  const decision = routeAgentMessage(
+    createContext('Can you show my order status?'),
+  );
+
+  assert.equal(decision.triage_required, true);
+  assert.ok(decision.reason_codes.includes('required_order_id_missing'));
+  assert.ok(!decision.reason_codes.includes('carried_entity_applied'));
+});
+
 test('requires triage for unknown and conflicting intent signals', () => {
   const unknown = routeAgentMessage(createContext('I need help with this.'));
   assert.equal(unknown.intent, 'unknown');

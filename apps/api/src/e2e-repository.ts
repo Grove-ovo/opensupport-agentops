@@ -4,7 +4,10 @@ import { retrieveLexicalCandidates } from '@opensupport/retrieval';
 import type {
   AgentPipelineRun,
   AgentTrace,
+  ConversationContext,
+  ConversationAutomationState,
   NewLLMCallLog,
+  OpenClarification,
   RetrievalCandidate,
   RetrievalChunkRecord,
   RuntimeMode,
@@ -262,6 +265,138 @@ export class ProductionE2ERepository {
       [tenantId, contactId],
     );
     return result.rows;
+  }
+
+  // ---- P0-B 会话状态(L3)与派生实体(L2) ----
+
+  async claimConversationTurn(
+    tenantId: string,
+    conversationId: string,
+  ): Promise<ConversationContext> {
+    // 原子创建并递增 generation:每条客户消息开启新一代,
+    // 旧 pipeline 执行提交公开回复前必须验证 generation 未变。
+    const result = await this.pool.query<ConversationStateRow>(
+      `INSERT INTO conversation_automation_states
+         (tenant_id, conversation_id, generation)
+       VALUES ($1, $2, 1)
+       ON CONFLICT (tenant_id, conversation_id)
+       DO UPDATE SET
+         generation = conversation_automation_states.generation + 1,
+         updated_at = now()
+       RETURNING
+         automation_state, generation, clarification_count,
+         open_clarification`,
+      [tenantId, conversationId],
+    );
+    const row = requiredRow(result.rows, 'conversation_state_claim_failed');
+    return mapConversationState(row);
+  }
+
+  async getConversationState(
+    tenantId: string,
+    conversationId: string,
+  ): Promise<ConversationContext | null> {
+    const result = await this.pool.query<ConversationStateRow>(
+      `SELECT automation_state, generation, clarification_count,
+              open_clarification
+       FROM conversation_automation_states
+       WHERE tenant_id = $1 AND conversation_id = $2`,
+      [tenantId, conversationId],
+    );
+    return result.rows[0] ? mapConversationState(result.rows[0]) : null;
+  }
+
+  async setConversationHumanOwned(
+    tenantId: string,
+    conversationId: string,
+    reason: string,
+  ): Promise<void> {
+    await this.pool.query(
+      `UPDATE conversation_automation_states
+       SET automation_state = 'human_owned',
+           takeover_reason = $3,
+           open_clarification = NULL,
+           updated_at = now()
+       WHERE tenant_id = $1 AND conversation_id = $2
+         AND automation_state <> 'human_owned'`,
+      [tenantId, conversationId, reason],
+    );
+  }
+
+  async reactivateConversationAutomation(
+    tenantId: string,
+    conversationId: string,
+  ): Promise<void> {
+    // reopen 策略:会话重新打开时恢复自动化并重置澄清计数。
+    await this.pool.query(
+      `UPDATE conversation_automation_states
+       SET automation_state = 'bot_active',
+           takeover_reason = NULL,
+           clarification_count = 0,
+           open_clarification = NULL,
+           updated_at = now()
+       WHERE tenant_id = $1 AND conversation_id = $2`,
+      [tenantId, conversationId],
+    );
+  }
+
+  async recordConversationClarification(
+    tenantId: string,
+    conversationId: string,
+    clarification: OpenClarification,
+  ): Promise<void> {
+    await this.pool.query(
+      `UPDATE conversation_automation_states
+       SET clarification_count = clarification_count + 1,
+           open_clarification = $3,
+           updated_at = now()
+       WHERE tenant_id = $1 AND conversation_id = $2`,
+      [tenantId, conversationId, JSON.stringify(clarification)],
+    );
+  }
+
+  async clearConversationClarification(
+    tenantId: string,
+    conversationId: string,
+  ): Promise<void> {
+    await this.pool.query(
+      `UPDATE conversation_automation_states
+       SET open_clarification = NULL, updated_at = now()
+       WHERE tenant_id = $1 AND conversation_id = $2`,
+      [tenantId, conversationId],
+    );
+  }
+
+  // L2 派生层:从本会话最近 traces 读回已抽取实体(带审计的写路径已在库)。
+  async listRecentConversationOrderIds(
+    tenantId: string,
+    conversationId: string,
+    limit = 10,
+  ): Promise<string[]> {
+    const result = await this.pool.query<QueryResultRow>(
+      `SELECT entities FROM agent_traces
+       WHERE tenant_id = $1 AND conversation_id = $2
+       ORDER BY created_at DESC
+       LIMIT $3`,
+      [tenantId, conversationId, limit],
+    );
+    const seen = new Set<string>();
+    const orderIds: string[] = [];
+    for (const row of result.rows.reverse()) {
+      const entities = row.entities;
+      if (typeof entities === 'object' && entities !== null) {
+        const ids = (entities as { order_ids?: unknown }).order_ids;
+        if (Array.isArray(ids)) {
+          for (const id of ids) {
+            if (typeof id === 'string' && !seen.has(id)) {
+              seen.add(id);
+              orderIds.push(id);
+            }
+          }
+        }
+      }
+    }
+    return orderIds;
   }
 
   async getPublishedPolicyVersionId(tenantId: string): Promise<string | null> {
@@ -716,6 +851,40 @@ export class ProductionE2ERepository {
       ],
     );
   }
+}
+
+interface ConversationStateRow extends QueryResultRow {
+  automation_state: string;
+  generation: string | number;
+  clarification_count: number;
+  open_clarification: unknown;
+}
+
+function mapConversationState(row: ConversationStateRow): ConversationContext {
+  const clarification =
+    typeof row.open_clarification === 'object' &&
+    row.open_clarification !== null
+      ? (row.open_clarification as OpenClarification)
+      : null;
+  return {
+    automation_state: row.automation_state as ConversationAutomationState,
+    generation: Number(row.generation),
+    clarification_count: Number(row.clarification_count),
+    open_clarification: clarification,
+    carried_order_ids: [],
+    recent_customer_messages: [],
+  };
+}
+
+function requiredRow<T>(
+  rows: readonly T[],
+  errorCode: string,
+): T {
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error(errorCode);
+  }
+  return row;
 }
 
 function mapRuntimeConfig(row: RuntimeConfigRow): RuntimeModeConfig {

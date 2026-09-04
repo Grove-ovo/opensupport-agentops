@@ -22,7 +22,9 @@ export type RuntimeModeReasonCode =
   | 'ticket_budget_exceeded'
   | 'daily_budget_exceeded'
   | 'latency_exceeded'
-  | 'platform_capability_ceiling';
+  | 'platform_capability_ceiling'
+  | 'clarification_limit_exceeded'
+  | 'event_superseded';
 
 export interface RuntimeModeConfig {
   id: string;

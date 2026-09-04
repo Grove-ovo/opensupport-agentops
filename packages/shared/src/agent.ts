@@ -47,7 +47,9 @@ export type RouteReasonCode =
   | 'order_id_extracted'
   | 'required_order_id_missing'
   | 'conflicting_intent_signals'
-  | 'no_supported_intent';
+  | 'no_supported_intent'
+  | 'carried_entity_applied'
+  | 'clarification_answer_bound';
 
 export interface AgentEntities {
   order_ids: string[];
@@ -63,6 +65,9 @@ export interface AgentPipelineContext {
   runtime_mode: RuntimeMode;
   version_snapshot: TraceVersionSnapshot;
   deadline_at: string;
+  // L1 对话层:最近客户消息(已脱敏),供 Triage 提示词消费;
+  // 缺省时行为与单消息模式完全一致(向后兼容)。
+  recent_customer_messages?: readonly string[];
 }
 
 export interface RouteDecision {

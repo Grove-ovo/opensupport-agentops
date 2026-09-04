@@ -55,6 +55,13 @@ integration(
         return;
       }
       if (request.url?.endsWith('/messages')) {
+        // P0-B L1:会话历史拉取(GET)返回空 payload,模拟无历史;
+        // 只记录写回(POST),保持出站断言不被读取请求污染。
+        if (request.method === 'GET') {
+          response.setHeader('Content-Type', 'application/json');
+          response.end(JSON.stringify({ payload: [] }));
+          return;
+        }
         chatwootMessages.push(JSON.parse(body) as Record<string, unknown>);
         await delay(chatwootDelayMs);
         response.setHeader('Content-Type', 'application/json');
@@ -461,18 +468,34 @@ integration(
     const providerFailure = await sendEvent(app, tenantId, 203, 'agent-bot');
     providerStatus = 200;
     assert.equal(providerFailure.json().outcome, 'handed_off');
-    assert.equal(chatwootMessages.length, 5);
+    // P0-B:handoff notice 如约发送("never left waiting in silence"),
+    // 且转人工后会话进入 human_owned。
+    assert.equal(chatwootMessages.length, 6);
+    const ownedAfterHandoff = await pool.query<{
+      automation_state: string;
+    }>(
+      `SELECT automation_state FROM conversation_automation_states
+       WHERE tenant_id = $1 AND conversation_id = '100'`,
+      [tenantId],
+    );
+    assert.equal(ownedAfterHandoff.rows[0]?.automation_state, 'human_owned');
 
     chatwootStatus = 503;
     const chatwootFailure = await sendEvent(app, tenantId, 204, 'agent-bot');
     chatwootStatus = 200;
-    assert.equal(chatwootFailure.json().outcome, 'failed');
-    assert.equal(chatwootFailure.json().reason_code, 'retryable_error');
+    // P0-B:人工接管后的新客户消息被 Bot 静默处理(suppressed),
+    // 不再进入 pipeline,也不再有对外投递。
+    assert.equal(chatwootFailure.json().outcome, 'suppressed');
+    assert.equal(chatwootFailure.json().reason_code, 'human_owned_suppressed');
     assert.equal(chatwootMessages.length, 6);
 
     assert.equal(providerPrompts.length, 6);
     assert.ok(providerPrompts.every((prompt) => !prompt.includes('alice@example.com')));
     assert.ok(providerPrompts.every((prompt) => prompt.includes('[EMAIL_1]')));
+    // P0-B:203 的 handoff 使会话进入 human_owned(204 因此被静默);
+    // 先 reopen 恢复自动化,205 才能继续验证 runtime_config_unavailable 回归路径。
+    const reopenAfterHandoff = await sendStatusEvent(app, tenantId, 298, 'open');
+    assert.equal(reopenAfterHandoff.statusCode, 202);
     await pool.query(
       `UPDATE runtime_mode_configs
        SET is_active = false
@@ -551,12 +574,14 @@ integration(
       [tenantId],
     );
     assert.deepEqual(counts.rows[0], {
-      traces: '6',
+      // P0-B:204 被人工接管抑制,不产生 trace 与执行审计;
+      // reopen 事件(298)计入 canonical events。
+      traces: '5',
       calls: '6',
       approvals: '2',
       deliveries: '6',
-      events: '8',
-      audits: '6',
+      events: '9',
+      audits: '5',
     });
     const failedAudit = await pool.query<{
       delivery_linked: boolean;
@@ -568,11 +593,13 @@ integration(
          latency_ms >= 0 AS latency_valid,
          estimated_cost >= 0 AS cost_valid
        FROM runtime_execution_audits
-       WHERE tenant_id = $1 AND outcome = 'failed'
+       WHERE tenant_id = $1
        ORDER BY created_at DESC
        LIMIT 1`,
       [tenantId],
     );
+    // P0-B:204 被人工接管抑制,不再产生 delivery 失败路径;
+    // 用最新 audit(handed_off,含 handoff notice 投递)验证字段完整性。
     assert.deepEqual(failedAudit.rows[0], {
       delivery_linked: true,
       latency_valid: true,
@@ -673,6 +700,13 @@ integration(
         return;
       }
       if (request.url?.endsWith('/messages')) {
+        // P0-B L1:会话历史拉取(GET)返回空 payload,模拟无历史;
+        // 只记录写回(POST),保持出站断言不被读取请求污染。
+        if (request.method === 'GET') {
+          response.setHeader('Content-Type', 'application/json');
+          response.end(JSON.stringify({ payload: [] }));
+          return;
+        }
         chatwootMessages.push(JSON.parse(body) as Record<string, unknown>);
         response.setHeader('Content-Type', 'application/json');
         response.end(JSON.stringify({ id: chatwootMessages.length }));
@@ -824,7 +858,7 @@ integration(
     const app = buildApp({
       store,
       redis,
-      requiredMigration: 16,
+      requiredMigration: 17,
       dedupeTtlSeconds: 86_400,
       buildVersion: 'test',
       operatorAccess: new TestOperatorAccess(),
@@ -885,6 +919,307 @@ integration(
     );
   },
 );
+
+integration(
+  'P0-B human ownership silences the bot and reopen restores automation',
+  async (context) => {
+    const providerPrompts: string[] = [];
+    const chatwootPosts: Array<Record<string, unknown>> = [];
+    const mock = createServer(async (request, response) => {
+      const body = await readBody(request);
+      if (request.url === '/v1/chat/completions') {
+        const parsed = JSON.parse(body) as { messages: Array<{ content: string }> };
+        providerPrompts.push(parsed.messages[0]?.content ?? '');
+        response.setHeader('Content-Type', 'application/json');
+        response.end(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({ reply: 'Order ORD-100 is shipped.' }),
+                },
+              },
+            ],
+            usage: { prompt_tokens: 40, completion_tokens: 12 },
+          }),
+        );
+        return;
+      }
+      if (request.url?.endsWith('/messages')) {
+        if (request.method === 'GET') {
+          response.setHeader('Content-Type', 'application/json');
+          response.end(JSON.stringify({ payload: [] }));
+          return;
+        }
+        chatwootPosts.push(JSON.parse(body) as Record<string, unknown>);
+        response.setHeader('Content-Type', 'application/json');
+        response.end(JSON.stringify({ id: chatwootPosts.length }));
+        return;
+      }
+      response.statusCode = 404;
+      response.end();
+    });
+    await new Promise<void>((resolve) => mock.listen(0, '127.0.0.1', resolve));
+    const address = mock.address();
+    assert.ok(address && typeof address === 'object');
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    const pool = createPostgresPool(
+      process.env.DATABASE_URL ??
+        'postgresql://agentops:agentops@localhost:5432/agentops',
+    );
+    const store = new PostgresAgentOpsStore(pool);
+    const redis = await NodeRedisCoordinator.connect(
+      process.env.REDIS_URL ?? 'redis://:agentops@localhost:6379/0',
+    );
+    const repository = new ProductionE2ERepository(pool);
+    const tenantId = randomUUID();
+    const masterKey = Buffer.alloc(32, 7);
+    const masterKeyReference = `base64url:${masterKey.toString('base64url')}`;
+    const modelConfig = createTenantModelConfig(
+      {
+        tenantId,
+        version: 1,
+        provider: 'openai',
+        fastModel: 'test-model',
+        strongModel: 'test-model',
+        embeddingModel: 'test-embedding',
+        fallbackModel: 'test-model',
+        timeoutMs: 5_000,
+        maxCostPerTicket: 1,
+        dailyBudget: 10,
+        budgetCurrency: 'USD',
+        apiKey: 'provider-test-key',
+      },
+      { masterKey, keyId: 'local-test' },
+    );
+    await pool.query(
+      `INSERT INTO tenants (id, slug, display_name)
+       VALUES ($1, $2, 'P0B E2E')`,
+      [tenantId, `p0b-${tenantId.slice(0, 8)}`],
+    );
+    await pool.query(
+      `INSERT INTO chatwoot_connections (
+         tenant_id, base_url, account_id, webhook_secret_ref, api_token_ref,
+         verification_status, metadata
+       )
+       VALUES ($1, $2, 1, 'env:TEST_CHATWOOT_WEBHOOK_SECRET',
+         'env:TEST_CHATWOOT_API_TOKEN', 'verified', '{"runtime_mode":"shadow"}')`,
+      [tenantId, baseUrl],
+    );
+    await pool.query(
+      `INSERT INTO tenant_model_configs (
+         id, tenant_id, version, provider, fast_model, strong_model,
+         embedding_model, fallback_model, timeout_ms, max_cost_per_ticket,
+         daily_budget, budget_currency, encrypted_api_key_ref, is_active,
+         config_fingerprint
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true, $14)`,
+      [
+        modelConfig.id,
+        modelConfig.tenant_id,
+        modelConfig.version,
+        modelConfig.provider,
+        modelConfig.fast_model,
+        modelConfig.strong_model,
+        modelConfig.embedding_model,
+        modelConfig.fallback_model,
+        modelConfig.timeout_ms,
+        modelConfig.max_cost_per_ticket,
+        modelConfig.daily_budget,
+        modelConfig.budget_currency,
+        modelConfig.encrypted_api_key_ref,
+        modelConfig.config_fingerprint,
+      ],
+    );
+    await pool.query(
+      `INSERT INTO mock_orders (
+         tenant_id, contact_id, order_id, order_status, logistics_status,
+         tracking_number, refund_eligible, refund_reason
+       )
+       VALUES ($1, '42', 'ORD-100', 'shipped', 'in_transit', 'TRACK-100', true, NULL)`,
+      [tenantId],
+    );
+    const runtimeConfig = {
+      tenant_id: tenantId,
+      version: 1,
+      allowed_auto_intents: ['order_status'],
+      max_auto_risk_severity: 'P2',
+      max_auto_latency_ms: 5_000,
+      max_auto_cost_per_ticket: 1,
+      auto_downgrade_mode: 'assist',
+    };
+    await pool.query(
+      `INSERT INTO runtime_mode_configs (
+         tenant_id, version, allowed_auto_intents, max_auto_risk_severity,
+         max_auto_latency_ms, max_auto_cost_per_ticket, auto_downgrade_mode,
+         is_active, config_hash
+       )
+       VALUES ($1, 1, $2::text[], $3, $4, $5, $6, true, $7)`,
+      [
+        tenantId,
+        runtimeConfig.allowed_auto_intents,
+        runtimeConfig.max_auto_risk_severity,
+        runtimeConfig.max_auto_latency_ms,
+        runtimeConfig.max_auto_cost_per_ticket,
+        runtimeConfig.auto_downgrade_mode,
+        hash(JSON.stringify(runtimeConfig)),
+      ],
+    );
+    const secrets = new EnvironmentSecretResolver({
+      TEST_CHATWOOT_WEBHOOK_SECRET: 'webhook-secret',
+      TEST_CHATWOOT_API_TOKEN: 'chatwoot-token',
+    });
+    const ticketService = new ProductionTicketService(
+      store,
+      repository,
+      redis,
+      secrets,
+      new HttpLLMProviderAdapter({ openai: baseUrl }),
+      {
+        masterKey: masterKeyReference,
+        pricingByModel: {
+          'test-model': {
+            inputCostPerMillion: 0.5,
+            outputCostPerMillion: 1.5,
+          },
+        },
+        dedupeTtlSeconds: 86_400,
+        pipelineDeadlineMs: 10_000,
+        approvalTtlMs: 86_400_000,
+        chatwootUrlPolicy: null,
+      },
+    );
+    const app = buildApp({
+      store,
+      redis,
+      requiredMigration: 17,
+      dedupeTtlSeconds: 86_400,
+      buildVersion: 'test',
+      operatorAccess: new TestOperatorAccess(),
+      closeDependencies: false,
+      chatwootIngress: ticketService,
+    });
+    context.after(async () => {
+      try {
+        await app.close();
+        await pool.query(`UPDATE tenants SET status = 'archived' WHERE id = $1`, [
+          tenantId,
+        ]);
+        await pool.query(
+          `UPDATE tenant_model_configs SET is_active = false WHERE tenant_id = $1`,
+          [tenantId],
+        );
+        await pool.query(
+          `UPDATE runtime_mode_configs SET is_active = false WHERE tenant_id = $1`,
+          [tenantId],
+        );
+        await pool.query(
+          `UPDATE chatwoot_connections SET is_active = false WHERE tenant_id = $1`,
+          [tenantId],
+        );
+      } finally {
+        await Promise.allSettled([store.close(), redis.close()]);
+        mock.closeAllConnections();
+        await new Promise<void>((resolve, reject) =>
+          mock.close((error) => (error ? reject(error) : resolve())),
+        );
+      }
+    });
+
+    // 1) 正常客户消息:Bot 处理(shadow 私有备注)。
+    const first = await sendEvent(app, tenantId, 400, 'agent-bot');
+    assert.equal(first.statusCode, 202);
+    assert.equal(first.json().outcome, 'private_noted');
+    const providerCallsAfterFirst = providerPrompts.length;
+    assert.ok(providerCallsAfterFirst > 0);
+
+    const stateAfterFirst = await conversationState(pool, tenantId);
+    assert.equal(stateAfterFirst?.automation_state, 'bot_active');
+    assert.equal(Number(stateAfterFirst?.generation), 1);
+
+    // 2) 人工客服回复(outgoing、非我方) => human_owned。
+    const humanReply = await sendEvent(app, tenantId, 401, 'webhooks', {
+      messageType: 'outgoing',
+    });
+    assert.equal(humanReply.json().decision, 'audit_only');
+    const stateAfterTakeover = await conversationState(pool, tenantId);
+    assert.equal(stateAfterTakeover?.automation_state, 'human_owned');
+    assert.equal(stateAfterTakeover?.takeover_reason, 'human_agent_message');
+
+    // 3) 人工接管后的新客户消息 => Bot 静默(suppressed),零 LLM 调用。
+    const suppressed = await sendEvent(app, tenantId, 402, 'agent-bot');
+    assert.equal(suppressed.statusCode, 202);
+    assert.equal(suppressed.json().outcome, 'suppressed');
+    assert.equal(suppressed.json().reason_code, 'human_owned_suppressed');
+    assert.equal(providerPrompts.length, providerCallsAfterFirst);
+    const tracesAfterSuppression = await pool.query(
+      `SELECT count(*)::int AS count FROM agent_traces WHERE tenant_id = $1`,
+      [tenantId],
+    );
+    assert.equal(tracesAfterSuppression.rows[0]?.count, 1);
+
+    // 4) reopen(status open) => 自动化恢复,澄清计数重置。
+    const reopen = await sendStatusEvent(app, tenantId, 403, 'open');
+    assert.equal(reopen.statusCode, 202);
+    const stateAfterReopen = await conversationState(pool, tenantId);
+    assert.equal(stateAfterReopen?.automation_state, 'bot_active');
+    assert.equal(stateAfterReopen?.clarification_count, 0);
+
+    // 5) reopen 后的客户消息 => Bot 恢复处理。
+    const resumed = await sendEvent(app, tenantId, 404, 'agent-bot');
+    assert.equal(resumed.statusCode, 202);
+    assert.equal(resumed.json().outcome, 'private_noted');
+    assert.ok(providerPrompts.length > providerCallsAfterFirst);
+  },
+);
+
+async function conversationState(
+  pool: { query: ReturnType<typeof createPostgresPool>['query'] },
+  tenantId: string,
+) {
+  const result = await pool.query<{
+    automation_state: string;
+    generation: string;
+    clarification_count: number;
+    takeover_reason: string | null;
+  }>(
+    `SELECT automation_state, generation, clarification_count, takeover_reason
+     FROM conversation_automation_states
+     WHERE tenant_id = $1 AND conversation_id = '100'`,
+    [tenantId],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function sendStatusEvent(
+  app: ReturnType<typeof buildApp>,
+  tenantId: string,
+  eventId: number,
+  status: string,
+) {
+  const body = JSON.stringify({
+    event: 'conversation_status_changed',
+    id: eventId,
+    status,
+    conversation: { id: 100 },
+  });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac('sha256', 'webhook-secret')
+    .update(`${timestamp}.${body}`)
+    .digest('hex');
+  return app.inject({
+    method: 'POST',
+    url: `/api/v1/chatwoot/webhooks/${tenantId}`,
+    headers: {
+      'content-type': 'application/json',
+      'x-chatwoot-timestamp': timestamp,
+      'x-chatwoot-signature': `sha256=${signature}`,
+      'x-chatwoot-delivery': `delivery-status-${eventId}`,
+    },
+    payload: body,
+  });
+}
 
 async function readBody(
   request: import('node:http').IncomingMessage,

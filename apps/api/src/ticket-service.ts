@@ -19,6 +19,7 @@ import { runRAGEvidencePipeline } from '@opensupport/rag';
 import { decideRuntimeMode } from '@opensupport/runtime-control';
 import type {
   AgentPipelineContext,
+  CanonicalInboundEvent,
   ChatwootDeliveryCommand,
   EvidenceBundle,
   GeneratedResponse,
@@ -29,6 +30,7 @@ import type {
   TenantModelConfig,
   TraceVersionSnapshot,
 } from '@opensupport/shared';
+import { MAX_CLARIFICATIONS_PER_CONVERSATION } from '@opensupport/shared';
 import {
   MockBusinessRepository,
   TOOL_MANIFEST_VERSION_ID,
@@ -154,6 +156,14 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       decision: customer ? 'pipeline_seeded' : 'audit_only',
     });
     if (!customer) {
+      // P0-B 会话所有权钩子(在人机消息流上做,零额外 API 调用):
+      // 1) 人工客服的 outgoing 消息(非我方) => 会话进入 human_owned,Bot 闭嘴;
+      // 2) conversation_status_changed 且状态为 open => reopen,恢复自动化。
+      await this.applyConversationOwnershipHooks(
+        connection.tenant_id,
+        normalized.canonicalEvent,
+        payload,
+      );
       return {
         status: 202,
         body: {
@@ -197,7 +207,9 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       await this.repository.completeCanonicalExecution(
         persisted.record.id,
         execution.outcome === 'failed' ? 'failed' : 'completed',
-        execution.failureReason,
+        // canonical_inbound_events 约束:completed 行必须 error_code IS NULL。
+        // suppressed 等正常完成态的 reason 只进响应体与审计,不进 error_code。
+        execution.outcome === 'failed' ? execution.failureReason : null,
       );
       return {
         status: 202,
@@ -230,6 +242,36 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     }
   }
 
+  private async applyConversationOwnershipHooks(
+    tenantId: string,
+    canonicalEvent: CanonicalInboundEvent,
+    payload: unknown,
+  ): Promise<void> {
+    // 人工客服消息(非客户、非我方 outgoing)=> human_owned。
+    if (
+      canonicalEvent.event_type === 'message_created' &&
+      !canonicalEvent.is_customer_message &&
+      !canonicalEvent.is_self_outgoing
+    ) {
+      await this.repository.setConversationHumanOwned(
+        tenantId,
+        canonicalEvent.conversation_id,
+        'human_agent_message',
+      );
+      return;
+    }
+    // reopen 策略:状态事件报告 open => 恢复自动化并重置澄清计数。
+    if (canonicalEvent.event_type === 'conversation_status_changed') {
+      const status = readConversationStatus(payload);
+      if (status === 'open') {
+        await this.repository.reactivateConversationAutomation(
+          tenantId,
+          canonicalEvent.conversation_id,
+        );
+      }
+    }
+  }
+
   private async execute(
     payload: unknown,
     conversationId: string,
@@ -237,14 +279,40 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     canonicalEventId: string,
     connection: ChatwootRuntimeConnection,
   ): Promise<{
-    traceId: string;
-    outcome: 'private_noted' | 'approval_pending' | 'replied' | 'handed_off' | 'failed';
+    traceId: string | null;
+    outcome:
+      | 'private_noted'
+      | 'approval_pending'
+      | 'replied'
+      | 'handed_off'
+      | 'failed'
+      | 'suppressed';
     decision: RuntimeModeDecision | null;
     failureReason: string | null;
   }> {
     const message = extractMessage(payload);
     if (message.content.trim().length === 0) {
       throw new Error('message_content_missing');
+    }
+    // P0-B L3:每条客户消息原子递增 conversation generation;
+    // 旧执行在提交公开回复前必须验证 generation 仍未变。
+    const conversationState = await this.repository.claimConversationTurn(
+      connection.tenant_id,
+      conversationId,
+    );
+    if (conversationState.automation_state === 'human_owned') {
+      // 人工已接管:Bot 对该会话保持沉默(不回复、不备注、不建审批)。
+      this.options.log?.('conversation_human_owned_suppressed', {
+        tenant_id: connection.tenant_id,
+        conversation_id: conversationId,
+        canonical_event_id: canonicalEventId,
+      });
+      return {
+        traceId: null,
+        outcome: 'suppressed',
+        decision: null,
+        failureReason: 'human_owned_suppressed',
+      };
     }
     const modelConfig = await this.repository.getActiveModelConfig(
       connection.tenant_id,
@@ -300,6 +368,40 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     await this.repository.insertTrace(trace);
     startedTraceId = traceId;
     await this.repository.attachTrace(canonicalEventId, traceId);
+
+    // P0-B 会话上下文组装:
+    // L2 派生层从自有 traces 读回已抽取实体;L1 对话层从 Chatwoot 拉最近
+    // 客户消息(失败安全降级为空,不阻塞处理)。
+    const [carriedOrderIds, recentCustomerMessages] = await Promise.all([
+      this.repository.listRecentConversationOrderIds(
+        connection.tenant_id,
+        conversationId,
+        10,
+      ),
+      this.conversations.fetchRecentCustomerMessages(
+        connection,
+        conversationId,
+        messageId,
+        5,
+        deadlineAt,
+      ),
+    ]);
+    const maskedRecentMessages = (recentCustomerMessages ?? []).map(
+      (content) => maskPII(content).result.masked_text,
+    );
+    const context: AgentPipelineContext = {
+      trace_id: traceId,
+      tenant_id: connection.tenant_id,
+      ticket_id: trace.ticket_id,
+      conversation_id: conversationId,
+      message_id: messageId,
+      masked_text: pii.result.masked_text,
+      runtime_mode: connection.requested_mode,
+      version_snapshot: snapshot,
+      deadline_at: deadlineAt,
+      recent_customer_messages: maskedRecentMessages,
+    };
+
     await this.repository.transitionTrace(
       connection.tenant_id,
       traceId,
@@ -317,17 +419,6 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       `ingress:${canonicalEventId}:planned`,
     );
 
-    const context: AgentPipelineContext = {
-      trace_id: traceId,
-      tenant_id: connection.tenant_id,
-      ticket_id: trace.ticket_id,
-      conversation_id: conversationId,
-      message_id: messageId,
-      masked_text: pii.result.masked_text,
-      runtime_mode: connection.requested_mode,
-      version_snapshot: snapshot,
-      deadline_at: deadlineAt,
-    };
     const costs = await this.repository.getCosts(
       connection.tenant_id,
       trace.ticket_id,
@@ -343,12 +434,16 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     let pipeline;
     try {
       pipeline = await runAgentPipeline(
-      {
-        context,
-        contactId: message.contactId,
-        modelConfig,
-        ragConfig,
-      },
+        {
+          context,
+          contactId: message.contactId,
+          modelConfig,
+          ragConfig,
+          conversation: {
+            carried_order_ids: carriedOrderIds,
+            open_clarification: conversationState.open_clarification,
+          },
+        },
       {
         triage: async (triageContext, route) => {
           const result = await runConditionalTriage({
@@ -449,6 +544,91 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       await this.repository.recordCostCapExceeded(traceId);
     }
 
+    // P0-B 澄清记账:clarify 递增计数并挂起问题;非 clarify 结果清掉挂起。
+    if (pipeline.response.action === 'clarify') {
+      await this.repository.recordConversationClarification(
+        connection.tenant_id,
+        conversationId,
+        {
+          question: pipeline.response.text ?? 'order_id clarification',
+          entity_type: 'order_id',
+          asked_at: new Date(now).toISOString(),
+        },
+      );
+    } else if (conversationState.open_clarification !== null) {
+      await this.repository.clearConversationClarification(
+        connection.tenant_id,
+        conversationId,
+      );
+    }
+
+    // P0-B 澄清上限:同一会话追问超过 2 次仍未获得订单号 => 转人工,
+    // 防止无限澄清循环消耗资源(repeated-clarification 边界)。
+    let effectiveDecision = decision;
+    if (
+      conversationState.clarification_count >=
+        MAX_CLARIFICATIONS_PER_CONVERSATION &&
+      pipeline.response.action === 'clarify'
+    ) {
+      effectiveDecision = {
+        ...decision,
+        effective_mode: 'shadow',
+        action: 'handoff',
+        reason_codes: [
+          ...decision.reason_codes,
+          'clarification_limit_exceeded' as const,
+        ],
+        blocking: true,
+      };
+      await this.repository.saveRuntimeDecision(effectiveDecision);
+    }
+
+    // P0-B 提交守卫:公开回复/审批创建前重读会话状态。
+    // - generation 变化 => 期间有新客户消息,旧执行降级为私有备注;
+    // - human_owned    => 人工已接管,任何对外动作降级为私有备注。
+    const liveState = await this.repository.getConversationState(
+      connection.tenant_id,
+      conversationId,
+    );
+    const staleExecution =
+      liveState !== null &&
+      liveState.generation !== conversationState.generation;
+    const humanOwnedNow = liveState?.automation_state === 'human_owned';
+    if (
+      effectiveDecision.action === 'public_reply' &&
+      (staleExecution || humanOwnedNow)
+    ) {
+      effectiveDecision = {
+        ...effectiveDecision,
+        effective_mode: 'shadow',
+        action: 'private_note',
+        reason_codes: [
+          ...effectiveDecision.reason_codes,
+          ...(staleExecution
+            ? (['event_superseded'] as const)
+            : []),
+        ],
+      };
+      this.options.log?.('conversation_stale_execution_downgraded', {
+        tenant_id: connection.tenant_id,
+        conversation_id: conversationId,
+        trace_id: traceId,
+        stale_generation: staleExecution,
+        human_owned: humanOwnedNow,
+      });
+    } else if (
+      effectiveDecision.action === 'create_approval' &&
+      humanOwnedNow
+    ) {
+      // 会话已被人工接管:建议降级为私有备注,仍对运营可见,但不进入审批流。
+      effectiveDecision = {
+        ...effectiveDecision,
+        effective_mode: 'shadow',
+        action: 'private_note',
+      };
+    }
+    const finalDecision = effectiveDecision;
+
     const executionId = newExecutionId();
     const approvalId = randomUUID();
     const deliveryId = randomUUID();
@@ -462,7 +642,7 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     let auditApprovalId: string | null = null;
     let auditDeliveryId: string | null = null;
 
-    if (decision.action === 'create_approval') {
+    if (finalDecision.action === 'create_approval') {
       await this.repository.createApproval({
         approvalId,
         tenantId: connection.tenant_id,
@@ -478,15 +658,15 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       outcome = 'approval_pending';
       auditApprovalId = approvalId;
     } else if (
-      decision.action === 'private_note' ||
-      decision.action === 'public_reply'
+      finalDecision.action === 'private_note' ||
+      finalDecision.action === 'public_reply'
     ) {
       const command = deliveryCommand(
         deliveryId,
         connection.tenant_id,
         traceId,
         conversationId,
-        decision.action,
+        finalDecision.action,
         requiredText(pipeline.response.text),
         canonicalEventId,
         deadlineAt,
@@ -513,14 +693,14 @@ export class ProductionTicketService implements ChatwootIngressHandler {
           connection.tenant_id,
           traceId,
           'planned',
-          decision.action === 'public_reply' ? 'replied' : 'private_noted',
-          decision.action === 'public_reply'
+          finalDecision.action === 'public_reply' ? 'replied' : 'private_noted',
+          finalDecision.action === 'public_reply'
             ? 'auto_reply_delivered'
             : 'shadow_note_delivered',
           `runtime:${canonicalEventId}:delivery`,
         );
         outcome =
-          decision.action === 'public_reply' ? 'replied' : 'private_noted';
+          finalDecision.action === 'public_reply' ? 'replied' : 'private_noted';
       } else {
         await this.repository.transitionTrace(
           connection.tenant_id,
@@ -574,6 +754,13 @@ export class ProductionTicketService implements ChatwootIngressHandler {
           conversationId,
           deadlineAt,
         );
+        // P0-B: 转人工成功即会话进入 human_owned,后续 Bot 静默,
+        // 直至会话 reopen 恢复自动化。
+        await this.repository.setConversationHumanOwned(
+          connection.tenant_id,
+          conversationId,
+          'agent_handoff',
+        );
       } catch {
         failureReason = 'chatwoot_handoff_failed';
       }
@@ -593,7 +780,7 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       tenantId: connection.tenant_id,
       traceId,
       canonicalEventId,
-      runtimeDecisionId: decision.decision_id,
+      runtimeDecisionId: finalDecision.decision_id,
       outcome,
       approvalId: auditApprovalId,
       deliveryId: auditDeliveryId,
@@ -603,7 +790,7 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       inputHash: hashJson({
         canonicalEventId,
         traceId,
-        decision: decision.decision_id,
+        decision: finalDecision.decision_id,
         outcome,
       }),
     });
@@ -612,13 +799,13 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       tenant_id: connection.tenant_id,
       canonical_event_id: canonicalEventId,
       trace_id: traceId,
-      runtime_decision_id: decision.decision_id,
+      runtime_decision_id: finalDecision.decision_id,
       approval_id: auditApprovalId,
       delivery_id: auditDeliveryId,
       outcome,
       failure_reason: failureReason,
     });
-    return { traceId, outcome, decision, failureReason };
+    return { traceId, outcome, decision: finalDecision, failureReason };
     } catch (error) {
       // Without this, crashed pipelines stay in a non-terminal state forever
       // and never show up in the dashboard failure count.
@@ -871,6 +1058,25 @@ function handoffNotice(customerText: string): string {
   return /\p{Script=Han}/u.test(customerText)
     ? '您的问题已转接人工客服，专属客服会尽快回复您，请稍候。'
     : 'Your request has been forwarded to a human agent. Someone from our team will reply here shortly.';
+}
+
+// conversation_status_changed 事件的 status 提取(防御式,
+// 兼容顶层 / conversation / data 三种常见负载形态)。
+function readConversationStatus(payload: unknown): string | null {
+  const record = asRecord(payload);
+  if (record === undefined) {
+    return null;
+  }
+  for (const source of [
+    record.status,
+    asRecord(record.conversation)?.status,
+    asRecord(record.data)?.status,
+  ]) {
+    if (typeof source === 'string' && source.length > 0) {
+      return source;
+    }
+  }
+  return null;
 }
 
 function riskReason(pipeline: Awaited<ReturnType<typeof runAgentPipeline>>): string {

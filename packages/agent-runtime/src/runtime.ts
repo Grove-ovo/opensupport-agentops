@@ -44,7 +44,7 @@ export async function runAgentPipeline(
   const routeStep = await runStep(
     input.context,
     now,
-    () => routeAgentMessage(input.context),
+    () => routeAgentMessage(input.context, input.conversation),
   );
   const route = requireStepData(routeStep, 'route_failed');
 

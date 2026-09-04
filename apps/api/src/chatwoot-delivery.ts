@@ -168,6 +168,92 @@ export class ChatwootConversationService {
     readonly fetchFn: typeof fetch = fetch,
   ) {}
 
+  // P0-B L1 对话层:拉取会话内最近的客户消息(正序),
+  // excludeMessageId 用于排除当前正在处理的消息本身。
+  // 拉取失败时返回 null,由调用方降级为无历史上下文(安全默认)。
+  async fetchRecentCustomerMessages(
+    connection: ChatwootRuntimeConnection,
+    conversationId: string,
+    excludeMessageId: string,
+    limit: number,
+    deadlineAt: string,
+  ): Promise<string[] | null> {
+    const baseUrl = evaluateRuntimeBaseUrl(connection.base_url, this.urlPolicy);
+    if (!baseUrl.ok) {
+      return null;
+    }
+    if (connection.api_token_ref === null) {
+      return null;
+    }
+    const token = await this.secrets.resolve(
+      connection.api_token_ref,
+      connection.tenant_id,
+    );
+    const remaining = Date.parse(deadlineAt) - Date.now();
+    if (remaining <= 0) {
+      return null;
+    }
+    let response: Response;
+    try {
+      response = await this.fetchFn(
+        `${conversationUrl(
+          baseUrl.normalized,
+          connection.account_id,
+          conversationId,
+        )}/messages`,
+        {
+          method: 'GET',
+          headers: { api_access_token: token },
+          signal: AbortSignal.timeout(remaining),
+        },
+      );
+    } catch {
+      return null;
+    }
+    if (!response.ok) {
+      return null;
+    }
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return null;
+    }
+    const payload = Array.isArray(
+      (body as { payload?: unknown } | null)?.payload,
+    )
+      ? ((body as { payload: unknown[] }).payload)
+      : [];
+    const messages: string[] = [];
+    for (const item of payload) {
+      if (typeof item !== 'object' || item === null) {
+        continue;
+      }
+      const message = item as {
+        id?: unknown;
+        content?: unknown;
+        message_type?: unknown;
+        private?: unknown;
+      };
+      const isCustomer =
+        message.message_type === 'incoming' ||
+        message.message_type === 0 ||
+        message.message_type === '0';
+      const excluded =
+        String(message.id ?? '') === String(excludeMessageId);
+      if (
+        isCustomer &&
+        !excluded &&
+        message.private !== true &&
+        typeof message.content === 'string' &&
+        message.content.trim().length > 0
+      ) {
+        messages.push(message.content);
+      }
+    }
+    return messages.slice(-limit);
+  }
+
   async handoff(
     connection: ChatwootRuntimeConnection,
     conversationId: string,
