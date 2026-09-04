@@ -50,7 +50,14 @@ const VERSION_FIELDS = [
   'risk_rule_version_id',
   'retrieval_config_version_id',
   'model_config_version_id',
+  'conversation_config_version_id',
 ] as const satisfies readonly (keyof TraceVersionSnapshot)[];
+
+// 会话配置版本可选:未启用会话上下文的候选可为 null/undefined;
+// 一旦提供必须通过同一格式校验,确保快照哈希稳定。
+const OPTIONAL_VERSION_FIELDS = new Set<
+  (typeof VERSION_FIELDS)[number]
+>(['conversation_config_version_id']);
 
 function reasons(
   ...values: ReleaseCandidateReasonCode[]
@@ -274,9 +281,13 @@ function validateCreateCommand(command: CreateReleaseCandidateCommand): void {
     !isUuid(command.replay_eval_run_id) ||
     !isUuid(command.security_eval_run_id) ||
     command.replay_eval_run_id === command.security_eval_run_id ||
-    VERSION_FIELDS.some(
-      (field) => !/^[A-Za-z0-9._:-]{1,128}$/u.test(command[field]),
-    )
+    VERSION_FIELDS.some((field) => {
+      const value = command[field];
+      if (OPTIONAL_VERSION_FIELDS.has(field) && (value === null || value === undefined)) {
+        return false;
+      }
+      return !/^[A-Za-z0-9._:-]{1,128}$/u.test(value ?? '');
+    })
   ) {
     throw new ReleaseCandidateError(
       'invalid_command',

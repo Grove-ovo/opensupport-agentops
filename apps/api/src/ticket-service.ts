@@ -30,7 +30,7 @@ import type {
   TenantModelConfig,
   TraceVersionSnapshot,
 } from '@opensupport/shared';
-import { MAX_CLARIFICATIONS_PER_CONVERSATION } from '@opensupport/shared';
+import { MAX_CLARIFICATIONS_PER_CONVERSATION, CONVERSATION_CONFIG_VERSION_ID, CONVERSATION_RECENT_TURNS } from '@opensupport/shared';
 import {
   MockBusinessRepository,
   TOOL_MANIFEST_VERSION_ID,
@@ -353,6 +353,7 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       retrieval_config_version_id:
         ragConfig === null ? 'retrieval-none' : ragConfig.id,
       model_config_version_id: modelConfig.id,
+      conversation_config_version_id: CONVERSATION_CONFIG_VERSION_ID,
     };
     const trace = createAgentTrace({
       traceId,
@@ -382,7 +383,7 @@ export class ProductionTicketService implements ChatwootIngressHandler {
         connection,
         conversationId,
         messageId,
-        5,
+        CONVERSATION_RECENT_TURNS,
         deadlineAt,
       ),
     ]);

@@ -12,6 +12,10 @@ export type {
   RouterConversationContext,
 } from './conversation.js';
 export { MAX_CLARIFICATIONS_PER_CONVERSATION } from './conversation.js';
+export {
+  CONVERSATION_CONFIG_VERSION_ID,
+  CONVERSATION_RECENT_TURNS,
+} from './conversation.js';
 export type {
   ChatwootDeliveryAudit,
   ChatwootDeliveryCode,

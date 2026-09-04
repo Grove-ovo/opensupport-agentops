@@ -748,21 +748,21 @@ reopened
 
 #### Acceptance Criteria
 
-- [ ] “请查询订单 123”后续消息“那另一个呢”能够使用受控历史上下文处理或安全追问。
+- [x] “请查询订单 123”后续消息“那另一个呢”能够使用受控历史上下文处理或安全追问。
 
-- [ ] 系统追问订单号后，客户的裸订单号回复能绑定挂起澄清继续执行；同一会话澄清超过 2 次自动转人工。
+- [x] 系统追问订单号后，客户的裸订单号回复能绑定挂起澄清继续执行；同一会话澄清超过 2 次自动转人工。
 
-- [ ] 实体携带不绕过归属校验：turn 1 植入他人订单号、turn 3 引用的多轮越权查询被阻断并记录。
+- [x] 实体携带不绕过归属校验：turn 1 植入他人订单号、turn 3 引用的多轮越权查询被阻断并记录。
 
-- [ ] 人工接管后任何新客户消息都不会触发 Agent public reply。
+- [x] 人工接管后任何新客户消息都不会触发 Agent public reply。
 
-- [ ] 同一 conversation 的旧 generation 无法在新消息后提交公开回复。
+- [x] 同一 conversation 的旧 generation 无法在新消息后提交公开回复。
 
-- [ ] 重复/乱序 webhook 不产生重复回复或状态回退。
+- [x] 重复/乱序 webhook 不产生重复回复或状态回退。
 
-- [ ] reopen 行为有明确策略和审计记录。
+- [x] reopen 行为有明确策略和审计记录。
 
-- [ ] 多轮 Eval 报告包含 context loss、Token、延迟和成本指标。
+- [ ] 多轮 Eval 报告包含 context loss、Token、延迟和成本指标。（2026-09-04：context loss 已由 `reports/multiturn_eval_report.md` 量化（baseline 5 -> P0-B 0 缺单轮）；Token/延迟/成本在 Router 级测量中为零 LLM 调用，需待真实 LLM Replay 覆盖多轮数据集后补齐。）
 
 ### P0-C: Real Read-only Commerce Adapter
 
@@ -814,15 +814,15 @@ reopened
 
 #### Acceptance Criteria
 
-- [ ] Manifest 中 `max_retries` 与真实执行行为一致。
+- [x] Manifest 中 `max_retries` 与真实执行行为一致。
 
-- [ ] 不可重试写动作永不自动重复执行。
+- [x] 不可重试写动作永不自动重复执行。
 
 - [ ] Circuit open 时直接安全降级并记录原因。
 
-- [ ] Tool 失败后模型不能生成未经证据支持的业务事实。
+- [x] Tool 失败后模型不能生成未经证据支持的业务事实。
 
-- [ ] 每个错误类型进入稳定 Failure Taxonomy。
+- [x] 每个错误类型进入稳定 Failure Taxonomy。
 
 ### P1-B: Runtime Checkpoint And Reconciliation
 

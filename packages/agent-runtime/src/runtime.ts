@@ -387,6 +387,26 @@ async function generateGroundedProposal(
   adapters: AgentRuntimeAdapters,
   now: () => number,
 ): Promise<GeneratedProposal> {
+  // P0-B: triage 判定需要澄清时,直接用 triage 的追问问题构建 clarify
+  // 提案——缺失订单号时客户应被追问(零 LLM 调用,问题来自 triage),
+  // 而不是走到降级 handoff 让客户等待人工。
+  if (triage?.clarification_needed && triage.clarification_question !== null) {
+    return {
+      proposal: {
+        action: 'clarify',
+        text: triage.clarification_question,
+        evidence_refs: [],
+        tool_result_refs: [],
+        model_name: triage.model_name,
+        fallback_used: false,
+        grounded: true,
+        blocking_reason: null,
+        delivery_performed: false,
+        approval_created: false,
+      },
+      usage: { input_tokens: 0, output_tokens: 0, estimated_cost: 0 },
+    };
+  }
   const primary = selectResponseModel(config, intent, triage, risk);
   const models = primary === config.fallback_model
     ? [primary]

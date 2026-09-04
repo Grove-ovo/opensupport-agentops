@@ -30,3 +30,9 @@ export interface ConversationContext {
 }
 
 export const MAX_CLARIFICATIONS_PER_CONVERSATION = 2;
+
+// 会话上下文配置版本:recent-N 轮数、澄清上限、代数策略的当前组合。
+// 任一参数变化必须递增此版本——它进入 TraceVersionSnapshot,
+// 变更触发 Release Gate(与 prompt 变更同级)。
+export const CONVERSATION_CONFIG_VERSION_ID = 'conversation-v1';
+export const CONVERSATION_RECENT_TURNS = 5;

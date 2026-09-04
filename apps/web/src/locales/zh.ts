@@ -112,6 +112,7 @@ export const zh = {
   'overview.metric.conversations': '会话数',
   'overview.metric.autorate': '自动率',
   'overview.metric.backlog': '审批积压',
+  'overview.metric.humanowned': '人工接管中',
   'overview.metric.p95': 'P95 延迟',
   'overview.metric.dailycost': '每日成本',
   'overview.failures': '故障',

@@ -38,7 +38,7 @@ const INTENT_RULES: readonly IntentRule[] = [
     route: 'refund',
     reason: 'matched_refund_request',
     patterns: [
-      /\b(?:request|apply\s+for|process|initiate|start|issue)\s+(?:a\s+)?refund\b/iu,
+      /\b(?:request|apply\s+for|process|initiate|start|issue|prepare|submit|file|create)\s+(?:a\s+)?(?:refund|refund\s+request|refund\s+claim)\b/iu,
       /\brefund\s+(?:my|this|the)\s+order\b/iu,
       /我要退款|申请退款|办理退款|帮我退款|直接退款/iu,
     ],
@@ -60,6 +60,8 @@ const INTENT_RULES: readonly IntentRule[] = [
     reason: 'matched_logistics_query',
     patterns: [
       /\b(?:track(?:ing)?\s+(?:my\s+)?order|shipment|shipping\s+status|delivery\s+status|tracking\s+number)\b/iu,
+      /\bwhen\s+(?:will|does|did)\s+(?:my\s+)?order\s+(?:arrive|deliver|ship|come|get\s+here)\b/iu,
+      /\bwhen\s+will\s+order\b/iu,
       /快递|物流|配送|运单|包裹到哪/iu,
     ],
   },
@@ -69,6 +71,8 @@ const INTENT_RULES: readonly IntentRule[] = [
     reason: 'matched_order_status',
     patterns: [
       /\b(?:order\s+status|status\s+of\s+(?:my\s+)?order|where\s+is\s+my\s+order)\b/iu,
+      /\bwhere\s+is\s+(?:the\s+)?order\b/iu,
+      /\bstatus\s+for\s+(?:my\s+)?order\b/iu,
       /订单状态|订单进度|发货了吗|订单怎么样/iu,
     ],
   },
@@ -86,7 +90,7 @@ const INTENT_RULES: readonly IntentRule[] = [
     route: 'policy',
     reason: 'matched_return_policy',
     patterns: [
-      /\b(?:return\s+policy|return\s+window|return\s+period|how\s+(?:do|can)\s+i\s+return)\b/iu,
+      /\b(?:return\s+policy|return\s+window|return\s+period|return\s+deadline|how\s+(?:do|can)\s+i\s+return)\b/iu,
       /退货政策|退货规则|退货期限|几天内退货|如何退货/iu,
     ],
   },

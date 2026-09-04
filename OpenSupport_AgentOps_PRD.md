@@ -854,52 +854,85 @@ Purpose:
 
 ## 18. Data Model
 
-### 18.1 Core Tables
+> Updated 2026-09-04 to record the implemented schema (migrations
+> 0001–0017). The original plan below assumed this system owns ticket and
+> message storage; the implementation keeps Chatwoot as the single source
+> of truth for conversations and stores only governance/audit state
+> locally. Deviations are called out in 18.3.
+
+### 18.1 Core Tables (as implemented)
 
 ```text
+-- Tenancy & configuration
 tenants
-tenant_model_configs
-chatwoot_connections
-runtime_mode_configs
+tenant_model_configs            -- BYOK model config (versioned, encrypted key refs)
+chatwoot_connections            -- per-tenant Chatwoot endpoint + credential refs
+runtime_mode_configs            -- mode ceilings, auto intents, budget guards
+policy_versions                 -- policy corpus versioning
 policy_documents
-prompt_versions
-tool_manifests
-risk_rules
+policy_chunks
+policy_chunk_embeddings         -- hybrid retrieval (lexical + vector)
+retrieval_config_versions       -- RAG parameters (weights, top_k, threshold)
 
-chatwoot_events
-tickets
-messages
-intent_predictions
-retrieval_events
-tool_calls
-approval_requests
+-- Inbound & conversation state (Chatwoot is the message source of truth)
+canonical_inbound_events        -- frozen canonical event contract (dedup, idempotency)
+conversation_automation_states  -- P0-B: automation_state / generation / clarification
+ticket_execution_transitions    -- per-trace execution state machine history
+
+-- Runtime audit & governance
 agent_traces
 llm_call_logs
+runtime_execution_audits        -- per-event outcome, approval/delivery linkage, failure reason
+runtime_mode_decisions
+approval_requests
+approval_action_records
 audit_logs
+chatwoot_delivery_attempts      -- outbound delivery receipts (idempotent)
 
+-- Eval & release governance
 eval_cases
 security_eval_cases
 eval_runs
 eval_case_results
 release_candidates
+release_candidate_transitions
 release_gate_results
+release_gate_decisions
 failure_cases
+
+-- Async worker & dashboard
+async_job_outbox
+async_job_executions
+monitor_trace_results
+operational_aggregates          -- dashboard_overview_24h etc.
+
+-- Local mock business data (replaced by a read-only Shopify adapter in L2)
+mock_orders
 ```
 
-### 18.2 agent_traces Key Fields
+### 18.2 agent_traces Key Fields (as implemented)
 
 ```text
 trace_id
 tenant_id
 ticket_id
 conversation_id
+message_id
 runtime_mode
-agent_version
-prompt_version
+execution_state                -- trace lifecycle state machine
+-- version snapshot (all participate in the release gate hash)
+agent_version_id
+prompt_version_id
+policy_version_id
+tool_manifest_version_id
+risk_rule_version_id
+retrieval_config_version_id
+model_config_version_id
+conversation_config_version_id -- P0-B conversation context config (nullable)
 model_provider
 model_name
 intent
-entities
+entities                       -- extracted order ids etc. (carried entities audited)
 route
 retrieved_doc_ids
 tool_call_ids
@@ -911,8 +944,24 @@ input_tokens
 output_tokens
 estimated_cost
 failure_bucket
-created_at
+pii_categories
+pii_replacement_map_ref
+masked_input_hash
+metadata
+created_at / updated_at
 ```
+
+### 18.3 Deviations From The Original Plan (and rationale)
+
+| Planned | Implemented instead | Rationale |
+|---------|--------------------|-----------|
+| `tickets`, `messages` | No local ticket/message tables; `ticket_id`/`conversation_id` reference Chatwoot; recent history is pulled from the Chatwoot API (L1 context) | Chatwoot stays the single source of truth for conversations; avoids a second message store and sync drift |
+| `chatwoot_events` | `canonical_inbound_events` | Frozen canonical contract decouples the kernel from Chatwoot semantics; platform adapters translate into it |
+| `intent_predictions` | `intent` + `route` + `entities` columns on `agent_traces` (deterministic Code Router) | The router is deterministic code, not a model prediction table |
+| `retrieval_events`, `tool_calls` | `retrieved_doc_ids`/`tool_call_ids` on traces + `runtime_execution_audits` + `llm_call_logs` | Retrieval and tool outcomes are recorded as trace-attached audit data rather than standalone event tables |
+| `prompt_versions`, `tool_manifests`, `risk_rules` tables | Code-versioned artifacts (`prompt-v1`, `tools-v1`, `risk-v1` …) referenced by the trace version snapshot | These artifacts are reviewed and released with the agent, not edited as runtime data; the version snapshot hash still gates releases |
+| (not planned) | `conversation_automation_states` (migration 0017) | P0-B: per-conversation `automation_state` (`bot_active`/`human_owned`), `generation` counter (stale-execution guard), bounded clarification bookkeeping |
+| (not planned) | `operational_aggregates`, async worker tables | Dashboard aggregation and outbox-pattern async processing |
 
 ## 19. Acceptance Criteria
 

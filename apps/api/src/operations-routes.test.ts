@@ -247,6 +247,7 @@ class FakeOperations implements OperationsService {
       active_conversations: 14,
       auto_rate: 62.5,
       approval_backlog: 2,
+      human_owned_conversations: 3,
       p95_latency_ms: 812,
       daily_cost: 0.38,
       failure_count: 1,

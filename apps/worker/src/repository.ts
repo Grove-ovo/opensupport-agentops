@@ -444,6 +444,9 @@ async function aggregateDashboard(
          )::float8 AS auto_rate,
          (SELECT count(*)::integer FROM approval_requests
           WHERE tenant_id = $1 AND state = 'pending') AS approval_backlog,
+         (SELECT count(*)::integer FROM conversation_automation_states
+          WHERE tenant_id = $1 AND automation_state = 'human_owned')
+           AS human_owned_conversations,
          coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)
            FILTER (WHERE latency_ms IS NOT NULL), 0)::float8 AS p95_latency_ms,
          coalesce((SELECT sum(estimated_cost)::float8 FROM llm_call_logs

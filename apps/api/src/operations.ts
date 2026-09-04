@@ -126,6 +126,7 @@ export class PostgresOperationsService implements OperationsService {
       active_conversations: Number(values.active_conversations ?? 0),
       auto_rate: Number(values.auto_rate ?? 0),
       approval_backlog: Number(values.approval_backlog ?? 0),
+      human_owned_conversations: Number(values.human_owned_conversations ?? 0),
       p95_latency_ms: Number(values.p95_latency_ms ?? 0),
       daily_cost: Number(values.daily_cost ?? 0),
       failure_count: Number(values.failure_count ?? 0),

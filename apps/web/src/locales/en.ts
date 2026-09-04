@@ -110,6 +110,7 @@ export const en = {
   'overview.metric.conversations': 'Conversations',
   'overview.metric.autorate': 'Auto rate',
   'overview.metric.backlog': 'Approval backlog',
+  'overview.metric.humanowned': 'Human-owned',
   'overview.metric.p95': 'P95 latency',
   'overview.metric.dailycost': 'Daily cost',
   'overview.failures': 'Failures',

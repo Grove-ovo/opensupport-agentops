@@ -110,6 +110,7 @@ export interface DashboardOverviewRecord {
   active_conversations: number;
   auto_rate: number;
   approval_backlog: number;
+  human_owned_conversations: number;
   p95_latency_ms: number;
   daily_cost: number;
   failure_count: number;

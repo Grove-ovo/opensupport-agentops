@@ -192,6 +192,7 @@ async function mockFetch(input: RequestInfo | URL, init?: RequestInit) {
       active_conversations: 18,
       auto_rate: 64,
       approval_backlog: 1,
+      human_owned_conversations: 2,
       p95_latency_ms: 740,
       daily_cost: 0.42,
       failure_count: 2,

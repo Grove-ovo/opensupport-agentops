@@ -21,6 +21,10 @@ export interface TraceVersionSnapshot {
   risk_rule_version_id: string;
   retrieval_config_version_id: string;
   model_config_version_id: string;
+  // P0-B:会话上下文配置版本(recent-N 轮数、澄清上限、代数策略)。
+  // 变更会改变 pipeline 输出,与 prompt 变更同级,必须进版本快照并
+  // 触发 Release Gate。缺省 null 表示无会话配置(向后兼容)。
+  conversation_config_version_id?: string | null;
 }
 
 export interface AgentTrace extends TraceVersionSnapshot {

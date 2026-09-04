@@ -1,4 +1,4 @@
-import { AlertCircle, Clock3, Coins, MessageSquare, RefreshCw, Workflow } from 'lucide-react';
+import { AlertCircle, Clock3, Coins, MessageSquare, RefreshCw, UserRoundCheck, Workflow } from 'lucide-react';
 import { api } from '../api.js';
 import { StatePanel } from '../components/StatePanel.js';
 import { useResource } from '../hooks/useResource.js';
@@ -21,6 +21,7 @@ export function OverviewView({ tenantId }: OverviewViewProps) {
     { label: t('overview.metric.conversations'), value: data.active_conversations.toLocaleString(locale), icon: MessageSquare },
     { label: t('overview.metric.autorate'), value: `${data.auto_rate.toFixed(1)}%`, icon: Workflow },
     { label: t('overview.metric.backlog'), value: data.approval_backlog.toLocaleString(locale), icon: AlertCircle },
+    { label: t('overview.metric.humanowned'), value: data.human_owned_conversations.toLocaleString(locale), icon: UserRoundCheck },
     { label: t('overview.metric.p95'), value: `${Math.round(data.p95_latency_ms)} ms`, icon: Clock3 },
     { label: t('overview.metric.dailycost'), value: `$${data.daily_cost.toFixed(3)}`, icon: Coins },
   ];
