@@ -2,10 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {
   AgentPipelineRun,
+  PlatformCapabilities,
   RuntimeMode,
   RuntimeModeConfig,
 } from '@opensupport/shared';
-import { RuntimeModeDecisionError, decideRuntimeMode } from './index.js';
+import {
+  RuntimeModeDecisionError,
+  decideRuntimeMode,
+  deriveModeCeiling,
+} from './index.js';
 
 const tenantId = '018f7f4a-7c1d-7b22-8d41-1234567890aa';
 const traceId = '018f7f4a-7c1d-7b22-8d41-1234567890ab';
@@ -61,6 +66,52 @@ test('daily budget forces Shadow', () => {
   assert.deepEqual(result.reason_codes, ['daily_budget_exceeded']);
 });
 
+test('clamps modes above the platform capability ceiling', () => {
+  const webhookOnly: PlatformCapabilities = {
+    can_message: false,
+    can_private_note: false,
+    can_assign: false,
+    can_set_status: false,
+    can_fetch_conversation: false,
+  };
+  for (const requested of ['auto', 'assist'] as const) {
+    const result = decide(requested, pipeline(), false, webhookOnly);
+    assert.equal(result.effective_mode, 'shadow');
+    assert.equal(result.action, 'private_note');
+    assert.equal(result.requested_mode, requested);
+    assert.ok(result.reason_codes.includes('platform_capability_ceiling'));
+  }
+  const shadow = decide('shadow', pipeline(), false, webhookOnly);
+  assert.equal(shadow.effective_mode, 'shadow');
+  assert.ok(!shadow.reason_codes.includes('platform_capability_ceiling'));
+});
+
+test('full platform capabilities do not constrain modes', () => {
+  const full: PlatformCapabilities = {
+    can_message: true,
+    can_private_note: true,
+    can_assign: true,
+    can_set_status: true,
+    can_fetch_conversation: true,
+  };
+  const auto = decide('auto', pipeline(), false, full);
+  assert.equal(auto.effective_mode, 'auto');
+  assert.equal(auto.action, 'public_reply');
+  assert.ok(!auto.reason_codes.includes('platform_capability_ceiling'));
+});
+
+test('deriveModeCeiling maps capability declarations', () => {
+  assert.equal(deriveModeCeiling(undefined), 'auto');
+  const webhookOnly: PlatformCapabilities = {
+    can_message: false,
+    can_private_note: true,
+    can_assign: false,
+    can_set_status: false,
+    can_fetch_conversation: false,
+  };
+  assert.equal(deriveModeCeiling(webhookOnly), 'shadow');
+});
+
 test('keeps ungrounded Assist and Auto proposals out of approval and public reply', () => {
   const ungrounded = pipeline();
   ungrounded.response = {
@@ -113,6 +164,7 @@ function decide(
   requestedMode: RuntimeMode,
   value = pipeline(),
   dailyBudgetExceeded = false,
+  capabilities?: PlatformCapabilities,
 ) {
   return decideRuntimeMode(
     {
@@ -120,6 +172,9 @@ function decide(
       pipeline: value,
       config: config(),
       daily_budget_exceeded: dailyBudgetExceeded,
+      ...(capabilities === undefined
+        ? {}
+        : { platform_capabilities: capabilities }),
     },
     '2026-06-19T00:00:00.000Z',
   );

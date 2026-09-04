@@ -47,6 +47,7 @@ remain out of scope.
 - [ADR-002: controlled launch architecture](./docs/adr/ADR-002-controlled-launch-architecture.md)
 - [Agent pipeline](./docs/agent_pipeline.md)
 - [Runtime modes](./docs/runtime_modes.md)
+- [Platform port](./docs/platform_port.md)
 - [Approval flow](./docs/approval_flow.md)
 - [Eval framework](./docs/eval_framework.md)
 - [Release gate](./docs/release_gate.md)

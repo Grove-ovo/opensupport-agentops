@@ -2,6 +2,7 @@ import type { AgentIntent } from './agent.js';
 import type { AgentPipelineRun } from './response.js';
 import type { GateSeverity } from './risk.js';
 import type { RuntimeMode } from './trace.js';
+import type { PlatformCapabilities } from './platform.js';
 
 export type RuntimeModeAction =
   | 'private_note'
@@ -20,7 +21,8 @@ export type RuntimeModeReasonCode =
   | 'proposal_unavailable'
   | 'ticket_budget_exceeded'
   | 'daily_budget_exceeded'
-  | 'latency_exceeded';
+  | 'latency_exceeded'
+  | 'platform_capability_ceiling';
 
 export interface RuntimeModeConfig {
   id: string;
@@ -40,6 +42,9 @@ export interface RuntimeModeDecisionInput {
   pipeline: AgentPipelineRun;
   config: RuntimeModeConfig;
   daily_budget_exceeded: boolean;
+  // 平台能力声明(可选,缺省视为无约束)。
+  // 有效运行模式不得高于 deriveModeCeiling 推导出的上限。
+  platform_capabilities?: PlatformCapabilities;
 }
 
 export interface RuntimeModeDecision {

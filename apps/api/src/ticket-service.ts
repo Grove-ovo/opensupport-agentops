@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  CHATWOOT_PLATFORM_CAPABILITIES,
   normalizeChatwootEvent,
   parseJsonBody,
   verifyChatwootSignature,
@@ -441,6 +442,7 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       daily_budget_exceeded:
         modelConfig.daily_budget > 0 &&
         costs.dailyCost >= modelConfig.daily_budget,
+      platform_capabilities: CHATWOOT_PLATFORM_CAPABILITIES,
     });
     await this.repository.saveRuntimeDecision(decision);
     if (await this.repository.hasBudgetExceeded(traceId)) {

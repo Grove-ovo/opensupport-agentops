@@ -1,4 +1,10 @@
-export type { CanonicalInboundEvent, CanonicalInboundEventSource } from './chatwoot.js';
+export type {
+  CanonicalInboundEvent,
+  CanonicalInboundEventSource,
+  ConversationPlatformPort,
+  PlatformActionKind,
+  PlatformCapabilities,
+} from './platform.js';
 export type {
   ChatwootDeliveryAudit,
   ChatwootDeliveryCode,

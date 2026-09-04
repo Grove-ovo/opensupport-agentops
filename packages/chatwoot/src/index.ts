@@ -1,4 +1,5 @@
 export { MemoryDedupeStore, claimDedupeKeys } from './dedupe.js';
+export { CHATWOOT_PLATFORM_CAPABILITIES } from './platform.js';
 export { handleAccountWebhookEndpoint, handleAgentBotEndpoint } from './endpoint.js';
 export { getHeader } from './headers.js';
 export { buildCanonicalDedupeKey, normalizeChatwootEvent, parseJsonBody } from './payload.js';

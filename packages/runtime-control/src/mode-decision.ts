@@ -3,6 +3,7 @@ import {
   isUuid,
   type AgentIntent,
   type GateSeverity,
+  type PlatformCapabilities,
   type RuntimeMode,
   type RuntimeModeAction,
   type RuntimeModeDecision,
@@ -45,6 +46,50 @@ export function decideRuntimeMode(
   now: Date | string = new Date(),
 ): RuntimeModeDecision {
   validateInput(input);
+  return applyPlatformCeiling(decideMode(input, now), input, now);
+}
+
+// 由平台能力声明推导该平台可用的最高运行模式:
+// 无写回消息能力(仅 webhook)的平台最多运行 Shadow;
+// 能力声明缺省时视为无约束(向后兼容)。
+export function deriveModeCeiling(
+  capabilities: PlatformCapabilities | undefined,
+): RuntimeMode {
+  if (capabilities === undefined) return 'auto';
+  return capabilities.can_message ? 'auto' : 'shadow';
+}
+
+const MODE_RANK: Readonly<Record<RuntimeMode, number>> = {
+  shadow: 0,
+  assist: 1,
+  auto: 2,
+};
+
+function applyPlatformCeiling(
+  base: RuntimeModeDecision,
+  input: RuntimeModeDecisionInput,
+  now: Date | string,
+): RuntimeModeDecision {
+  const ceiling = deriveModeCeiling(input.platform_capabilities);
+  if (MODE_RANK[base.effective_mode] <= MODE_RANK[ceiling]) {
+    return base;
+  }
+  // 平台能力不足:有效模式降至上限并记录原因,requested_mode 保留原值。
+  const action = hasProposalText(input) ? 'private_note' : 'handoff';
+  return decision(
+    input,
+    ceiling,
+    action,
+    [...base.reason_codes, 'platform_capability_ceiling'],
+    base.blocking || !hasProposalText(input),
+    now,
+  );
+}
+
+function decideMode(
+  input: RuntimeModeDecisionInput,
+  now: Date | string,
+): RuntimeModeDecision {
   const reasons: RuntimeModeReasonCode[] = [];
   const pipeline = input.pipeline;
   const requested = input.requested_mode;

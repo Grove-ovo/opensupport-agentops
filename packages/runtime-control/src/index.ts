@@ -10,4 +10,5 @@ export {
 export {
   RuntimeModeDecisionError,
   decideRuntimeMode,
+  deriveModeCeiling,
 } from './mode-decision.js';
