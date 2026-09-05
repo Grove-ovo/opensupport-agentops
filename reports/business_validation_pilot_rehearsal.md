@@ -40,11 +40,14 @@ It produces no L2 metrics and must not be cited as controlled-pilot evidence.
 
 ## Operator Pass Status
 
-The GUI operator pass (acting as the pilot operator inside the real Chatwoot
-workbench: login → triage conversations → compose/adopt replies → record
-timings) was **prepared but not executed**: macOS Accessibility and Screen
-Recording permissions for the automation host were not granted. The seeded
-workbench state is left intact for that pass.
+Completed 2026-09-05 with the ego-browser agent driving the real Chatwoot
+workbench (a11y/semantic workflow, no screenshot fallback needed). All 8
+assignments (4 cases × Baseline/Assist across operator slots a/b) were
+executed in the GUI — login, account switching, conversation triage, reply
+composition, delivery — and verified via the Chatwoot API. See
+`reports/pilot_rehearsal_operator_results.md` for the per-assignment ledger,
+honest AI-operator timings (not human-comparable), agent-side outcomes, and
+safety observations. The official L2 result template remains untouched.
 
 ## Integrity Demonstration
 
