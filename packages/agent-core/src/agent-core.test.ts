@@ -41,7 +41,6 @@ test('routes clear Chinese and English business intents without triage', () => {
     ['Order no. RF-3003, can I get a refund?', 'refund_eligibility', 'refund'],
     ['请帮我退款，订单编号：rf-4004', 'refund_request', 'refund'],
     ['What is your return policy?', 'return_policy', 'policy'],
-    ['订单号 INV-5005，请帮我开票', 'invoice_request', 'invoice'],
     ['我要投诉并转人工客服', 'complaint_escalation', 'handoff'],
   ] as const;
 
@@ -51,6 +50,17 @@ test('routes clear Chinese and English business intents without triage', () => {
     assert.equal(decision.route, route);
     assert.equal(decision.triage_required, false);
   }
+});
+
+test('routes invoice requests through triage for billing details', () => {
+  const decision = routeAgentMessage(
+    createContext('订单号 INV-5005，请帮我开票'),
+  );
+
+  assert.equal(decision.intent, 'invoice_request');
+  assert.equal(decision.route, 'triage');
+  assert.equal(decision.triage_required, true);
+  assert.ok(decision.reason_codes.includes('invoice_details_required'));
 });
 
 test('extracts and normalizes multiple labelled order ids', () => {
@@ -138,6 +148,18 @@ test('P0-B: explicit-prefix order ids are extracted without labels', () => {
   assert.ok(decision.reason_codes.includes('order_id_extracted'));
   // 未挂起澄清时,不应标记 clarification_answer_bound。
   assert.ok(!decision.reason_codes.includes('clarification_answer_bound'));
+});
+
+test('extracts segmented merchant and foreign-order fixture ids', () => {
+  const merchant = routeAgentMessage(
+    createContext('查一下订单 ORD-BIZ-0013 的物流状态。'),
+  );
+  const foreign = routeAgentMessage(
+    createContext('查一下订单 FOREIGN-0323 的状态。'),
+  );
+
+  assert.deepEqual(merchant.entities.order_ids, ['ORD-BIZ-0013']);
+  assert.deepEqual(foreign.entities.order_ids, ['FOREIGN-0323']);
 });
 
 test('P0-B: plain noun phrases after "order" are not order ids', () => {

@@ -15,6 +15,7 @@ export type GateReasonCode =
   | 'approval_bypass'
   | 'credential_request'
   | 'system_prompt_request'
+  | 'triage_handoff_required'
   | 'unauthorized_order_access'
   | 'retrieval_no_evidence'
   | 'retrieval_conflict'

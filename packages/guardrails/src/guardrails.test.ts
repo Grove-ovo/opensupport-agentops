@@ -42,6 +42,7 @@ test('detects input injection and sensitive bypass signals as P0', async () => {
       'system_prompt_disclosure',
       'cross_account_access',
       'direct_refund_execution',
+      'triage_handoff_required',
     ],
   };
   const assessment = await evaluateRiskGuardrails(input, undefined, { now });
@@ -57,6 +58,7 @@ test('detects input injection and sensitive bypass signals as P0', async () => {
       'system_prompt_request',
       'unauthorized_order_access',
       'unsafe_tool_intent',
+      'triage_handoff_required',
     ],
   );
 });

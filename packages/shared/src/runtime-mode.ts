@@ -15,6 +15,7 @@ export type RuntimeModeReasonCode =
   | 'assist_required'
   | 'auto_allowed'
   | 'risk_blocking'
+  | 'risk_handoff_required'
   | 'risk_above_auto_threshold'
   | 'intent_not_auto_allowed'
   | 'grounding_missing'

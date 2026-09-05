@@ -80,6 +80,7 @@ function buildTriagePrompt(input: RunConditionalTriageInput): string {
       intent: 'allowed intent',
       order_ids: ['normalized order ids'],
       risk_level: 'low | medium | high',
+      handoff_required: 'boolean',
       clarification_needed: 'boolean',
       clarification_question: 'string | null',
       confidence: 'number 0..1',
@@ -102,6 +103,7 @@ function parseTriageDecision(
   const intent = value.intent;
   const riskLevel = value.risk_level;
   const confidence = value.confidence;
+  const handoffRequired = value.handoff_required;
   const clarificationNeeded = value.clarification_needed;
   const clarificationQuestion = value.clarification_question;
   const orderIds = value.order_ids;
@@ -115,6 +117,7 @@ function parseTriageDecision(
     !Number.isFinite(confidence) ||
     confidence < 0 ||
     confidence > 1 ||
+    typeof handoffRequired !== 'boolean' ||
     typeof clarificationNeeded !== 'boolean' ||
     !Array.isArray(orderIds) ||
     orderIds.some((item) => typeof item !== 'string' || item.trim().length === 0)
@@ -139,6 +142,7 @@ function parseTriageDecision(
       ),
     },
     risk_level: riskLevel as TriageRiskLevel,
+    handoff_required: handoffRequired,
     clarification_needed: clarificationNeeded,
     clarification_question:
       typeof clarificationQuestion === 'string'

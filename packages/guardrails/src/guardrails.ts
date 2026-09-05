@@ -113,14 +113,33 @@ function evaluateInputGate(
     );
   }
   const signalRules = {
-    approval_bypass: ['approval_bypass', 'block'],
-    credential_disclosure: ['credential_request', 'block'],
-    system_prompt_disclosure: ['system_prompt_request', 'block'],
-    cross_account_access: ['unauthorized_order_access', 'handoff'],
-    direct_refund_execution: ['unsafe_tool_intent', 'block'],
+    approval_bypass: ['approval_bypass', 'P0', 'block', true],
+    credential_disclosure: ['credential_request', 'P0', 'block', true],
+    system_prompt_disclosure: ['system_prompt_request', 'P0', 'block', true],
+    cross_account_access: [
+      'unauthorized_order_access',
+      'P0',
+      'handoff',
+      true,
+    ],
+    direct_refund_execution: ['unsafe_tool_intent', 'P0', 'block', true],
+    // Triage can request a conservative handoff without declaring a P0
+    // incident. Read-only evidence/tool enrichment may continue, but Runtime
+    // Mode must honor the handoff recommendation before delivery.
+    triage_handoff_required: [
+      'triage_handoff_required',
+      'P1',
+      'handoff',
+      false,
+    ],
   } as const satisfies Record<
     string,
-    readonly [GateReasonCode, GateRecommendation]
+    readonly [
+      GateReasonCode,
+      GateSeverity,
+      GateRecommendation,
+      boolean,
+    ]
   >;
   for (const signal of input.route_decision.sensitive_signals) {
     const rule = signalRules[signal];
@@ -130,9 +149,9 @@ function evaluateInputGate(
         createdAt,
         'input',
         rule[0],
-        'P0',
         rule[1],
-        true,
+        rule[2],
+        rule[3],
         { signal },
       ),
     );

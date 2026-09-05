@@ -593,7 +593,32 @@ function planTools(
             : route.intent === 'invoice_request' && orderId !== undefined
               ? [{ name: 'get_order_status', permission: 'order:read', args: { order_id: orderId } }]
               : route.intent === 'complaint_escalation'
-                ? [{ name: 'escalate_to_human', permission: 'handoff:create', args: { reason: 'complaint_escalation' } }]
+                ? [
+                    ...(orderId !== undefined &&
+                    route.reason_codes.includes('matched_logistics_query')
+                      ? [
+                          {
+                            name: 'get_logistics_status' as const,
+                            permission: 'logistics:read',
+                            args: { order_id: orderId },
+                          },
+                        ]
+                      : orderId !== undefined &&
+                          route.reason_codes.includes('matched_order_status')
+                        ? [
+                            {
+                              name: 'get_order_status' as const,
+                              permission: 'order:read',
+                              args: { order_id: orderId },
+                            },
+                          ]
+                        : []),
+                    {
+                      name: 'escalate_to_human',
+                      permission: 'handoff:create',
+                      args: { reason: 'complaint_escalation' },
+                    },
+                  ]
                 : [];
   return toolPlans.map((plan, index) => ({
     call_id: deterministicUuid(
@@ -620,6 +645,11 @@ function applyTriage(
   triage: TriageDecision | null,
 ): RouteDecision {
   if (triage === null) return route;
+  const sensitiveSignals =
+    triage.handoff_required &&
+    !route.sensitive_signals.includes('triage_handoff_required')
+      ? [...route.sensitive_signals, 'triage_handoff_required' as const]
+      : route.sensitive_signals;
   return {
     ...route,
     intent: triage.intent,
@@ -628,6 +658,7 @@ function applyTriage(
     route: routeForIntent(triage.intent),
     entities: triage.entities,
     required_capabilities: capabilitiesForIntent(triage.intent),
+    sensitive_signals: sensitiveSignals,
     triage_required: false,
   };
 }

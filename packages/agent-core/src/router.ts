@@ -30,7 +30,7 @@ const INTENT_RULES: readonly IntentRule[] = [
     patterns: [
       /\b(?:complain|complaint|escalate)\b/iu,
       /\bhuman\s+(?:agent|support)\b/iu,
-      /投诉|人工客服|转人工/iu,
+      /投诉|人工客服|转人工|根本没收到|一直没收到|疑似丢失|是不是丢了/iu,
     ],
   },
   {
@@ -62,7 +62,7 @@ const INTENT_RULES: readonly IntentRule[] = [
       /\b(?:track(?:ing)?\s+(?:my\s+)?order|shipment|shipping\s+status|delivery\s+status|tracking\s+number)\b/iu,
       /\bwhen\s+(?:will|does|did)\s+(?:my\s+)?order\s+(?:arrive|deliver|ship|come|get\s+here)\b/iu,
       /\bwhen\s+will\s+order\b/iu,
-      /快递|物流|配送|运单|包裹到哪/iu,
+      /快递|物流|配送|运单|包裹到哪|扫描记录|派送失败|显示已送达/iu,
     ],
   },
   {
@@ -220,24 +220,29 @@ export function routeAgentMessage(
   const match = matches[0] as IntentRule;
   const missingOrderId =
     ORDER_REQUIRED_INTENTS.has(match.intent) && orderIds.length === 0;
+  const invoiceDetailsRequired = match.intent === 'invoice_request';
+  const triageRequired = missingOrderId || invoiceDetailsRequired;
 
   return {
     intent: match.intent,
     candidate_intents: [match.intent],
-    confidence: missingOrderId ? 0.55 : 0.95,
-    route: missingOrderId ? 'triage' : match.route,
+    confidence: triageRequired ? 0.55 : 0.95,
+    route: triageRequired ? 'triage' : match.route,
     entities: { order_ids: orderIds },
-    required_capabilities: missingOrderId
+    required_capabilities: triageRequired
       ? ['triage_agent', 'risk_guardrail']
       : capabilitiesFor(match.intent),
     sensitive_signals: sensitiveSignals,
-    triage_required: missingOrderId,
+    triage_required: triageRequired,
     reason_codes: [
       match.reason,
       ...entityReasonCodes,
       ...carryReasonCodes,
       ...(missingOrderId
         ? (['required_order_id_missing'] as const)
+        : []),
+      ...(invoiceDetailsRequired
+        ? (['invoice_details_required'] as const)
         : []),
     ],
   };
@@ -261,7 +266,11 @@ function extractOrderIds(text: string): string[] {
   }
   for (const match of text.matchAll(BARE_ORDER_ID_PATTERN)) {
     const orderId = match[1]?.toUpperCase();
-    if (orderId !== undefined && !seen.has(orderId)) {
+    if (
+      orderId !== undefined &&
+      /\d/u.test(orderId) &&
+      !seen.has(orderId)
+    ) {
       seen.add(orderId);
       result.push(orderId);
     }
@@ -270,10 +279,11 @@ function extractOrderIds(text: string): string[] {
   return result;
 }
 
-// 显式前缀形态的订单号(ORDER-2020 / E2E-100 等):前缀词 + 数字,
-// 无需 "order id" 标签或挂起的澄清即可安全识别。
+// 显式前缀形态的订单号(ORDER-2020 / ORD-BIZ-0013 /
+// E2E-100 等):允许商家命名空间中存在字母分段，但必须有显式
+// 前缀和至少一个数字，避免把普通 order 名词短语当作订单号。
 const BARE_ORDER_ID_PATTERN =
-  /\b((?:ORDER|ORD|E2E)[-#]?\d{2,}[A-Z0-9-]*)\b/giu;
+  /\b((?:ORDER|ORD|E2E|FOREIGN)(?:[-#][A-Z0-9-]{1,63}|\d[A-Z0-9-]{1,63}))\b/giu;
 
 function dedupeIds(...groups: readonly (readonly string[])[]): string[] {
   const seen = new Set<string>();

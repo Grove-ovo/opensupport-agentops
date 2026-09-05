@@ -97,6 +97,16 @@ function decideMode(
   if (pipeline.risk.blocking || pipeline.risk.highest_severity === 'P0') {
     return decision(input, 'shadow', 'handoff', ['risk_blocking'], true, now);
   }
+  if (pipeline.risk.recommendation === 'handoff') {
+    return decision(
+      input,
+      'shadow',
+      'handoff',
+      ['risk_handoff_required'],
+      true,
+      now,
+    );
+  }
   if (pipeline.response.action === 'handoff') {
     return decision(
       input,

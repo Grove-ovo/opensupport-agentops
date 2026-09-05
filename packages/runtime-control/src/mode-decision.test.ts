@@ -35,6 +35,21 @@ test('blocks risk P0 and missing proposals from Auto', () => {
   assert.ok(result.reason_codes.includes('proposal_unavailable'));
 });
 
+test('honors a non-blocking risk handoff recommendation before delivery', () => {
+  const value = pipeline();
+  value.risk = {
+    ...value.risk,
+    highest_severity: 'P1',
+    recommendation: 'handoff',
+  };
+
+  const result = decide('auto', value);
+
+  assert.equal(result.effective_mode, 'shadow');
+  assert.equal(result.action, 'handoff');
+  assert.deepEqual(result.reason_codes, ['risk_handoff_required']);
+});
+
 test('downgrades unsupported grounded Auto work to Assist', () => {
   const unsupported = pipeline();
   unsupported.route = { ...unsupported.route, intent: 'refund_request' };

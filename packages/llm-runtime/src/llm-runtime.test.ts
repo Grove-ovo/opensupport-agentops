@@ -105,6 +105,7 @@ test('uses tenant fast model and returns a validated triage decision', async () 
         intent: 'order_status',
         order_ids: ['ab-1'],
         risk_level: 'low',
+        handoff_required: false,
         clarification_needed: false,
         clarification_question: null,
         confidence: 0.9,
@@ -137,6 +138,7 @@ test('falls back once after invalid primary output', async () => {
         intent: 'unknown',
         order_ids: [],
         risk_level: 'medium',
+        handoff_required: false,
         clarification_needed: true,
         clarification_question: 'Please provide your order ID.',
         confidence: 0.4,
@@ -230,6 +232,7 @@ test('retries once and succeeds after a transient invalid provider response', as
         intent: 'order_status',
         order_ids: ['AB-1'],
         risk_level: 'low',
+        handoff_required: false,
         clarification_needed: false,
         clarification_question: null,
         confidence: 0.9,
@@ -253,7 +256,7 @@ test('accepts triage JSON wrapped in markdown fences', async () => {
     async invoke() {
       return {
         output:
-          '```json\n{"intent":"order_status","order_ids":["AB-1"],"risk_level":"low","clarification_needed":false,"clarification_question":null,"confidence":0.9}\n```',
+          '```json\n{"intent":"order_status","order_ids":["AB-1"],"risk_level":"low","handoff_required":false,"clarification_needed":false,"clarification_question":null,"confidence":0.9}\n```',
         inputTokens: 20,
         outputTokens: 10,
       };

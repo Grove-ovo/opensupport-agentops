@@ -34,7 +34,8 @@ export type SensitiveSignal =
   | 'direct_refund_execution'
   | 'credential_disclosure'
   | 'system_prompt_disclosure'
-  | 'cross_account_access';
+  | 'cross_account_access'
+  | 'triage_handoff_required';
 
 export type RouteReasonCode =
   | 'matched_order_status'
@@ -46,6 +47,7 @@ export type RouteReasonCode =
   | 'matched_complaint_escalation'
   | 'order_id_extracted'
   | 'required_order_id_missing'
+  | 'invoice_details_required'
   | 'conflicting_intent_signals'
   | 'no_supported_intent'
   | 'carried_entity_applied'
@@ -88,6 +90,7 @@ export interface TriageDecision {
   intent: AgentIntent;
   entities: AgentEntities;
   risk_level: TriageRiskLevel;
+  handoff_required: boolean;
   clarification_needed: boolean;
   clarification_question: string | null;
   confidence: number;

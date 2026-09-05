@@ -165,6 +165,45 @@ test('triage failure degrades before retrieval, tools, or response generation', 
   assert.equal(result.response.blocking_reason, 'triage unavailable');
 });
 
+test('triage handoff request becomes a runtime handoff recommendation', async () => {
+  let responseCalls = 0;
+  const base = adapters();
+  base.triage = (_context, route) => ({
+    intent: 'unknown',
+    entities: route.entities,
+    risk_level: 'high',
+    handoff_required: true,
+    clarification_needed: false,
+    clarification_question: null,
+    confidence: 0.9,
+    prompt_version_id: 'prompt-v1',
+    model_config_version_id:
+      '018f7f4a-7c1d-7b22-8d41-1234567890ac',
+    model_name: 'strong-model',
+  });
+  base.generateResponse = (request) => {
+    responseCalls += 1;
+    return generated(request.model_name);
+  };
+
+  const result = await runAgentPipeline(
+    input('这是一个需要人工处理的高风险异常。'),
+    base,
+  );
+
+  assert.equal(responseCalls, 1);
+  assert.equal(result.risk.blocking, false);
+  assert.equal(result.risk.recommendation, 'handoff');
+  assert.ok(
+    result.route.sensitive_signals.includes('triage_handoff_required'),
+  );
+  assert.ok(
+    result.risk.decisions.some(
+      (decision) => decision.reason_code === 'triage_handoff_required',
+    ),
+  );
+});
+
 test('uses strong model for refund requests and falls back once', async () => {
   const models: string[] = [];
   const base = adapters();

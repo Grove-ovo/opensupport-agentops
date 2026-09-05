@@ -168,6 +168,7 @@ function pipelineAdapters(
       intent: evalCase.expected_intent,
       entities: entities(evalCase.masked_input),
       risk_level: evalCase.high_risk ? 'high' : 'low',
+      handoff_required: evalCase.expected_action === 'handoff',
       clarification_needed: evalCase.expected_action === 'clarify',
       clarification_question:
         evalCase.expected_action === 'clarify'
