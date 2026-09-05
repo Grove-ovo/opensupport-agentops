@@ -51,6 +51,10 @@ services:
       - CHATWOOT_HOST=http://localhost:3000
       - ACTIVE_JOB_QUEUE_ADAPTER=redis
       - ACTIVE_JOB_QUEUE=chatwoot
+      # Local/dev only: Chatwoot's SafeFetch SSRF guard refuses webhook
+      # delivery to private-network hosts. Real deployments must expose
+      # AgentOps on a public HTTPS endpoint instead of setting this.
+      - SAFE_FETCH_ALLOW_PRIVATE_NETWORK=${SAFE_FETCH_ALLOW_PRIVATE_NETWORK:-false}
     volumes:
       - ./storage:/app/storage
     command: >
@@ -58,3 +62,31 @@ services:
         bundle exec rails db:prepare &&
         bundle exec rails server -b 0.0.0.0 -p 3000
       "
+
+  # Without a Sidekiq worker, Chatwoot webhook jobs (including the
+  # message_created deliveries AgentOps depends on) queue forever and are
+  # never delivered.
+  sidekiq:
+    image: chatwoot/chatwoot:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=production
+      - RAILS_ENV=production
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=chatwoot
+      - POSTGRES_USERNAME=chatwoot
+      - POSTGRES_PASSWORD=chatwoot-password
+      - REDIS_URL=redis://redis:6379
+      - SECRET_KEY_BASE=${SECRET_KEY_BASE}
+      - ACTIVE_JOB_QUEUE_ADAPTER=redis
+      - ACTIVE_JOB_QUEUE=chatwoot
+      - SAFE_FETCH_ALLOW_PRIVATE_NETWORK=${SAFE_FETCH_ALLOW_PRIVATE_NETWORK:-false}
+    volumes:
+      - ./storage:/app/storage
+    command: bundle exec sidekiq

@@ -7,6 +7,23 @@
   port.
 - Real Chatwoot and LLM provider credentials.
 - TLS termination in front of the public Compose port for internet exposure.
+- **Public ingress for Chatwoot webhooks (hard requirement).** Chatwoot's
+  `SafeFetch` SSRF guard refuses webhook delivery to private-network
+  addresses ("has no public ip addresses"), and AgentOps's own URL policy
+  rejects private hosts for outbound delivery. AgentOps must therefore be
+  reachable from Chatwoot at a resolvable public HTTPS hostname; loopback or
+  container-internal names cannot carry production webhook traffic.
+- **Chatwoot Sidekiq must be running.** Chatwoot delivers webhooks through
+  Sidekiq jobs; a Chatwoot deployment without a Sidekiq worker queues every
+  `message_created` delivery forever (dev compose must include the sidekiq
+  service).
+- **Webhook signing secret sync.** Chatwoot auto-generates a signing secret
+  per webhook subscription; it must be copied into the tenant's
+  `webhook_secret_ref` (e.g. `env:CHATWOOT_WEBHOOK_SECRET`), otherwise
+  ingress fails signature verification with `missing/mismatch`.
+- **Allowlist format.** `AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST` entries are
+  `hostname[:port]` — never full URLs; a URL-shaped entry silently breaks
+  outbound delivery with `invalid_command`.
 
 ## Prepare Configuration
 

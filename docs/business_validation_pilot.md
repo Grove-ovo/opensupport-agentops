@@ -49,6 +49,18 @@ production evidence.
 5. Copy `eval/business_validation_pilot_results.template.jsonl` to a
    non-committed working path and fill one completed result per assignment.
 
+Facilitator integration checklist (defects found in the 2026-09-05 rehearsal):
+
+- Chatwoot must run a Sidekiq worker, or webhook deliveries never fire.
+- Chatwoot generates a signing secret per webhook subscription; copy it into
+  the tenant `webhook_secret_ref` and restart the API before seeding cases.
+- `AGENTOPS_CHATWOOT_BASE_URL_ALLOWLIST` takes `hostname[:port]` entries.
+- `mock_orders.contact_id` must equal the Chatwoot contact id for each case
+  conversation; ownership-mismatch cases seed the foreign order under a
+  different contact so the tool-level ownership gate fires.
+- Verify one end-to-end case (ingress → trace → workbench delivery →
+  follow-up suppression) before inviting participants.
+
 ## Measurement Definitions
 
 - First response time: case start to the first valid customer-facing response
