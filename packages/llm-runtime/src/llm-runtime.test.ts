@@ -147,8 +147,10 @@ test('falls back once after invalid primary output', async () => {
   };
   const result = await runConditionalTriage(input(provider));
   assert.equal(result.status, 'succeeded');
-  assert.equal(result.attempts, 2);
-  assert.deepEqual(models, ['fast-v1', 'fallback-v1']);
+  // invalid_model_output is transient: the fast model gets its one bounded
+  // retry, then the fallback model runs once.
+  assert.equal(result.attempts, 3);
+  assert.deepEqual(models, ['fast-v1', 'fast-v1', 'fallback-v1']);
 });
 
 test('blocks calls when projected cost exceeds the ticket budget', async () => {
@@ -227,6 +229,39 @@ test('retries once and succeeds after a transient invalid provider response', as
         throw Object.assign(new Error('empty body'), {
           code: 'invalid_provider_response',
         });
+      }
+      return response({
+        intent: 'order_status',
+        order_ids: ['AB-1'],
+        risk_level: 'low',
+        handoff_required: false,
+        clarification_needed: false,
+        clarification_question: null,
+        confidence: 0.9,
+      });
+    },
+  };
+  const result = await runConditionalTriage({
+    ...input(provider),
+    config: {
+      ...config,
+      fallback_model: config.fast_model,
+    },
+  });
+  assert.equal(result.status, 'succeeded');
+  assert.equal(result.attempts, 2);
+  assert.equal(calls, 2);
+});
+
+test('retries once and succeeds after an invalid_model_output parse failure', async () => {
+  let calls = 0;
+  const provider: LLMProviderAdapter = {
+    async invoke() {
+      calls += 1;
+      if (calls === 1) {
+        // Reasoning-style models intermittently exhaust the output budget on
+        // hidden thinking, returning no parseable payload.
+        return { output: '', inputTokens: 40, outputTokens: 2500 };
       }
       return response({
         intent: 'order_status',

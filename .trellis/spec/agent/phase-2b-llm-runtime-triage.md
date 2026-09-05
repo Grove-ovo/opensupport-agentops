@@ -33,7 +33,7 @@ runConditionalTriage(input: RunConditionalTriageInput): Promise<ConditionalTriag
 | Config/trace tenant or version mismatch | throw `model_config_mismatch` before call |
 | Ticket/daily budget exceeded | degraded result, zero calls |
 | Provider timeout | log timed out attempt, optionally fallback |
-| Invalid structured output | log `invalid_model_output`, optionally fallback |
+| Invalid structured output | log `invalid_model_output`, one bounded retry (transient class: reasoning models intermittently exhaust the output budget before emitting JSON), then optionally fallback |
 | Both attempts fail | degraded result with final reason |
 | Clear deterministic route | skipped, zero calls |
 

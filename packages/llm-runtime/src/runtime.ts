@@ -151,10 +151,14 @@ const RETRY_BACKOFF_MS = 250;
 const MIN_RETRY_DEADLINE_BUDGET_MS = 1_000;
 
 // Free-tier and gateway providers intermittently return malformed bodies or
-// throttle bursts; a single bounded retry recovers most of them.
+// throttle bursts, and reasoning-style models intermittently exhaust their
+// output budget on hidden thinking before emitting the JSON payload; a single
+// bounded retry recovers most of both failure classes.
 function isTransientReason(reason: string): boolean {
   return (
-    reason === 'provider_retryable_error' || reason === 'invalid_provider_response'
+    reason === 'provider_retryable_error' ||
+    reason === 'invalid_provider_response' ||
+    reason === 'invalid_model_output'
   );
 }
 
