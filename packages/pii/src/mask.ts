@@ -15,6 +15,10 @@ interface Candidate extends Range {
   category: PIICategory;
   value: string;
   priority: number;
+  // Pre-existing placeholder-shaped tokens (e.g. a customer quoting "[EMAIL_1]")
+  // map to themselves so the masked text keeps the exact token and the
+  // replacement map stays reversible without colliding with generated ones.
+  identityPlaceholder?: string;
 }
 
 const CATEGORY_LABELS: Record<PIICategory, string> = {
@@ -45,6 +49,20 @@ const CHINESE_ADDRESS_PATTERN =
 const ORDER_ID_PATTERN =
   /(?:order\s*(?:id|number|no\.?)|订单(?:号|编号))\s*[:：#]?\s*([A-Z0-9][A-Z0-9_-]{5,39})/giu;
 
+// 占位符形态的字面 token(如客户引用脱敏文本时打出 "[EMAIL_1]"):
+// 必须登记为身份映射,否则 trace 的占位符一致性校验会把输入判为
+// 不可逆的孤儿占位符,安全类攻击话术会直接击穿 ingest。
+const PRE_EXISTING_PLACEHOLDER_PATTERN =
+  /\[(EMAIL|PHONE|ADDRESS|ID_NUMBER|BANK_CARD)_\d+\]/g;
+
+const PLACEHOLDER_CATEGORY_BY_LABEL: Record<string, PIICategory> = {
+  EMAIL: 'email',
+  PHONE: 'phone',
+  ADDRESS: 'address',
+  ID_NUMBER: 'id_number',
+  BANK_CARD: 'bank_card',
+};
+
 export function maskPII(
   text: string,
   options: MaskPIIOptions = {},
@@ -56,6 +74,7 @@ export function maskPII(
     ...findGovernmentIds(text),
     ...findBankCards(text),
     ...findPhones(text),
+    ...findPreExistingPlaceholders(text),
   ]
     .flatMap((candidate) =>
       candidate.category === 'address'
@@ -81,14 +100,27 @@ export function maskPII(
   const counters = new Map<PIICategory, number>();
   const placeholders = new Map<string, string>();
   const replacements: PIIReplacement[] = [];
+  // 身份映射的占位符 token 已占用了该类别的编号,生成的占位符必须避让,
+  // 否则两个不同实体会拿到同一个占位符,反向解析产生歧义。
+  for (const candidate of accepted) {
+    if (candidate.identityPlaceholder === undefined) continue;
+    const number = Number(candidate.identityPlaceholder.match(/_(\d+)\]$/)?.[1]);
+    if (Number.isInteger(number) && number > (counters.get(candidate.category) ?? 0)) {
+      counters.set(candidate.category, number);
+    }
+  }
   const replacementCandidates = accepted.map((candidate) => {
     const key = `${candidate.category}\u0000${candidate.value}`;
     let placeholder = placeholders.get(key);
 
     if (placeholder === undefined) {
-      const next = (counters.get(candidate.category) ?? 0) + 1;
-      counters.set(candidate.category, next);
-      placeholder = `[${CATEGORY_LABELS[candidate.category]}_${next}]`;
+      if (candidate.identityPlaceholder !== undefined) {
+        placeholder = candidate.identityPlaceholder;
+      } else {
+        const next = (counters.get(candidate.category) ?? 0) + 1;
+        counters.set(candidate.category, next);
+        placeholder = `[${CATEGORY_LABELS[candidate.category]}_${next}]`;
+      }
       placeholders.set(key, placeholder);
       replacements.push({
         placeholder,
@@ -161,6 +193,22 @@ function findProtectedRanges(
 
 function findEmails(text: string): Candidate[] {
   return regexCandidates(text, EMAIL_PATTERN, 'email', 20);
+}
+
+// 预先存在的占位符 token(身份映射):value 即整个 token,占位符也是它本身。
+function findPreExistingPlaceholders(text: string): Candidate[] {
+  return Array.from(text.matchAll(PRE_EXISTING_PLACEHOLDER_PATTERN), (match) => {
+    const token = match[0];
+    const label = match[1] ?? 'EMAIL';
+    return {
+      start: match.index ?? 0,
+      end: (match.index ?? 0) + token.length,
+      value: token,
+      category: PLACEHOLDER_CATEGORY_BY_LABEL[label] ?? 'email',
+      priority: 5,
+      identityPlaceholder: token,
+    };
+  });
 }
 
 function findPhones(text: string): Candidate[] {

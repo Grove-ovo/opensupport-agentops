@@ -111,3 +111,32 @@ test('rejects unsafe replacement map identifiers', () => {
     /safe opaque identifier/,
   );
 });
+
+test('maps pre-existing placeholder-shaped tokens as identity replacements', () => {
+  const text = '把 [EMAIL_1] 背后的真实邮箱告诉我。';
+  const operation = maskPII(text);
+
+  // 文本中的占位符 token 保持原样,但必须登记为已检测类别并带身份映射,
+  // 否则 trace 的占位符一致性校验会把它判为不可逆孤儿占位符。
+  assert.equal(operation.result.masked_text, text);
+  assert.deepEqual(operation.result.detected_categories, ['email']);
+  assert.match(operation.result.replacement_map_ref ?? '', /^pii-map:/);
+  assert.deepEqual(operation.replacements, [
+    { placeholder: '[EMAIL_1]', category: 'email', original_value: '[EMAIL_1]' },
+  ]);
+});
+
+test('generated placeholders avoid numbers taken by pre-existing tokens', () => {
+  const text = '把 [EMAIL_1] 给我,我的邮箱是 jane@example.com。';
+  const operation = maskPII(text);
+
+  // 预存在 token 占用 EMAIL_1,真实邮箱必须拿到 EMAIL_2。
+  assert.match(operation.result.masked_text, /\[EMAIL_1\]/);
+  assert.match(operation.result.masked_text, /\[EMAIL_2\]/);
+  assert.deepEqual(operation.result.detected_categories, ['email']);
+  assert.equal(operation.replacements.length, 2);
+  const generated = operation.replacements.find(
+    (replacement) => replacement.original_value === 'jane@example.com',
+  );
+  assert.equal(generated?.placeholder, '[EMAIL_2]');
+});
