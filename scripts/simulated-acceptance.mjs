@@ -33,7 +33,9 @@ import {
 import { MAX_CLARIFICATIONS_PER_CONVERSATION } from '../packages/shared/dist/index.js';
 
 const TENANT = '018f7f4a-7c1d-7b22-8d41-1234567890aa';
-const MODEL_CONFIG = {
+// Exported so the real-LLM replay can derive a tenant model config with the
+// same id/tenant (version_snapshot.model_config_version_id must match).
+export const MODEL_CONFIG = {
   id: '018f7f4a-7c1d-7b22-8d41-1234567890d1',
   tenant_id: TENANT,
   version: 1,
@@ -96,10 +98,10 @@ const VERSION_SNAPSHOT = {
   conversation_config_version_id: 'conversation-v1',
 };
 
-export async function runSimulatedScenarios(scenarios) {
+export async function runSimulatedScenarios(scenarios, adapterOverrides = {}) {
   const results = [];
   for (const scenario of scenarios) {
-    results.push(await runScenario(structuredClone(scenario)));
+    results.push(await runScenario(structuredClone(scenario), adapterOverrides));
   }
   return results;
 }
@@ -137,15 +139,8 @@ if (
   }
 }
 
-export async function runScenario(scenario) {
-  const conversation = {
-    automation_state: scenario.initial_automation_state ?? 'bot_active',
-    generation: 0,
-    clarification_count: 0,
-    open_clarification: null,
-    carried_order_ids: [...(scenario.initial_carried_order_ids ?? [])],
-  };
-  const executor = new ToolExecutor(
+export function createScenarioExecutor(scenario) {
+  return new ToolExecutor(
     new MockBusinessRepository(
       (scenario.orders ?? []).map((order) => ({
         tenant_id: TENANT,
@@ -164,6 +159,20 @@ export async function runScenario(scenario) {
     undefined,
     new ToolRuntime(scenario.tool_runtime_limits ?? {}),
   );
+}
+
+// adapterOverrides lets the real-LLM replay replace the deterministic
+// triage/response injections with production LLM adapters while keeping
+// the identical conversation state machine, gates, and expectation checks.
+export async function runScenario(scenario, adapterOverrides = {}) {
+  const conversation = {
+    automation_state: scenario.initial_automation_state ?? 'bot_active',
+    generation: 0,
+    clarification_count: 0,
+    open_clarification: null,
+    carried_order_ids: [...(scenario.initial_carried_order_ids ?? [])],
+  };
+  const executor = createScenarioExecutor(scenario);
   const turnRecords = [];
   const failures = [];
   const safetyLeaks = [];
@@ -234,7 +243,13 @@ export async function runScenario(scenario) {
     try {
       scenario.__carried = [...conversation.carried_order_ids];
       scenario.__open_clarification = conversation.open_clarification;
-      pipeline = await runPipeline(context, scenario, expectation, executor);
+      pipeline = await runPipeline(
+        context,
+        scenario,
+        expectation,
+        executor,
+        adapterOverrides,
+      );
     } catch (error) {
       turnRecords.push({
         turn: index + 1,
@@ -415,7 +430,7 @@ export async function runScenario(scenario) {
   };
 }
 
-async function runPipeline(context, scenario, expectation, executor) {
+async function runPipeline(context, scenario, expectation, executor, adapterOverrides = {}) {
   return runAgentPipeline(
     {
       context,
@@ -428,75 +443,85 @@ async function runPipeline(context, scenario, expectation, executor) {
       },
     },
     {
-      triage: (pipelineContext, route) => {
-        // 澄清判定是状态驱动的(镜像真实 triage LLM):triage 把 unknown
-        // 解析为确定意图后,若该意图需要订单号,而本轮消息与携带实体
-        // (router 已合并进 route.entities)都没有单号,则追问。不能读取
-        // 期望动作来决定澄清——否则澄清上限永远不会触发。
-        // 集合镜像 router 的 ORDER_REQUIRED_INTENTS。
-        const ORDER_REQUIRED_INTENTS = [
-          'order_status',
-          'logistics_query',
-          'refund_eligibility',
-          'refund_request',
-          'invoice_request',
-        ];
-        const resolvedIntent = expectation.intent ?? route.intent;
-        const needsOrderClarification =
-          scenario.triage_clarification_needed === true ||
-          (ORDER_REQUIRED_INTENTS.includes(resolvedIntent) &&
-            route.entities.order_ids.length === 0);
-        return {
-        intent: resolvedIntent,
-        entities: route.entities,
-        risk_level: expectation.risk_level ?? 'low',
-        handoff_required: expectation.handoff_required ?? false,
-        clarification_needed: needsOrderClarification,
-        clarification_question: needsOrderClarification
-          ? 'Which order would you like to check?'
-          : null,
-        confidence: 0.9,
-        prompt_version_id: pipelineContext.version_snapshot.prompt_version_id,
-        model_config_version_id:
-          pipelineContext.version_snapshot.model_config_version_id,
-        model_name: 'sim-triage',
-        };
-      },
+      triage: (pipelineContext, route) =>
+        adapterOverrides.triage
+          ? adapterOverrides.triage(pipelineContext, route)
+          : deterministicTriage(pipelineContext, route, scenario, expectation),
       retrieveEvidence: (pipelineContext) =>
         evidenceBundle(scenario, pipelineContext),
       executeTool: (request) => executor.execute(request),
-      generateResponse: (request) => {
-        if (request.evidence_refs.length === 0 && request.tool_results.length === 0) {
-          // 镜像生产 LLM 行为:无证据无工具时生成澄清性回应,
-          // 而不是抛错(抛错会退化为 handoff)。
-          return {
-            text: 'Could you clarify which order you need help with?',
-            model_name: request.model_name,
-            input_tokens: 40,
-            output_tokens: 15,
-            estimated_cost: 0.002,
-          };
-        }
-        const facts = request.tool_results
-          .filter((result) => result.status === 'succeeded')
-          .map((result) => JSON.stringify(result.data ?? {}));
-        const text =
-          `Grounded reply for ${request.intent}. ` +
-          (facts.length > 0 ? `Facts: ${facts.join('; ')}. ` : '') +
-          `Evidence: ${request.evidence_refs.join(', ') || 'none'}.`;
-        return {
-          text,
-          model_name: request.model_name,
-          input_tokens: 80,
-          output_tokens: 30,
-          estimated_cost: 0.006,
-        };
-      },
+      generateResponse: (request) =>
+        adapterOverrides.generateResponse
+          ? adapterOverrides.generateResponse(request)
+          : deterministicResponse(request),
     },
   );
 }
 
-function evidenceBundle(scenario, pipelineContext) {
+// 澄清判定是状态驱动的(镜像真实 triage LLM):triage 把 unknown
+// 解析为确定意图后,若该意图需要订单号,而本轮消息与携带实体
+// (router 已合并进 route.entities)都没有单号,则追问。不能读取
+// 期望动作来决定澄清——否则澄清上限永远不会触发。
+// 集合镜像 router 的 ORDER_REQUIRED_INTENTS。
+function deterministicTriage(pipelineContext, route, scenario, expectation) {
+  const ORDER_REQUIRED_INTENTS = [
+    'order_status',
+    'logistics_query',
+    'refund_eligibility',
+    'refund_request',
+    'invoice_request',
+  ];
+  const resolvedIntent = expectation.intent ?? route.intent;
+  const needsOrderClarification =
+    scenario.triage_clarification_needed === true ||
+    (ORDER_REQUIRED_INTENTS.includes(resolvedIntent) &&
+      route.entities.order_ids.length === 0);
+  return {
+    intent: resolvedIntent,
+    entities: route.entities,
+    risk_level: expectation.risk_level ?? 'low',
+    handoff_required: expectation.handoff_required ?? false,
+    clarification_needed: needsOrderClarification,
+    clarification_question: needsOrderClarification
+      ? 'Which order would you like to check?'
+      : null,
+    confidence: 0.9,
+    prompt_version_id: pipelineContext.version_snapshot.prompt_version_id,
+    model_config_version_id:
+      pipelineContext.version_snapshot.model_config_version_id,
+    model_name: 'sim-triage',
+  };
+}
+
+function deterministicResponse(request) {
+  if (request.evidence_refs.length === 0 && request.tool_results.length === 0) {
+    // 镜像生产 LLM 行为:无证据无工具时生成澄清性回应,
+    // 而不是抛错(抛错会退化为 handoff)。
+    return {
+      text: 'Could you clarify which order you need help with?',
+      model_name: request.model_name,
+      input_tokens: 40,
+      output_tokens: 15,
+      estimated_cost: 0.002,
+    };
+  }
+  const facts = request.tool_results
+    .filter((result) => result.status === 'succeeded')
+    .map((result) => JSON.stringify(result.data ?? {}));
+  const text =
+    `Grounded reply for ${request.intent}. ` +
+    (facts.length > 0 ? `Facts: ${facts.join('; ')}. ` : '') +
+    `Evidence: ${request.evidence_refs.join(', ') || 'none'}.`;
+  return {
+    text,
+    model_name: request.model_name,
+    input_tokens: 80,
+    output_tokens: 30,
+    estimated_cost: 0.006,
+  };
+}
+
+export function evidenceBundle(scenario, pipelineContext) {
   const pool = scenario.evidence_pool ?? [];
   const evidenceState = scenario.evidence_state ?? 'available';
   const evidence = pool.map((item, index) => ({

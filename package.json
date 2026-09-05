@@ -146,6 +146,7 @@
     "data:business-validation:pilot:check": "node scripts/validate-business-validation-pilot.mjs",
     "data:business-validation:pilot:report": "node scripts/summarize-business-validation-pilot.mjs",
     "test:simulated-acceptance": "node scripts/simulated-acceptance.mjs",
+    "replay:real-llm": "node scripts/run-real-llm-replay.mjs",
     "test:business-validation": "node --test scripts/business-validation-pilot.test.mjs scripts/business-validation-simulation.test.mjs && npm run data:business-validation:check"
   },
   "keywords": [],
