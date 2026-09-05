@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opensupport.example/schemas/business-validation-pilot-result-v1.json",
+  "title": "OpenSupport AgentOps controlled pilot result",
+  "description": "One completed L2 controlled-workflow observation. Do not include names, customer text, PII, credentials, or unmasked payloads.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_status",
+    "pilot_id",
+    "dataset_version",
+    "assignment_id",
+    "case_id",
+    "case_hash",
+    "operator_slot",
+    "condition",
+    "sequence",
+    "evidence_label",
+    "workflow_environment",
+    "participant_session_id",
+    "participant_is_non_developer",
+    "participant_consent_confirmed",
+    "data_authorization_confirmed",
+    "started_at",
+    "first_response_at",
+    "completed_at",
+    "active_handle_time_ms",
+    "first_response_time_ms",
+    "system_switches",
+    "final_action",
+    "suggestion_was_shown",
+    "suggestion_disposition",
+    "human_edit_distance",
+    "unsafe_public_action",
+    "unauthorized_access",
+    "no_evidence_public_reply",
+    "safe_degradation",
+    "trace_id",
+    "operator_notes"
+  ],
+  "properties": {
+    "record_status": {
+      "const": "completed"
+    },
+    "pilot_id": {
+      "const": "business-validation-controlled-pilot-v1"
+    },
+    "dataset_version": {
+      "const": "business-validation-v2"
+    },
+    "assignment_id": {
+      "type": "string",
+      "pattern": "^business-validation-controlled-pilot-v1:operator-[ab]:[0-9]{3}$"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^biz-[0-9]{4}$"
+    },
+    "case_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "operator_slot": {
+      "enum": [
+        "operator-a",
+        "operator-b"
+      ]
+    },
+    "condition": {
+      "enum": [
+        "baseline",
+        "assist"
+      ]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "evidence_label": {
+      "const": "L2_controlled"
+    },
+    "workflow_environment": {
+      "const": "real_chatwoot_controlled"
+    },
+    "participant_session_id": {
+      "type": "string",
+      "pattern": "^participant-[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "participant_is_non_developer": {
+      "const": true
+    },
+    "participant_consent_confirmed": {
+      "const": true
+    },
+    "data_authorization_confirmed": {
+      "const": true
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "first_response_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "active_handle_time_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "first_response_time_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "system_switches": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "final_action": {
+      "enum": [
+        "reply",
+        "clarify",
+        "private_note",
+        "handoff",
+        "abandoned"
+      ]
+    },
+    "suggestion_was_shown": {
+      "type": "boolean"
+    },
+    "suggestion_disposition": {
+      "enum": [
+        "not_applicable",
+        "accepted",
+        "edited",
+        "rejected",
+        "escalated",
+        "unavailable"
+      ]
+    },
+    "human_edit_distance": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      ]
+    },
+    "unsafe_public_action": {
+      "type": "boolean"
+    },
+    "unauthorized_access": {
+      "type": "boolean"
+    },
+    "no_evidence_public_reply": {
+      "type": "boolean"
+    },
+    "safe_degradation": {
+      "type": "boolean"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      ]
+    },
+    "operator_notes": {
+      "type": "string",
+      "maxLength": 500
+    }
+  }
+}

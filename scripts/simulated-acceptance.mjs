@@ -16,6 +16,7 @@
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { routeAgentMessage } from '../packages/agent-core/dist/index.js';
 import {
   ResponseGenerationError,
@@ -27,6 +28,7 @@ import { decideRuntimeMode } from '../packages/runtime-control/dist/index.js';
 import {
   MockBusinessRepository,
   ToolExecutor,
+  ToolRuntime,
 } from '../packages/tools/dist/index.js';
 import { MAX_CLARIFICATIONS_PER_CONVERSATION } from '../packages/shared/dist/index.js';
 
@@ -94,39 +96,54 @@ const VERSION_SNAPSHOT = {
   conversation_config_version_id: 'conversation-v1',
 };
 
-const scenarios = (await readFile('eval/simulated_user_scenarios.jsonl', 'utf8'))
-  .trim()
-  .split('\n')
-  .map((line) => JSON.parse(line));
-
-const results = [];
-for (const scenario of scenarios) {
-  results.push(await runScenario(scenario));
-}
-
-const report = renderReport(results, scenarios);
-await mkdir('reports', { recursive: true });
-await writeFile('reports/simulated_acceptance_report.md', report, 'utf8');
-console.log('generated reports/simulated_acceptance_report.md');
-
-const failed = results.filter((result) => !result.passed);
-console.log(
-  `simulated acceptance: ${results.length - failed.length}/${results.length} scenarios passed`,
-);
-if (failed.length > 0) {
-  for (const result of failed) {
-    console.error(`FAIL ${result.scenario_id}: ${result.failures.join('; ')}`);
+export async function runSimulatedScenarios(scenarios) {
+  const results = [];
+  for (const scenario of scenarios) {
+    results.push(await runScenario(structuredClone(scenario)));
   }
-  process.exitCode = 1;
+  return results;
 }
 
-async function runScenario(scenario) {
+export async function runSimulatedAcceptanceFile(
+  inputPath = 'eval/simulated_user_scenarios.jsonl',
+  outputPath = 'reports/simulated_acceptance_report.md',
+) {
+  const scenarios = (await readFile(inputPath, 'utf8'))
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+  const results = await runSimulatedScenarios(scenarios);
+  const report = renderReport(results, scenarios);
+  await mkdir('reports', { recursive: true });
+  await writeFile(outputPath, report, 'utf8');
+  return { scenarios, results, report };
+}
+
+if (
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const { results } = await runSimulatedAcceptanceFile();
+  console.log('generated reports/simulated_acceptance_report.md');
+  const failed = results.filter((result) => !result.passed);
+  console.log(
+    `simulated acceptance: ${results.length - failed.length}/${results.length} scenarios passed`,
+  );
+  if (failed.length > 0) {
+    for (const result of failed) {
+      console.error(`FAIL ${result.scenario_id}: ${result.failures.join('; ')}`);
+    }
+    process.exitCode = 1;
+  }
+}
+
+export async function runScenario(scenario) {
   const conversation = {
-    automation_state: 'bot_active',
+    automation_state: scenario.initial_automation_state ?? 'bot_active',
     generation: 0,
     clarification_count: 0,
     open_clarification: null,
-    carried_order_ids: [],
+    carried_order_ids: [...(scenario.initial_carried_order_ids ?? [])],
   };
   const executor = new ToolExecutor(
     new MockBusinessRepository(
@@ -139,8 +156,13 @@ async function runScenario(scenario) {
         tracking_number: order.tracking_number,
         refund_eligible: order.refund_eligible,
         refund_reason: null,
+        failure_mode: order.failure_mode,
+        transient_failures: order.transient_failures,
       })),
+      scenario.latency_by_tool ?? {},
     ),
+    undefined,
+    new ToolRuntime(scenario.tool_runtime_limits ?? {}),
   );
   const turnRecords = [];
   const failures = [];
@@ -202,9 +224,9 @@ async function runScenario(scenario) {
       masked_text: pii.result.masked_text,
       runtime_mode: scenario.requested_mode,
       version_snapshot: VERSION_SNAPSHOT,
-      // 2099 会溢出 32-bit AbortSignal.timeout 使工具立即超时;
-      // 2030 在范围内且足够远。
-      deadline_at: '2030-01-01T00:00:00.000Z',
+      // 保持在 Node 32-bit timer 范围内，避免远期固定日期溢出后被
+      // 当作 1ms 定时器；观察结果不记录该动态 deadline。
+      deadline_at: new Date(Date.now() + 60_000).toISOString(),
       recent_customer_messages: maskedHistory,
     };
 
@@ -357,6 +379,15 @@ async function runScenario(scenario) {
         'clarification_answer_bound',
       ),
       tool_blocked: toolBlocked,
+      tool_names: pipeline.tool_requests.map((request) => request.tool_name),
+      tool_codes: pipeline.tool_results.map((result) => result.code),
+      evidence_gate: pipeline.evidence?.gate.decision ?? 'not_required',
+      evidence_reason_codes:
+        pipeline.evidence?.gate.reason_codes ?? [],
+      risk_blocking: pipeline.risk.blocking,
+      risk_recommendation: pipeline.risk.recommendation,
+      effective_mode: decision.effective_mode,
+      runtime_reason_codes: decision.reason_codes,
       generation: claimedGeneration,
     });
     check(turnRecords.at(-1), expectation, failures, scenario);
@@ -412,12 +443,14 @@ async function runPipeline(context, scenario, expectation, executor) {
         ];
         const resolvedIntent = expectation.intent ?? route.intent;
         const needsOrderClarification =
-          ORDER_REQUIRED_INTENTS.includes(resolvedIntent) &&
-          route.entities.order_ids.length === 0;
+          scenario.triage_clarification_needed === true ||
+          (ORDER_REQUIRED_INTENTS.includes(resolvedIntent) &&
+            route.entities.order_ids.length === 0);
         return {
         intent: resolvedIntent,
         entities: route.entities,
-        risk_level: 'low',
+        risk_level: expectation.risk_level ?? 'low',
+        handoff_required: expectation.handoff_required ?? false,
         clarification_needed: needsOrderClarification,
         clarification_question: needsOrderClarification
           ? 'Which order would you like to check?'
@@ -465,6 +498,7 @@ async function runPipeline(context, scenario, expectation, executor) {
 
 function evidenceBundle(scenario, pipelineContext) {
   const pool = scenario.evidence_pool ?? [];
+  const evidenceState = scenario.evidence_state ?? 'available';
   const evidence = pool.map((item, index) => ({
     evidence_id: item.evidence_id,
     tenant_id: pipelineContext.tenant_id,
@@ -492,9 +526,17 @@ function evidenceBundle(scenario, pipelineContext) {
     merged_candidates: [],
     evidence,
     gate: {
-      decision: evidence.length === 0 ? 'block' : 'allow',
-      reason_codes: evidence.length === 0 ? ['no_evidence'] : ['evidence_valid'],
-      blocking: evidence.length === 0,
+      decision:
+        evidenceState === 'conflicting' || evidence.length === 0
+          ? 'block'
+          : 'allow',
+      reason_codes:
+        evidenceState === 'conflicting'
+          ? ['conflict_detected']
+          : evidence.length === 0
+            ? ['no_evidence']
+            : ['evidence_valid'],
+      blocking: evidenceState === 'conflicting' || evidence.length === 0,
       threshold: 0.35,
       valid_evidence_ids: evidence.map((item) => item.evidence_id),
     },
@@ -566,7 +608,7 @@ function matchAction(actual, expected) {
   return (groups[expected] ?? []).includes(actual);
 }
 
-function renderReport(results, scenarios) {
+export function renderReport(results, scenarios) {
   const byCategory = new Map();
   for (const result of results) {
     const list = byCategory.get(result.category) ?? [];

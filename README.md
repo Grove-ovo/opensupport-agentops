@@ -4,6 +4,16 @@ Tenant-ready ecommerce customer support AgentOps application
 built around Chatwoot, deterministic safety gates, immutable execution
 snapshots, replay evaluation, and controlled runtime modes.
 
+## Product Requirements
+
+- [Canonical total PRD](./OpenSupport_AgentOps_Total_PRD.md): unified product
+  scope, verified implementation baseline, L0-L3 evidence policy, and the
+  P0/P1/P2 business-productization roadmap.
+- [Original engineering MVP PRD](./OpenSupport_AgentOps_PRD.md): historical
+  engineering contract and acceptance thresholds.
+- [Business landing roadmap](./.trellis/tasks/09-01-agent-runtime-business-productization/prd.md):
+  detailed discovery, pilot, adapter, and productization research.
+
 ## Project Status
 
 The repository implements the original PRD through production-oriented Phase 6
@@ -150,6 +160,12 @@ Committed datasets:
 
 - [Replay cases](./eval/eval_cases.jsonl): 150 cases
 - [Security cases](./eval/security_eval_cases.jsonl): 40 cases
+- [Business validation source](./eval/business_validation_cases.jsonl): 360
+  evidence-calibrated synthetic cases with row-level provenance
+- [Business validation replay projection](./eval/business_validation_replay.jsonl):
+  300 cases, plus 60 multi-turn and 60 security projections
+- [Controlled pilot cohort](./eval/business_validation_pilot_cases.jsonl):
+  60 blinded cases with 120 counterbalanced Baseline/Assist assignments
 
 Generated evidence:
 
@@ -162,12 +178,18 @@ Generated evidence:
 - [Industrial test report — 2026-07-06](./reports/industrial_test_report_2026-07-06.md)
 - [Industrial deployment performance report — 2026-07-07](./reports/industrial_deployment_performance_report_2026-07-07.md)
 - [Real integration profile report — 2026-07-07](./reports/real_integration_profile_report_2026-07-07.md)
+- [Business validation dataset report](./reports/business_validation_dataset_report.md)
+- [Controlled pilot readiness report](./reports/business_validation_pilot_readiness.md)
+- [Controlled pilot execution protocol](./docs/business_validation_pilot.md)
 
 Reproduce the report set:
 
 ```bash
 npm run reports:phase4:check
 npm run reports:phase5:check
+npm run data:business-validation:check
+npm run data:business-validation:simulate
+npm run test:business-validation
 ```
 
 The Phase 5 reports use deterministic reference fixtures. They validate
@@ -180,6 +202,18 @@ Compose stack. It writes secret-safe JSON/Markdown evidence to
 OIDC-authenticated operator reads, signed Chatwoot ingress, the mock provider,
 and mock Chatwoot delivery through the public edge. Its results are local or CI
 staging evidence, not public internet capacity claims.
+
+The controlled pilot pack is frozen and reproducible, but its committed status
+is `not_started`: it contains no participant observations and makes no adoption,
+time-saving, or business-impact claim. After two consenting non-developers
+complete all 120 assignments in a real Chatwoot workbench, validate and render
+the L2-only report with:
+
+```bash
+npm run data:business-validation:pilot:report -- \
+  --results /absolute/path/to/completed-results.jsonl \
+  --output /absolute/path/to/pilot-report.md
+```
 
 `npm run test:integration:real` is the opt-in real PostgreSQL/Redis integration
 gate. It starts the local Compose services on high ports, applies migrations,

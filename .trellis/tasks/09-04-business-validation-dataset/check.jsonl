@@ -1,0 +1,2 @@
+{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python3 .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/tasks/09-04-business-validation-dataset/research/user-scenario-research.md", "reason": "检查数据集是否符合研究证据、隐私边界和场景覆盖"}
