@@ -394,10 +394,10 @@ function validateOperations(checks, env, repoRoot, composeFile) {
   } else {
     ready(checks, 'monitoring', 'monitoring_configuration_valid');
   }
-  if (!compose.includes('AGENTOPS_REQUIRED_MIGRATION: "16"')) {
+  if (!compose.includes('AGENTOPS_REQUIRED_MIGRATION: "17"')) {
     blocked(checks, 'migration', 'required_migration_invalid');
   } else {
-    ready(checks, 'migration', 'required_migration_valid', { version: 16 });
+    ready(checks, 'migration', 'required_migration_valid', { version: 17 });
   }
   if (!compose.includes('${AGENTOPS_BACKUP_DIR:?set AGENTOPS_BACKUP_DIR}:/backups')) {
     blocked(checks, 'backup_mount', 'backup_mount_not_bound');

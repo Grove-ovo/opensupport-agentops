@@ -8,7 +8,7 @@ import { dirname } from 'node:path';
  * owns all database/backup I/O.
  */
 
-export const REQUIRED_MIGRATION_VERSION = 16;
+export const REQUIRED_MIGRATION_VERSION = 17;
 
 export const SECRET_PATTERNS = [
   /AGENTOPS_POSTGRES_PASSWORD=.+/,
