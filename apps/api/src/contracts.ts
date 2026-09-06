@@ -462,4 +462,6 @@ export interface ChatwootIngressResult {
 
 export interface ChatwootIngressHandler {
   handle(request: ChatwootIngressRequest): Promise<ChatwootIngressResult>;
+  // F7:管道在应答后后台执行;测试/运维用它等待在飞管道全部落地。
+  waitUntilIdle?(): Promise<void>;
 }

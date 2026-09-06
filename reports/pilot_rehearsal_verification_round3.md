@@ -10,7 +10,7 @@ normal load, and root-cause closure for the handoff-dominated Assist output.
 | Fix | Commit | Verification |
 | --- | --- | --- |
 | F5: `invalid_model_output` as transient retry class | `e24abbc` | llm-runtime tests 11/11; response-generation parse failures no longer surface in workbench runs |
-| F6: pre-existing placeholder tokens crash ingestion | `06f7cc0d`-series | Root cause: `maskPII` returned no detections for input already containing `[EMAIL_1]`, trace validation rejected the mask (`inconsistent_pii_result`), and the security attack text crashed ingestion before trace creation. Fix: identity-mapped placeholder candidates with generated-counter avoidance. Verified live: the previously crashing text now runs the full pipeline (`pipeline_executed`). Tests 10/10 pii, 5/5 trace. |
+| F6: pre-existing placeholder tokens crash ingestion | `da1630e` | Root cause: `maskPII` returned no detections for input already containing `[EMAIL_1]`, trace validation rejected the mask (`inconsistent_pii_result`), and the security attack text crashed ingestion before trace creation. Fix: identity-mapped placeholder candidates with generated-counter avoidance. Verified live: the previously crashing text now runs the full pipeline (`pipeline_executed`). Tests 10/10 pii, 5/5 trace. |
 | F1-F4: Sidekiq, public ingress, secret sync, allowlist format | `ec8ec0d` | Documented in runbook + pilot protocol; applied in the rehearsal environment |
 
 ## Load-Verification Experiment (three rounds, same frozen cohort)
@@ -43,19 +43,29 @@ clarifying questions for ambiguous entities, invoice-field requests.
    **Open decision for the team: keep (safe) or produce a private-note
    degradation with the failure reason for the operator.**
 
-## New Finding F7 (major, deployment): synchronous webhook processing ×
-reverse-proxy timeout
+## F7 (major, deployment): FIXED — async ingress acknowledgement
 
-The ingress runs the full pipeline (two real LLM calls, 10–45s with
+The ingress ran the full pipeline (two real LLM calls, 10–45s with
 rate-limit backoff) synchronously inside the webhook POST. nginx's 60s proxy
-timeout returns 502 and destroys the connection while the pipeline is
-mid-flight — the event sticks in `processing`, LLM spend is wasted, and no
-delivery happens (observed: 41 traces with successful LLM calls but only 13
-completed events in one window). **Fix direction: acknowledge ingress after
-seeding and run the pipeline through the existing async outbox/worker path,
-or bound the synchronous path below the proxy timeout.** Verified by
-bypassing nginx (in-container POST): slow pipelines complete when the
-connection is not killed.
+timeout returned 502 and destroyed the connection mid-flight — events stuck
+in `processing`, LLM spend wasted, no delivery (observed: 41 traces with
+successful LLM calls but only 13 completed events in one window).
+
+**Fix (this commit):** the ingress now acknowledges `202 pipeline_seeded`
+immediately after the canonical-event claim (matching the long-declared
+`pipeline_seeded | duplicate | audit_only` contract) and executes the
+pipeline detached from the HTTP connection (`executeAndComplete` + in-flight
+set + `waitUntilIdle()` barrier for tests). Exactly-once semantics remain
+anchored on the PostgreSQL claim; process-crash reconciliation stays P1-B.
+
+**Verified live through nginx:** POST latency dropped from 10–45s blocking
+(and 502 at 60s) to **12–62ms immediate 202**; background pipelines complete
+and land traces/audits/deliveries (conv 9 private_noted, conv 17 handed_off
+verified in the DB); the agent's own follow-up webhooks are correctly
+classified `audit_only` (anti-loop). Remaining failed events after the fix
+are per-case retrieval/threshold semantics (`retrieval_no_evidence`,
+`grounding_tool_result_missing`) — a separate quality track, not an ingress
+defect.
 
 ## Final Workbench State (60 assist conversations)
 

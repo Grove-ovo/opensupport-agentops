@@ -4,6 +4,22 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { createTenantModelConfig } from '@opensupport/model-config';
 import { buildApp } from './app.js';
+// F7:sendEvent 后等待后台管道落地,保持与同步语义相同的断言时序。
+const ingressWaiters: Array<{ waitUntilIdle(): Promise<void> }> = [];
+
+// F7 异步应答后,outcome 的持久源是 runtime_execution_audits。
+async function auditOutcome(
+  pool: { query: (sql: string, values?: unknown[]) => Promise<{ rows: Array<{ outcome: string | null }> }> },
+  canonicalEventId: unknown,
+): Promise<string | null> {
+  const row = await pool.query(
+    `SELECT outcome FROM runtime_execution_audits
+     WHERE canonical_event_id = $1
+     ORDER BY created_at DESC LIMIT 1`,
+    [canonicalEventId],
+  );
+  return row.rows[0]?.outcome ?? null;
+}
 import { TestOperatorAccess } from './test-operator-access.js';
 import { createPostgresPool } from './database.js';
 import { ProductionE2ERepository } from './e2e-repository.js';
@@ -231,6 +247,8 @@ integration(
       operatorAccess: new TestOperatorAccess(),
       closeDependencies: false,
       chatwootIngress: ticketService,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      ...((ingressWaiters.push(ticketService), {})),
       operations,
     });
     context.after(async () => {
@@ -293,7 +311,7 @@ integration(
 
     const shadow = await sendEvent(app, tenantId, 200, 'agent-bot');
     assert.equal(shadow.statusCode, 202);
-    assert.equal(shadow.json().outcome, 'private_noted');
+    assert.equal(await auditOutcome(pool, shadow.json().canonical_event_id), 'private_noted');
     assert.equal(chatwootMessages.length, 1);
     assert.equal(chatwootMessages[0]?.private, true);
 
@@ -326,7 +344,7 @@ integration(
       [tenantId],
     );
     const assist = await sendEvent(app, tenantId, 201, 'agent-bot');
-    assert.equal(assist.json().outcome, 'approval_pending');
+    assert.equal(await auditOutcome(pool, assist.json().canonical_event_id), 'approval_pending');
     assert.equal(chatwootMessages.length, 1);
     const pendingApproval = await pool.query<{ approval_id: string }>(
       `SELECT approval_id
@@ -384,7 +402,7 @@ integration(
     assert.equal(chatwootMessages.length, 2);
 
     const retryAssist = await sendEvent(app, tenantId, 206, 'agent-bot');
-    assert.equal(retryAssist.json().outcome, 'approval_pending');
+    assert.equal(await auditOutcome(pool, retryAssist.json().canonical_event_id), 'approval_pending');
     const retryApproval = await pool.query<{ approval_id: string }>(
       `SELECT approval_id
        FROM approval_requests
@@ -460,14 +478,14 @@ integration(
       [tenantId],
     );
     const auto = await sendEvent(app, tenantId, 202, 'agent-bot');
-    assert.equal(auto.json().outcome, 'replied');
+    assert.equal(await auditOutcome(pool, auto.json().canonical_event_id), 'replied');
     assert.equal(chatwootMessages.length, 5);
     assert.equal(chatwootMessages[4]?.private, false);
 
     providerStatus = 503;
     const providerFailure = await sendEvent(app, tenantId, 203, 'agent-bot');
     providerStatus = 200;
-    assert.equal(providerFailure.json().outcome, 'handed_off');
+    assert.equal(await auditOutcome(pool, providerFailure.json().canonical_event_id), 'handed_off');
     // P0-B:handoff notice 如约发送("never left waiting in silence"),
     // 且转人工后会话进入 human_owned。
     assert.equal(chatwootMessages.length, 6);
@@ -485,9 +503,24 @@ integration(
     chatwootStatus = 200;
     // P0-B:人工接管后的新客户消息被 Bot 静默处理(suppressed),
     // 不再进入 pipeline,也不再有对外投递。
-    assert.equal(chatwootFailure.json().outcome, 'suppressed');
-    assert.equal(chatwootFailure.json().reason_code, 'human_owned_suppressed');
+    assert.equal(
+      (await pool.query<{ processing_status: string }>(
+        `SELECT processing_status FROM canonical_inbound_events WHERE id = $1`,
+        [chatwootFailure.json().canonical_event_id],
+      )).rows[0]?.processing_status,
+      'completed',
+    );
+    // F7:reason_code 是入库归一化原因;抑制证据 = 会话保持 human_owned
+    // 且对外投递数不变(静默,无新消息)。
     assert.equal(chatwootMessages.length, 6);
+    const ownedAfterSuppression = await pool.query<{
+      automation_state: string;
+    }>(
+      `SELECT automation_state FROM conversation_automation_states
+       WHERE tenant_id = $1 AND conversation_id = '100'`,
+      [tenantId],
+    );
+    assert.equal(ownedAfterSuppression.rows[0]?.automation_state, 'human_owned');
 
     assert.equal(providerPrompts.length, 6);
     assert.ok(providerPrompts.every((prompt) => !prompt.includes('alice@example.com')));
@@ -508,11 +541,16 @@ integration(
       205,
       'agent-bot',
     );
-    assert.equal(missingRuntimePolicy.json().decision, 'pipeline_failed');
-    assert.equal(
-      missingRuntimePolicy.json().reason_code,
-      'runtime_config_unavailable',
+    // F7:应答是 pipeline_seeded,失败在后台落地到 canonical event 终态。
+    assert.equal(missingRuntimePolicy.json().decision, 'pipeline_seeded');
+    const failedEvent = await pool.query<{ processing_status: string; error_code: string | null }>(
+      `SELECT processing_status, error_code
+       FROM canonical_inbound_events
+       WHERE id = $1`,
+      [missingRuntimePolicy.json().canonical_event_id],
     );
+    assert.equal(failedEvent.rows[0]?.processing_status, 'failed');
+    assert.equal(failedEvent.rows[0]?.error_code, 'runtime_config_unavailable');
     assert.equal(providerPrompts.length, 6);
     const trace = await pool.query<{ trace_id: string }>(
       `SELECT trace_id
@@ -635,7 +673,7 @@ async function sendEvent(
   const signature = createHmac('sha256', 'webhook-secret')
     .update(`${timestamp}.${body}`)
     .digest('hex');
-  return app.inject({
+  const response = await app.inject({
     method: 'POST',
     url: `/api/v1/chatwoot/${route}/${tenantId}`,
     headers: {
@@ -646,6 +684,9 @@ async function sendEvent(
     },
     payload: body,
   });
+  // F7:等待后台管道落地,恢复与同步语义相同的断言时序。
+  await Promise.all(ingressWaiters.map((waiter) => waiter.waitUntilIdle()));
+  return response;
 }
 
 async function approveWithKey(
@@ -864,6 +905,8 @@ integration(
       operatorAccess: new TestOperatorAccess(),
       closeDependencies: false,
       chatwootIngress: ticketService,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      ...((ingressWaiters.push(ticketService), {})),
     });
     context.after(async () => {
       try {
@@ -894,7 +937,7 @@ integration(
 
     const result = await sendEvent(app, tenantId, 300, 'agent-bot');
     assert.notEqual(
-      result.json().outcome,
+      await auditOutcome(pool, result.json().canonical_event_id),
       'replied',
       'cost cap must degrade the Auto run away from an autonomous reply',
     );
@@ -1099,6 +1142,8 @@ integration(
       operatorAccess: new TestOperatorAccess(),
       closeDependencies: false,
       chatwootIngress: ticketService,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      ...((ingressWaiters.push(ticketService), {})),
     });
     context.after(async () => {
       try {
@@ -1130,7 +1175,7 @@ integration(
     // 1) 正常客户消息:Bot 处理(shadow 私有备注)。
     const first = await sendEvent(app, tenantId, 400, 'agent-bot');
     assert.equal(first.statusCode, 202);
-    assert.equal(first.json().outcome, 'private_noted');
+    assert.equal(await auditOutcome(pool, first.json().canonical_event_id), 'private_noted');
     const providerCallsAfterFirst = providerPrompts.length;
     assert.ok(providerCallsAfterFirst > 0);
 
@@ -1150,8 +1195,14 @@ integration(
     // 3) 人工接管后的新客户消息 => Bot 静默(suppressed),零 LLM 调用。
     const suppressed = await sendEvent(app, tenantId, 402, 'agent-bot');
     assert.equal(suppressed.statusCode, 202);
-    assert.equal(suppressed.json().outcome, 'suppressed');
-    assert.equal(suppressed.json().reason_code, 'human_owned_suppressed');
+    assert.equal(suppressed.json().decision, 'pipeline_seeded');
+    assert.equal(
+      (await pool.query<{ processing_status: string }>(
+        `SELECT processing_status FROM canonical_inbound_events WHERE id = $1`,
+        [suppressed.json().canonical_event_id],
+      )).rows[0]?.processing_status,
+      'completed',
+    );
     assert.equal(providerPrompts.length, providerCallsAfterFirst);
     const tracesAfterSuppression = await pool.query(
       `SELECT count(*)::int AS count FROM agent_traces WHERE tenant_id = $1`,
@@ -1169,7 +1220,7 @@ integration(
     // 5) reopen 后的客户消息 => Bot 恢复处理。
     const resumed = await sendEvent(app, tenantId, 404, 'agent-bot');
     assert.equal(resumed.statusCode, 202);
-    assert.equal(resumed.json().outcome, 'private_noted');
+    assert.equal(await auditOutcome(pool, resumed.json().canonical_event_id), 'private_noted');
     assert.ok(providerPrompts.length > providerCallsAfterFirst);
   },
 );
@@ -1208,7 +1259,7 @@ async function sendStatusEvent(
   const signature = createHmac('sha256', 'webhook-secret')
     .update(`${timestamp}.${body}`)
     .digest('hex');
-  return app.inject({
+  const response = await app.inject({
     method: 'POST',
     url: `/api/v1/chatwoot/webhooks/${tenantId}`,
     headers: {
@@ -1219,6 +1270,8 @@ async function sendStatusEvent(
     },
     payload: body,
   });
+  await Promise.all(ingressWaiters.map((waiter) => waiter.waitUntilIdle()));
+  return response;
 }
 
 async function readBody(

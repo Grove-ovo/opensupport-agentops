@@ -23,7 +23,13 @@ The API preserves the raw JSON string for HMAC verification before parsing.
 The framework-neutral handlers remain available for deterministic package
 tests. Both routes return:
 
-- HTTP `202` for accepted customer, duplicate, and audit-only events
+- HTTP `202` with `decision=pipeline_seeded` for accepted customer events
+  (the pipeline executes in the background, decoupled from the HTTP
+  connection so reverse-proxy read timeouts cannot kill mid-flight runs;
+  final outcomes land in `canonical_inbound_events`, traces, and delivery
+  attempts)
+- HTTP `202` with `decision=duplicate` for deduplicated deliveries
+- HTTP `202` with `decision=audit_only` for non-customer events
 - HTTP `400` for invalid JSON payloads
 - HTTP `401` for invalid signatures when a webhook secret is configured
 

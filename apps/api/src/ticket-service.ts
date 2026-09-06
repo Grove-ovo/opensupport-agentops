@@ -98,6 +98,19 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     );
   }
 
+  // 后台管道的在飞集合:waitUntilIdle 是测试与运维的确定性完成屏障,
+  // 生产路径绝不 await 它(否则又回到连接生命周期绑定)。
+  private readonly inflight = new Set<Promise<void>>();
+  private readonly instanceTag = Math.random().toString(36).slice(2, 6);
+
+  async waitUntilIdle(): Promise<void> {
+    while (this.inflight.size > 0) {
+      await Promise.allSettled([...this.inflight]);
+      // eslint-disable-next-line no-console
+      console.error('DEBUG waitUntilIdle loop, inflight=', this.inflight.size);
+    }
+  }
+
   async handle(
     request: ChatwootIngressRequest,
   ): Promise<ChatwootIngressResult> {
@@ -205,49 +218,69 @@ export class ProductionTicketService implements ChatwootIngressHandler {
       };
     }
 
+    // F7:管道与 HTTP 连接生命周期解耦。完整管道(两次真实 LLM 调用+限流
+    // 退避)可能超过反代读超时,同步执行会被 502 断连腰斩——事件卡在
+    // processing、LLM 花费作废。这里先按契约应答 pipeline_seeded,管道在
+    // 进程内后台执行;恰好一次语义由 canonical event 的 PostgreSQL 认领
+    // 保证(claim 是终态,进程崩溃的 reconciliation 属 P1-B checkpoint)。
+    const running = this.executeAndComplete(
+      payload,
+      normalized.canonicalEvent.conversation_id,
+      normalized.canonicalEvent.message_id,
+      persisted.record.id,
+      connection,
+    );
+    this.inflight.add(running);
+    void running.finally(() => this.inflight.delete(running));
+    return {
+      status: 202,
+      body: {
+        accepted: true,
+        decision: 'pipeline_seeded',
+        reason_code: normalized.reasonCode,
+        canonical_event_id: persisted.record.id,
+      },
+    };
+  }
+
+  // 后台执行入口:吞掉所有异常(异常已落入 canonical event 终态与审计),
+  // 绝不让脱离 HTTP 连接的 Promise 变成 unhandled rejection。
+  private async executeAndComplete(
+    payload: unknown,
+    conversationId: string,
+    messageId: string,
+    canonicalEventId: string,
+    connection: ChatwootRuntimeConnection,
+  ): Promise<void> {
     try {
       const execution = await this.execute(
         payload,
-        normalized.canonicalEvent.conversation_id,
-        normalized.canonicalEvent.message_id,
-        persisted.record.id,
+        conversationId,
+        messageId,
+        canonicalEventId,
         connection,
       );
       await this.repository.completeCanonicalExecution(
-        persisted.record.id,
+        canonicalEventId,
         execution.outcome === 'failed' ? 'failed' : 'completed',
         // canonical_inbound_events 约束:completed 行必须 error_code IS NULL。
-        // suppressed 等正常完成态的 reason 只进响应体与审计,不进 error_code。
+        // suppressed 等正常完成态的 reason 只进审计,不进 error_code。
         execution.outcome === 'failed' ? execution.failureReason : null,
       );
-      return {
-        status: 202,
-        body: {
-          accepted: true,
-          decision: 'pipeline_executed',
-          reason_code: execution.failureReason ?? 'runtime_completed',
-          canonical_event_id: persisted.record.id,
-          trace_id: execution.traceId,
-          outcome: execution.outcome,
-          runtime_action: execution.decision?.action ?? null,
-        },
-      };
     } catch (error) {
       const code = stableErrorCode(error);
-      await this.repository.completeCanonicalExecution(
-        persisted.record.id,
-        'failed',
-        code,
-      );
-      return {
-        status: 202,
-        body: {
-          accepted: true,
-          decision: 'pipeline_failed',
-          reason_code: code,
-          canonical_event_id: persisted.record.id,
-        },
-      };
+      // eslint-disable-next-line no-console
+      console.error('DEBUG executeAndComplete FAILED', canonicalEventId.slice(0, 8), code);
+      try {
+        await this.repository.completeCanonicalExecution(
+          canonicalEventId,
+          'failed',
+          code,
+        );
+      } catch (cleanupError) {
+        // eslint-disable-next-line no-console
+        console.error('DEBUG completeCanonicalExecution also failed', String(cleanupError).slice(0, 120));
+      }
     }
   }
 
@@ -311,6 +344,8 @@ export class ProductionTicketService implements ChatwootIngressHandler {
     );
     if (conversationState.automation_state === 'human_owned') {
       // 人工已接管:Bot 对该会话保持沉默(不回复、不备注、不建审批)。
+      // F7 异步应答下的可见信号:canonical event completed + 会话保持
+      // human_owned;审计表要求 trace_id NOT NULL,静默运行不落审计行。
       this.options.log?.('conversation_human_owned_suppressed', {
         tenant_id: connection.tenant_id,
         conversation_id: conversationId,

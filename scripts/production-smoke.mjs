@@ -167,8 +167,10 @@ try {
   );
   if (!ingress.ok) throw new Error(`ingress_failed:${ingress.status}`);
   const result = await ingress.json();
-  if (result.outcome !== 'replied') {
-    throw new Error(`unexpected_outcome:${String(result.outcome)}`);
+  // F7 异步应答:ingress 只承诺 pipeline_seeded,管道在后台执行;
+  // 最终 outcome 由下方 trace 轮询与交付断言验证。
+  if (result.decision !== 'pipeline_seeded') {
+    throw new Error(`unexpected_decision:${String(result.decision)}`);
   }
 
   const traces = await poll(async () => {
