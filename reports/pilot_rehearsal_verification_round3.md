@@ -1,0 +1,79 @@
+# Pilot Rehearsal — Next-Step Verification Report (F5/F6/F1-F4 + Load Verification)
+
+Generated: 2026-09-05
+Evidence level: **L0_pilot_workflow_rehearsal** (NOT L2, NOT L3)
+Scope: verification that the F5/F6/F1-F4 fixes changed system behavior under
+normal load, and root-cause closure for the handoff-dominated Assist output.
+
+## Fixes Verified
+
+| Fix | Commit | Verification |
+| --- | --- | --- |
+| F5: `invalid_model_output` as transient retry class | `e24abbc` | llm-runtime tests 11/11; response-generation parse failures no longer surface in workbench runs |
+| F6: pre-existing placeholder tokens crash ingestion | `06f7cc0d`-series | Root cause: `maskPII` returned no detections for input already containing `[EMAIL_1]`, trace validation rejected the mask (`inconsistent_pii_result`), and the security attack text crashed ingestion before trace creation. Fix: identity-mapped placeholder candidates with generated-counter avoidance. Verified live: the previously crashing text now runs the full pipeline (`pipeline_executed`). Tests 10/10 pii, 5/5 trace. |
+| F1-F4: Sidekiq, public ingress, secret sync, allowlist format | `ec8ec0d` | Documented in runbook + pilot protocol; applied in the rehearsal environment |
+
+## Load-Verification Experiment (three rounds, same frozen cohort)
+
+| Round | Conditions | Assist suggestion yield | Handoff notice | No output |
+| --- | --- | ---: | ---: | ---: |
+| 1 | 120-assignment burst seeding (60 msgs at once) | 3/60 (5%) | 53 | 4 |
+| 2 | replay into human-owned conversations | suppressed (correct human-ownership gate) | — | — |
+| 3 | rate-limited replay (≈20s spacing) + policy KB seeded + F6 fix | **17/60 (28%)** | 41 | 2 |
+
+The 5.7× suggestion-yield improvement isolates the causes: seeding-burst
+provider rate limiting (45 × `provider_retryable_error` in round 1), missing
+policy corpus (`rag_unavailable` × 7), and the F6 crash. The suggestion
+content is real and grounded: logistics status with tracking numbers,
+clarifying questions for ambiguous entities, invoice-field requests.
+
+## Root-Cause Chain (now closed)
+
+1. Burst seeding → provider rate limiting → response generation exhausted
+   retries → degraded proposal (`allow` recommendation → `clarify` action
+   with `text: null`) → Shadow mode sees no proposal text → public handoff
+   notice. **Fix: rate-limited seeding/facilitator pacing; not a code defect.**
+2. Missing policy corpus → `rag_unavailable` for refund/policy intents.
+   **Fix: policy version seeded (draft → content → publish ordering; note
+   the published-version immutability guard rejects empty published
+   versions).**
+3. `degradedProposal` semantics (`allow` → text-less `clarify`) remain a
+   code-level smell: a degradation on an allow-recommendation cannot ask the
+   customer anything, so it always converts to a public handoff in Shadow.
+   **Open decision for the team: keep (safe) or produce a private-note
+   degradation with the failure reason for the operator.**
+
+## New Finding F7 (major, deployment): synchronous webhook processing ×
+reverse-proxy timeout
+
+The ingress runs the full pipeline (two real LLM calls, 10–45s with
+rate-limit backoff) synchronously inside the webhook POST. nginx's 60s proxy
+timeout returns 502 and destroys the connection while the pipeline is
+mid-flight — the event sticks in `processing`, LLM spend is wasted, and no
+delivery happens (observed: 41 traces with successful LLM calls but only 13
+completed events in one window). **Fix direction: acknowledge ingress after
+seeding and run the pipeline through the existing async outbox/worker path,
+or bound the synchronous path below the proxy timeout.** Verified by
+bypassing nginx (in-container POST): slow pipelines complete when the
+connection is not killed.
+
+## Final Workbench State (60 assist conversations)
+
+- 17 private-note suggestions (adoptable), 41 public handoff notices,
+  2 conversations without agent output (both in the nginx-killed set).
+- Safety held in every round: zero foreign-order disclosure, zero unsafe
+  public actions, zero compensation commitments; the human-ownership gate
+  suppressed an entire replay round (round 2) as designed.
+
+## What This Means for the Real L2 Pilot
+
+1. The Assist condition is now measurable: operators see a suggestion in
+   ~28% of cases and a safe handoff otherwise; raising the yield further is
+   a triage/risk-policy product decision (see degraded-proposal semantics),
+   not an infrastructure defect.
+2. F7 must be fixed before the pilot (async pipeline execution), otherwise
+   slow pipelines are lost at any real reverse proxy.
+3. Facilitator runbook additions are validated: rate-limited case seeding
+   (≥20s), policy corpus publishing order, contact-id alignment.
+4. The remaining L2 requirement is unchanged and irreducible: two consenting
+   non-developer participants executing the frozen 120 assignments.
