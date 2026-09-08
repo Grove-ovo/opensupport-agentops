@@ -44,8 +44,11 @@ npm run smoke:live
   Parsed key buffers are cleared after each pipeline execution.
 - Active model and runtime-mode configurations must already exist. The online
   request path never creates control policy.
-- OpenAI-compatible providers use `/v1/chat/completions`; Anthropic uses
-  `/v1/messages`. Non-2xx status mapping does not depend on a JSON error body.
+- OpenAI-compatible providers use `chat/completions`; Anthropic uses `messages`.
+  Base URLs may be origins, `/v1` prefixes or full operation endpoints; never
+  append `/v1` twice. Non-2xx status mapping does not depend on a JSON error body.
+  Empty final content with a length stop is `provider_output_limit`; reasoning
+  content is never promoted to a reply or included in diagnostics.
 - Runtime audits are unique per tenant/canonical event, append-only, and retain
   outcome, latency, estimated cost, hashes, and approval/delivery references.
 - Delivery attempts claim tenant plus idempotency key before provider I/O.

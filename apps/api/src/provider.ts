@@ -8,9 +8,7 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
   constructor(
     readonly baseUrls: Readonly<Record<string, string>> = {},
     readonly fetcher: typeof fetch = fetch,
-    readonly onDiagnostic?: (
-      event: Readonly<Record<string, unknown>>,
-    ) => void,
+    readonly onDiagnostic?: (event: Readonly<Record<string, unknown>>) => void,
   ) {}
 
   async invoke(request: LLMProviderRequest): Promise<LLMProviderResponse> {
@@ -29,7 +27,7 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
       throw new ProviderAdapterError('provider_base_url_missing');
     }
     const response = await this.fetcher(
-      `${stripTrailingSlash(baseUrl)}/v1/chat/completions`,
+      providerEndpoint(baseUrl, 'chat/completions'),
       {
         method: 'POST',
         headers: {
@@ -52,21 +50,28 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
         http_status: response.status,
         provider_message: providerMessage ?? null,
       });
-      throw new ProviderAdapterError(mapProviderStatus(response.status), providerMessage);
+      throw new ProviderAdapterError(
+        mapProviderStatus(response.status),
+        providerMessage,
+      );
     }
     const body = await readJson(response);
     const content = readTextContent(
       nested(body, ['choices', 0, 'message', 'content']),
     );
     if (content.length === 0) {
-      const snippet = bodySnippet(body);
+      const finishReason = nested(body, ['choices', 0, 'finish_reason']);
+      const code =
+        finishReason === 'length'
+          ? 'provider_output_limit'
+          : 'invalid_provider_response';
       this.onDiagnostic?.({
         provider: request.provider,
         model: request.model,
-        error_code: 'invalid_provider_response',
-        body_snippet: snippet,
+        error_code: code,
+        finish_reason: typeof finishReason === 'string' ? finishReason : null,
       });
-      throw new ProviderAdapterError('invalid_provider_response', snippet);
+      throw new ProviderAdapterError(code);
     }
     return {
       output: content,
@@ -84,7 +89,7 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
     request: LLMProviderRequest,
   ): Promise<LLMProviderResponse> {
     const baseUrl = this.baseUrls.anthropic ?? 'https://api.anthropic.com';
-    const response = await this.fetcher(`${stripTrailingSlash(baseUrl)}/v1/messages`, {
+    const response = await this.fetcher(providerEndpoint(baseUrl, 'messages'), {
       method: 'POST',
       headers: {
         'x-api-key': request.apiKey,
@@ -106,7 +111,10 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
         http_status: response.status,
         provider_message: providerMessage ?? null,
       });
-      throw new ProviderAdapterError(mapProviderStatus(response.status), providerMessage);
+      throw new ProviderAdapterError(
+        mapProviderStatus(response.status),
+        providerMessage,
+      );
     }
     const body = await readJson(response);
     const blocks = nested(body, ['content']);
@@ -123,14 +131,21 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
           .join('')
       : '';
     if (content.length === 0) {
-      const snippet = bodySnippet(body);
+      const finishReason =
+        nested(body, ['stop_reason']) === 'max_tokens'
+          ? 'length'
+          : nested(body, ['stop_reason']);
+      const code =
+        finishReason === 'length'
+          ? 'provider_output_limit'
+          : 'invalid_provider_response';
       this.onDiagnostic?.({
         provider: 'anthropic',
         model: request.model,
-        error_code: 'invalid_provider_response',
-        body_snippet: snippet,
+        error_code: code,
+        finish_reason: typeof finishReason === 'string' ? finishReason : null,
       });
-      throw new ProviderAdapterError('invalid_provider_response', snippet);
+      throw new ProviderAdapterError(code);
     }
     return {
       output: content,
@@ -146,7 +161,10 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
 }
 
 export class ProviderAdapterError extends Error {
-  constructor(readonly code: string, providerMessage?: string) {
+  constructor(
+    readonly code: string,
+    providerMessage?: string,
+  ) {
     super(providerMessage ? `${code}: ${providerMessage}` : code);
     this.name = 'ProviderAdapterError';
   }
@@ -240,19 +258,13 @@ function estimateTokensFromText(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
-function bodySnippet(body: unknown): string {
-  try {
-    return JSON.stringify(body)?.slice(0, 400) ?? 'null';
-  } catch {
-    return 'unserializable_body';
-  }
-}
-
 function stripTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '');
 }
 
-async function extractProviderError(response: Response): Promise<string | undefined> {
+async function extractProviderError(
+  response: Response,
+): Promise<string | undefined> {
   try {
     const body = await readJson(response);
     const message =
@@ -263,4 +275,24 @@ async function extractProviderError(response: Response): Promise<string | undefi
   } catch {
     return undefined;
   }
+}
+
+export function providerEndpoint(
+  baseUrl: string,
+  endpoint: 'chat/completions' | 'messages',
+): string {
+  const url = new URL(baseUrl);
+  if (
+    !['https:', 'http:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  )
+    throw new ProviderAdapterError('provider_base_url_invalid');
+  const path = stripTrailingSlash(url.pathname);
+  url.pathname = path.endsWith('/' + endpoint)
+    ? path
+    : (path.endsWith('/v1') ? path : path + '/v1') + '/' + endpoint;
+  return url.toString();
 }

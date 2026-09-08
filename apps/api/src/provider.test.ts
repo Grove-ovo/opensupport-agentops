@@ -22,7 +22,10 @@ test('maps OpenAI-compatible requests and usage', async () => {
     inputTokens: 12,
     outputTokens: 4,
   });
-  assert.equal(requests[0]?.url, 'https://provider.example/v1/chat/completions');
+  assert.equal(
+    requests[0]?.url,
+    'https://provider.example/v1/chat/completions',
+  );
   assert.equal(
     new Headers(requests[0]?.init.headers).get('authorization'),
     'Bearer tenant-key',
@@ -95,7 +98,7 @@ test('joins array-of-parts message content from gateways', async () => {
   });
 });
 
-test('emits a diagnostic with a body snippet on empty content', async () => {
+test('emits safe structural diagnostics on empty content', async () => {
   const events: Array<Record<string, unknown>> = [];
   const adapter = new HttpLLMProviderAdapter(
     { opencode: 'https://gateway.example' },
@@ -111,10 +114,7 @@ test('emits a diagnostic with a body snippet on empty content', async () => {
   );
   assert.equal(events.length, 1);
   assert.equal(events[0]?.error_code, 'invalid_provider_response');
-  assert.equal(
-    String(events[0]?.body_snippet).includes('choices'),
-    true,
-  );
+  assert.equal(events[0]?.body_snippet, undefined);
 });
 
 test('returns stable provider adapter errors', async () => {
@@ -145,3 +145,52 @@ function providerRequest(provider: string) {
     signal: new AbortController().signal,
   };
 }
+
+test('SenseNova API prefix does not duplicate v1', async () => {
+  let target = '';
+  const adapter = new HttpLLMProviderAdapter(
+    { sensenova: 'https://token.sensenova.cn/v1/' },
+    async (url) => {
+      target = String(url);
+      return Response.json({
+        choices: [{ message: { content: 'OK' } }],
+        usage: { prompt_tokens: 1, completion_tokens: 1 },
+      });
+    },
+  );
+  await adapter.invoke({
+    ...providerRequest('sensenova'),
+    model: 'sensenova-6.8-flash-lite',
+  });
+  assert.equal(target, 'https://token.sensenova.cn/v1/chat/completions');
+});
+
+test('reasoning-only truncated completion is never exposed as a reply or log', async () => {
+  const events: Readonly<Record<string, unknown>>[] = [];
+  const adapter = new HttpLLMProviderAdapter(
+    { sensenova: 'https://token.sensenova.cn/v1' },
+    async () =>
+      Response.json({
+        choices: [
+          {
+            finish_reason: 'length',
+            message: {
+              role: 'assistant',
+              reasoning: 'private model reasoning',
+            },
+          },
+        ],
+      }),
+    (event) => events.push(event),
+  );
+  await assert.rejects(
+    () => adapter.invoke(providerRequest('sensenova')),
+    (error) =>
+      error instanceof ProviderAdapterError &&
+      error.code === 'provider_output_limit',
+  );
+  assert.equal(
+    JSON.stringify(events).includes('private model reasoning'),
+    false,
+  );
+});
