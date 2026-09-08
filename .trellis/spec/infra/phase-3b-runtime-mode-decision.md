@@ -7,7 +7,8 @@
 - Trigger: changes to runtime config versions, Auto eligibility, downgrade
   policy, or requested/effective mode decisions.
 - Applies to runtime-mode shared contracts, `packages/runtime-control`,
-  migration `0007`, live verification, and `docs/runtime_modes.md`.
+  migrations `0007` and `0018`, live verification, and
+  `docs/runtime_modes.md`.
 - Does not authorize delivery or approval persistence.
 
 ### 2. Signatures
@@ -39,6 +40,7 @@ decideRuntimeMode(
 | Condition | Result |
 |-----------|--------|
 | P0/blocking risk | Shadow handoff |
+| Non-blocking risk handoff recommendation | Shadow handoff with `risk_handoff_required` |
 | Missing proposal | handoff |
 | Unsupported Auto intent | configured downgrade |
 | Missing evidence/tool refs | Shadow or handoff |
@@ -59,7 +61,9 @@ decideRuntimeMode(
 
 - Unit tests cover Shadow, Assist, allowed Auto, P0, grounding, unsupported
   intent, cost, latency, daily budget, and tenant mismatch.
-- Live verification covers immutable config/decision and single-active config.
+- Live verification covers immutable config/decision, single-active config,
+  accepted `risk_handoff_required`, and rejection of empty, unknown, or
+  duplicate reason codes.
 - Run migration chain twice plus all earlier database verifications.
 
 ### 7. Wrong vs Correct

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import {
@@ -8,6 +9,22 @@ import {
   buildRealIntegrationTeardownStep,
   runCommandPlan,
 } from './real-integration-lib.mjs';
+
+test('psql migration entry covers the same ordered SQL files as the Node migrator', () => {
+  const migrations = readdirSync(new URL('../infra/migrations/', import.meta.url))
+    .filter((file) => /^\d{4}_.+\.sql$/u.test(file))
+    .sort();
+  const pkg = JSON.parse(
+    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  );
+  const psqlFiles = [
+    ...pkg.scripts['db:migrate'].matchAll(
+      /-f infra\/migrations\/([^\s"]+\.sql)/gu,
+    ),
+  ].map((match) => match[1]);
+
+  assert.deepEqual(psqlFiles, migrations);
+});
 
 test('builds password-bearing local integration environment', () => {
   const env = buildRealIntegrationEnvironment({});

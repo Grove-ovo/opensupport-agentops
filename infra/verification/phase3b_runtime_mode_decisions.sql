@@ -8,6 +8,7 @@ DECLARE
   model_config_id uuid := gen_random_uuid();
   runtime_config_id uuid := gen_random_uuid();
   trace_id_value uuid := gen_random_uuid();
+  invalid_reasons text[];
 BEGIN
   INSERT INTO tenants (id, slug, display_name)
   VALUES (tenant_id_value, 'phase3b-runtime', 'Phase 3B Runtime');
@@ -58,6 +59,40 @@ BEGIN
     'runtime:phase3b', tenant_id_value, trace_id_value, runtime_config_id,
     'auto', 'auto', 'public_reply', ARRAY['auto_allowed'], false, now()
   );
+
+  INSERT INTO runtime_mode_decisions (
+    decision_id, tenant_id, trace_id, runtime_config_version_id,
+    requested_mode, effective_mode, action, reason_codes, blocking, created_at
+  )
+  VALUES (
+    'runtime:phase3b:handoff', tenant_id_value, trace_id_value,
+    runtime_config_id, 'auto', 'shadow', 'handoff',
+    ARRAY['risk_handoff_required'], true, now()
+  );
+
+  FOR invalid_reasons IN
+    SELECT reasons
+    FROM (
+      VALUES
+        (ARRAY[]::text[]),
+        (ARRAY['unknown_reason']::text[]),
+        (ARRAY['risk_handoff_required', 'risk_handoff_required']::text[])
+    ) AS invalid_cases(reasons)
+  LOOP
+    BEGIN
+      INSERT INTO runtime_mode_decisions (
+        decision_id, tenant_id, trace_id, runtime_config_version_id,
+        requested_mode, effective_mode, action, reason_codes, blocking, created_at
+      )
+      VALUES (
+        gen_random_uuid()::text, tenant_id_value, trace_id_value,
+        runtime_config_id, 'auto', 'shadow', 'handoff', invalid_reasons,
+        true, now()
+      );
+      RAISE EXCEPTION 'invalid reason codes were not rejected: %', invalid_reasons;
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+  END LOOP;
 
   BEGIN
     UPDATE runtime_mode_configs

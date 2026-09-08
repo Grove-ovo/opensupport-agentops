@@ -7,7 +7,8 @@
 - Trigger: changes to `apps/api`, application environment wiring, PostgreSQL
   repositories, Redis dedupe/locks, schema migration markers, canonical inbound
   events, or the async outbox.
-- Applies to `apps/api`, `infra/migrations/0014_productization_runtime.sql`,
+- Applies to `apps/api`, the ordered `infra/migrations` chain (including
+  `0014_productization_runtime.sql` and `0018_mode_decision_reason_risk_handoff.sql`),
   `infra/verification/phase6a_productization_runtime.sql`, `.env.example`, and
   the root API/migration scripts.
 - Domain packages must remain independent of Fastify, `pg`, and `redis`.
@@ -72,12 +73,16 @@ Environment:
 | `REDIS_URL` | Yes | Redis URL; no implicit production fallback |
 | `HOST` | No | Defaults to `0.0.0.0` |
 | `PORT` | No | Integer `1..65535`, default `8080` |
-| `AGENTOPS_REQUIRED_MIGRATION` | No | Readiness floor, default `14` |
+| `AGENTOPS_REQUIRED_MIGRATION` | No | Readiness floor, default `18` |
 | `AGENTOPS_DEDUPE_TTL_SECONDS` | No | `60..604800`, default `86400` |
 | `AGENTOPS_SHUTDOWN_TIMEOUT_MS` | No | `1000..120000` |
 
 Readiness is successful only when PostgreSQL and Redis answer and
 `agentops_schema_migrations.max(version)` meets the configured floor.
+
+The shell `db:migrate` entry and `db:migrate:node` must apply the same ordered
+numbered SQL files. Migration `0018` changes the runtime decision reason
+constraint and records its marker in one transaction.
 
 Repository responses are project-owned DTOs. Numeric PostgreSQL values are
 converted at the repository boundary. Model config reads expose only

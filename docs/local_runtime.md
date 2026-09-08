@@ -59,20 +59,26 @@ Open a new terminal, or run this in the current shell:
 export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 ```
 
-After PostgreSQL is running, apply the ordered Phase 1 migrations with:
+After PostgreSQL is running, apply the complete ordered application migrations
+with:
 
 ```bash
 npm run db:migrate
 ```
 
 The command applies the complete ordered migration chain from
-`0001_phase1_foundation.sql` through `0016_async_monitor_worker.sql`.
+`0001_phase1_foundation.sql` through `0018_mode_decision_reason_risk_handoff.sql`.
 
 Production-style environments can run the same ordered chain without `psql`:
 
 ```bash
 npm run db:migrate:node
 ```
+
+Both migration commands must cover the same numbered SQL files in the same
+order. Migration `0018` updates the runtime decision reason constraint and its
+schema marker in one transaction, so a failed update does not advance the
+recorded migration version.
 
 Phase 2C uses the `pgvector/pgvector:pg16` image. If the local PostgreSQL
 container predates Phase 2C, recreate that service before migration:
@@ -166,7 +172,7 @@ POST http://localhost:8080/api/v1/chatwoot/agent-bot/:tenantId
 POST http://localhost:8080/api/v1/chatwoot/webhooks/:tenantId
 ```
 
-Readiness returns `503` until PostgreSQL, Redis, and migration version 16 are
+Readiness returns `503` until PostgreSQL, Redis, and migration version 18 are
 available. The process handles `SIGINT` and `SIGTERM` by closing HTTP,
 PostgreSQL, and Redis connections.
 
