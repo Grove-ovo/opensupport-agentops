@@ -40,9 +40,4 @@ export type PlatformActionKind =
   | 'set_status'
   | 'handoff';
 
-// 对话平台端口。P2-A 接第二个平台时保持该接口稳定;
-// loadContext 留待 P0-B 会话上下文任务补充。
-export interface ConversationPlatformPort {
-  readonly platform: string;
-  capabilities(): PlatformCapabilities;
-}
+export type { ConversationPlatformPort } from './conversation-platform.js';

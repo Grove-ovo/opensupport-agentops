@@ -1,8 +1,8 @@
+export * from './conversation-platform.js';
 export * from './connectors.js';
 export type {
   CanonicalInboundEvent,
   CanonicalInboundEventSource,
-  ConversationPlatformPort,
   PlatformActionKind,
   PlatformCapabilities,
 } from './platform.js';
