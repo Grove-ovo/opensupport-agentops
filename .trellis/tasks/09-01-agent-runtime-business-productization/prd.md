@@ -6,6 +6,8 @@
 
 本任务首先保存完整的产品与技术路线。本任务仍处于 `planning`，当前不授权直接实现全部需求；后续应按优先级拆分为小任务实施。
 
+> 2026-09-07 需求补充：[真实业务链路与外部连接协议 PRD v1.1](../09-07-real-business-connector-contracts/prd.md) 细化了用户确认的“破损商品查询 → 人工审批 → 创建售后申请 → 结果回写”范围，包含连接器、会话平台与业务系统端口、授权执行、业务分流、人工指令与恢复、任务生命周期及验收。该范围的后续目标以子 PRD 为准；本文较早的只读/dry-run 边界仍描述历史阶段，不代表新链路已实现。首个真实业务系统尚未选定。
+
 ## Decision Summary
 
 1. 项目解决的首要问题不是“电商平台缺少订单查询”，而是“团队不敢把 Agent 直接放进真实工单，也无法证明模型、Prompt、政策或工具变更后仍然安全”。
@@ -1205,4 +1207,3 @@ Adapter 必须声明式上报 capability 表（canMessage / canPrivateNote / can
 - `reports/failure_analysis.md`
 
 - `reports/benchmark_report.md`
-

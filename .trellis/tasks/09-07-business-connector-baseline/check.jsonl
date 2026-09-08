@@ -1,0 +1,4 @@
+{"file":".trellis/spec/infra/phase-3b-runtime-mode-decision.md","reason":"验证 handoff 可持久化且非法原因仍拒绝"}
+{"file":".trellis/spec/infra/phase-6a-api-storage-runtime.md","reason":"检查 17 升 18、空库与幂等重跑、配置与集成测试"}
+{"file":".trellis/spec/infra/phase-7c-production-preflight.md","reason":"检查迁移门槛和预检保持一致"}
+{"file":".trellis/tasks/09-07-business-connector-baseline/research/baseline.md","reason":"仅提交本次已审核文件，不纳入无关调试/临时改动"}

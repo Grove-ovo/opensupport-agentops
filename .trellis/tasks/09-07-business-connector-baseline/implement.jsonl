@@ -1,0 +1,5 @@
+{"file":".trellis/spec/infra/phase-1a-database-foundation.md","reason":"迁移入口与本地数据库约束"}
+{"file":".trellis/spec/infra/phase-3b-runtime-mode-decision.md","reason":"不可变决策与风险原因契约"}
+{"file":".trellis/spec/infra/phase-6a-api-storage-runtime.md","reason":"迁移最低版本、真实 PG/Redis 验证与完整链重跑"}
+{"file":".trellis/spec/infra/phase-7c-production-preflight.md","reason":"生产预检与最低版本配置一致"}
+{"file":".trellis/tasks/09-07-business-connector-baseline/research/baseline.md","reason":"已有修改归属、最小修复和隔离验证决定"}

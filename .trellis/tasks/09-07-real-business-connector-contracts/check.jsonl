@@ -1,0 +1,8 @@
+{"file":".trellis/spec/integrations/phase-6b-chatwoot-llm-e2e.md","reason":"检查租户认证、在线入口和实际外部副作用"}
+{"file":".trellis/spec/agent/phase-2e-tool-contracts.md","reason":"检查输入/输出 schema 与权限；不得把 Mock 安全条件泛化到真实写入"}
+{"file":".trellis/spec/agent/phase-3f-runtime-orchestration.md","reason":"检查模式、核心授权和降级路径"}
+{"file":".trellis/spec/infra/phase-3d-approval-snapshots.md","reason":"旧回复审批不升级为业务写权限，新增快照绑定与并发保护"}
+{"file":".trellis/spec/infra/phase-6d-async-monitor-worker.md","reason":"检查业务 worker 恢复与既有监控任务隔离"}
+{"file":".trellis/spec/infra/phase-1e-pii-trace.md","reason":"检查敏感业务载荷、材料与日志边界"}
+{"file":".trellis/tasks/09-07-real-business-connector-contracts/research/design-basis.md","reason":"禁止将规划、Mock、契约测试和真实商家证据混淆；按附件 D 验收"}
+{"file":".trellis/tasks/09-07-real-business-connector-contracts/research/first-business-system.md","reason":"核查真实沙箱证据与提供商字段、申请类型、材料模式及未知结果恢复限制一致"}

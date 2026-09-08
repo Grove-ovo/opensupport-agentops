@@ -18,7 +18,9 @@
   "commit": null,
   "pr_url": null,
   "subtasks": [],
-  "children": [],
+  "children": [
+    "09-07-real-business-connector-contracts"
+  ],
   "parent": null,
   "relatedFiles": [],
   "notes": "",
