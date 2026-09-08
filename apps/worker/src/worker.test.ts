@@ -107,8 +107,8 @@ test('readiness and metrics expose worker dependency state', async () => {
   assert.deepEqual(await worker.ready(), {
     postgres: true,
     redis: true,
-    migration: 20,
-    required_migration: 20,
+    migration: 21,
+    required_migration: 21,
     consumer_group: true,
   });
   assert.match(metrics.render(), /agentops_worker_dependency_ready/);
@@ -122,7 +122,7 @@ class FakeRepository implements JobRepository {
 
   async ping(): Promise<void> {}
   async migrationVersion(): Promise<number> {
-    return 20;
+    return 21;
   }
   async listPendingOutbox(): Promise<readonly OutboxRecord[]> {
     return this.outbox.splice(0);

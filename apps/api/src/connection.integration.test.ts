@@ -14,7 +14,7 @@ integration('connector registry: tenant isolation, CAS, audit/idempotency, route
   for (const id of [tenant,other]) await pool.query('INSERT INTO tenants (id,slug,display_name) VALUES ($1,$2,$3)',[id,id,'Connector integration test']);
   let probe: ConnectionProbe = async(c)=>({healthy:true,code:'fixture_verified',operations:c.connector_key==='chatwoot'
     ? ['conversation.context.read','conversation.message.create'] : ['order.read','shipment.read','aftersales.read','aftersales.request.create']});
-  const service = new PostgresConnectionService(pool,(c)=>probe(c),{allowlist:['chat.example.test','erp.example.test'],requireHttps:true});
+  const service = new PostgresConnectionService(pool,(c)=>probe(c),{allowlist:['chat.example.test','erp.example.test','fixture-shop.myshopify.com'],requireHttps:true});
   const ctx = (id=tenant,key=randomUUID()) => ({tenant_id:id,actor_id:'oidc:integration',idempotency_key:key});
   const input = (id=tenant,key:'chatwoot'|'rest_bridge'='chatwoot'):NewConnection => ({connector_key:key,environment:'sandbox',
     external_instance_id:key,external_account_id:'1',scope_namespace:'account',display_name:'Integration',
@@ -22,6 +22,13 @@ integration('connector registry: tenant isolation, CAS, audit/idempotency, route
     credential_ref:`env:AGENTOPS_CONNECTOR_${id.replaceAll('-','').toUpperCase()}_TOKEN`,webhook_secret_ref:null,
     config:{inbox_ids:key==='chatwoot'?['1']:[],agent_ids:[],team_ids:[],bot_actor_ids:[],api_version:'test'},owner_queue:'support'});
   const code = (expected:string) => (error:unknown) => error instanceof ConnectionError && error.code === expected;
+  const shopify: NewConnection = {...input(),connector_key:'shopify',base_url:'https://fixture-shop.myshopify.com',
+    external_instance_id:'fixture-shop.myshopify.com',external_account_id:'gid://shopify/Shop/1',scope_namespace:'gid://shopify/Shop/1'};
+  await assert.rejects(service.create(ctx(),{...shopify,external_instance_id:'alias'}),code('scope_mismatch'));
+  await assert.rejects(service.create(ctx(),{...shopify,scope_namespace:'alias'}),code('scope_mismatch'));
+  const native = await service.create(ctx(),shopify);
+  assert.equal(native.connector_key,'shopify');
+  await assert.rejects(service.create(ctx(),shopify),code('resource_conflict'));
   await assert.rejects(service.create(ctx(),{...input(),credential_ref:'env:AGENTOPS_MASTER_KEY'}),code('credential_scope_mismatch'));
   await assert.rejects(service.create(ctx(),{...input(),base_url:'https://untrusted.example.test'}),code('unsafe_connection_url'));
   await assert.rejects(service.create(ctx(),{...input(),base_url:'https://user:pass@chat.example.test'}),code('unsafe_connection_url'));

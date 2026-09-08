@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { PoolClient } from 'pg';
+import type { Pool,PoolClient } from 'pg';
 import type {
   CanonicalMessage,
   ConnectorCallContext,
@@ -33,7 +33,7 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
   async get(
     tenant: string,
     id: string,
-    tx = this.flow.db.pool,
+    tx:Pool|PoolClient = this.flow.db.pool,
   ): Promise<CommandRow> {
     const r = await tx.query<CommandRow>(
       'SELECT * FROM business_commands WHERE tenant_id=$1 AND id=$2',

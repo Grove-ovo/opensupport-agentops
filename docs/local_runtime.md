@@ -172,7 +172,7 @@ POST http://localhost:8080/api/v1/chatwoot/agent-bot/:tenantId
 POST http://localhost:8080/api/v1/chatwoot/webhooks/:tenantId
 ```
 
-Readiness returns `503` until PostgreSQL, Redis, and migration version 20 are
+Readiness returns `503` until PostgreSQL, Redis, and migration version 21 are
 available. The process handles `SIGINT` and `SIGTERM` by closing HTTP,
 PostgreSQL, and Redis connections.
 

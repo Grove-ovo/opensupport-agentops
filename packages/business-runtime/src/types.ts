@@ -208,6 +208,7 @@ export interface AftersalesSnapshot extends SourceSnapshot {
   customer_visible_number: string | null;
 }
 export interface BusinessProfile {
+  shopify?: {return_reason_definition_id:string; submission_strategy:'single_attempt_reconcile'};
   version: string;
   api_version: string;
   operation: OperationProfile;

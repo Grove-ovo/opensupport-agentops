@@ -16,6 +16,7 @@ import {
   stringArray,
   text,
 } from './validation.js';
+import { validateShopifyProfile } from './shopify.js';
 import { validateBusinessProfile } from './bridge.js';
 import type { BusinessProfile } from './types.js';
 export class WorkflowOperatorService {
@@ -650,7 +651,8 @@ export class WorkflowOperatorService {
       enable_write: boolean;
     },
   ) {
-    validateBusinessProfile(input.profile);
+    const target=await this.flow.connection(ctx.tenant_id,connectionId);
+    if(target.connector_key==='shopify')validateShopifyProfile(input.profile);else validateBusinessProfile(input.profile);
     return this.flow.db.operator(
       ctx,
       'profile.publish',
@@ -661,7 +663,7 @@ export class WorkflowOperatorService {
         const c = await this.flow.connection(ctx.tenant_id, connectionId, tx);
         if (c.config_version !== input.expected_config_version)
           throw new BusinessError('version_conflict');
-        if (c.status !== 'active' || c.connector_key !== 'rest_bridge')
+        if (c.status !== 'active' || !['rest_bridge','shopify'].includes(c.connector_key))
           throw new BusinessError('connection_inactive');
         const profileHash = stableHash(input.profile),
           version = c.config_version + 1;

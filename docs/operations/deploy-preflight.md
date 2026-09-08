@@ -24,7 +24,7 @@ Preflight validates:
 - provider origins and model pricing JSON;
 - immutable build version and non-conflicting ports;
 - Prometheus/Grafana configuration and localhost management binding;
-- migration floor 20;
+- migration floor 21;
 - explicit writable host backup path and retention;
 - absence of `SMOKE_*` credentials.
 

@@ -11,3 +11,5 @@ export * from './worker.js';
 export * from './instructions.js';
 
 export * from './composition.js';
+
+export * from './shopify.js';

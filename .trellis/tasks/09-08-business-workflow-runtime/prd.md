@@ -18,3 +18,7 @@
 ## 验收和 Git
 
 按功能批次提交到 codex/business-system-connector。保留 ticket-service.ts 原有 DEBUG hunk、.trae、用户日志和临时脚本。全部本次源代码提交前类型/lint/相关测试通过，最终完整 npm test 和独立 PG/Redis/HTTP 故障测试。真实商家沙箱的 10 个成功闭环必须有真实凭据和远端记录；没有该条件时保持该验收为待外部验证，绝不冒称完成。
+
+## 2026-09-08 选型更新
+
+用户确定首个业务系统使用 Shopify；尚无开发测试店，先实现固定 2026-07 的原生适配器和本地契约测试。Shopify 采用 returnRequest + 原生 idempotency=none + 本地一次发送持久化记录，丢响应禁止自动重建；不借用 REST Bridge 的原生幂等声明。模型接口确定为 SenseNova / sensenova-6.8-flash-lite；密钥只留本地受限配置，真实调用只做小量连通性验证，不擅自设定未提供的价格/租户预算。

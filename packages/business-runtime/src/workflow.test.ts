@@ -828,3 +828,84 @@ test(
     assert.equal(calls, 1);
   },
 );
+
+test(
+  'Shopify durable provider dispatch claim fences concurrent workers and rejects edited input',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const approved = await f.approve();
+    const runtime = createBusinessWorkflow({
+      pool: f.pool,
+      masterKey: Buffer.alloc(32, 9),
+      keyId: 'test',
+      urlPolicy: { allowlist: ['fixture.example'], requireHttps: true },
+      resolveSecret: () => 'fixture',
+      classify: async () => [],
+    });
+    await f.pool.query(
+      "UPDATE business_commands SET state='prechecking',lease_token=$2,lease_until=now()+interval '1 minute',fence=fence+1 WHERE id=$1",
+      [approved.commandId, randomUUID()],
+    );
+    const command = await f.executor.get(f.tenant, approved.commandId),
+      payload = f.executor.payload(command);
+    const attempt = await f.executor.beginSend(command, payload);
+    assert.ok(attempt);
+    const ctx = {
+      ...f.flow.callContext(
+        await f.db.work(f.tenant, f.workId),
+        await f.flow.connection(f.tenant, f.erp),
+      ),
+      request_id: attempt,
+    };
+    const input: BusinessSubmission = {
+      ...payload.snapshot.draft!,
+      schema_version: '1.0',
+      command_id: command.id,
+      external_request_key: command.logical_key,
+    };
+    await assert.rejects(
+      () =>
+        runtime.shopify.options.claimDispatch(ctx, {
+          ...input,
+          description: 'Changed after approval',
+        }),
+      { code: 'dispatch_not_authorized' },
+    );
+    const claims = await Promise.all([
+      runtime.shopify.options.claimDispatch(ctx, input),
+      runtime.shopify.options.claimDispatch(ctx, input),
+    ]);
+    assert.equal(claims.filter(Boolean).length, 1);
+    assert.equal(
+      (
+        await f.pool.query(
+          'SELECT command_id FROM business_provider_dispatches WHERE tenant_id=$1',
+          [f.tenant],
+        )
+      ).rowCount,
+      1,
+    );
+    const restarted = createBusinessWorkflow({
+      pool: f.pool,
+      masterKey: Buffer.alloc(32, 9),
+      keyId: 'test',
+      urlPolicy: { allowlist: ['fixture.example'], requireHttps: true },
+      resolveSecret: () => 'fixture',
+      classify: async () => [],
+    });
+    assert.equal(
+      await restarted.shopify.options.claimDispatch(ctx, input),
+      false,
+    );
+    await assert.rejects(
+      () =>
+        f.pool.query(
+          'DELETE FROM business_provider_dispatches WHERE tenant_id=$1',
+          [f.tenant],
+        ),
+      { code: '23514' },
+    );
+    assert.equal(f.creates, 0);
+  },
+);

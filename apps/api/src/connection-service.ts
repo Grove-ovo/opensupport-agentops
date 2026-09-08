@@ -18,7 +18,7 @@ export interface ConnectionConfig {
   api_version: string;
 }
 export interface NewConnection {
-  connector_key: 'chatwoot' | 'rest_bridge';
+  connector_key: 'chatwoot' | 'rest_bridge' | 'shopify';
   environment: 'sandbox' | 'production';
   external_instance_id: string;
   external_account_id: string;
@@ -75,6 +75,7 @@ const businessOperations = ['order.read', 'shipment.read', 'aftersales.read', 'a
 export const CONNECTOR_DEFINITIONS = [
   { connector_key: 'chatwoot', category: 'conversation', adapter_version: '1.0.0',
     contract_version: '1.0', operations: conversationOperations, readiness: 'read_validation' },
+  { connector_key: 'shopify', category: 'business', adapter_version: '1.0.0', contract_version: '1.0', operations: businessOperations, readiness: 'read_validation' },
   { connector_key: 'rest_bridge', category: 'business', adapter_version: '1.0.0',
     contract_version: '1.0', operations: businessOperations, readiness: 'read_validation' },
 ] as const;
@@ -323,6 +324,13 @@ export class PostgresConnectionService {
     const url = evaluated.ok ? new URL(evaluated.normalized) : null;
     if (!this.urlPolicy.allowlist.length || !url || url.username || url.password || url.search || url.hash || url.pathname !== '/') {
       throw new ConnectionError('unsafe_connection_url',400);
+    }
+    if (input.connector_key === 'shopify' && (url.protocol !== 'https:'
+      || !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/u.test(url.hostname)
+      || url.port || input.external_instance_id !== url.hostname
+      || input.scope_namespace !== input.external_account_id
+      || !/^gid:\/\/shopify\/Shop\/[0-9]+$/u.test(input.external_account_id))) {
+      throw new ConnectionError('scope_mismatch',400);
     }
     if (!/^env:[A-Z][A-Z0-9_]{0,127}$/u.test(input.credential_ref)
       || (input.webhook_secret_ref !== null && !/^env:[A-Z][A-Z0-9_]{0,127}$/u.test(input.webhook_secret_ref))) {

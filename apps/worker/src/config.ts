@@ -39,7 +39,7 @@ export function loadWorkerConfig(
     groupName: token(env.AGENTOPS_STREAM_GROUP ?? 'agentops-workers', 'AGENTOPS_STREAM_GROUP', issues),
     deadLetterStream: token(env.AGENTOPS_DEAD_LETTER_STREAM ?? 'agentops:jobs:dead', 'AGENTOPS_DEAD_LETTER_STREAM', issues),
     consumerName: token(env.AGENTOPS_WORKER_CONSUMER ?? `worker-${process.pid}`, 'AGENTOPS_WORKER_CONSUMER', issues),
-    requiredMigration: integer(env.AGENTOPS_REQUIRED_MIGRATION ?? '20', 'AGENTOPS_REQUIRED_MIGRATION', 1, 10_000, issues),
+    requiredMigration: integer(env.AGENTOPS_REQUIRED_MIGRATION ?? '21', 'AGENTOPS_REQUIRED_MIGRATION', 1, 10_000, issues),
     maxAttempts: integer(env.AGENTOPS_WORKER_MAX_ATTEMPTS ?? '3', 'AGENTOPS_WORKER_MAX_ATTEMPTS', 1, 20, issues),
     visibilityTimeoutMs: integer(env.AGENTOPS_WORKER_VISIBILITY_TIMEOUT_MS ?? '30000', 'AGENTOPS_WORKER_VISIBILITY_TIMEOUT_MS', 1_000, 3_600_000, issues),
     relayIntervalMs: integer(env.AGENTOPS_WORKER_RELAY_INTERVAL_MS ?? '500', 'AGENTOPS_WORKER_RELAY_INTERVAL_MS', 50, 60_000, issues),

@@ -51,3 +51,12 @@ The PRD remains **in progress**. This batch provides the durable business core a
 - 20 targeted tests passed with integration enabled (17 workflow/composition + 3 connection probes), zero skips.
 
 - Final combined API + worker + business-runtime integration run: **74 passed, 0 failed, 0 skipped** with isolated PostgreSQL and Redis. The HTTP/provider/ERP fixtures remain controlled local test doubles, not merchant sandboxes.
+
+## Shopify-first and SenseNova follow-up (2026-09-08)
+
+- User selected Shopify; no developer store yet. Added native GraphQL adapter pinned to 2026-07 with verified customer/order scope, returnable fulfillment-line mapping, merchant-reviewed `returnRequest`, and scoped readback. No refund or approval mutation.
+- Native capabilities explicitly declare no provider idempotency and resource-only lookup. Migration 21 adds an immutable per-command dispatch fence; unknown outcomes without a captured Return ID require attention, never automatic re-submission.
+- Connection registry and read-only probe support Shopify. Physical identity is the myshopify hostname plus Shop GID; validation does not enable writes. Business profile publication and composition select the native adapter.
+- SenseNova endpoint normalization accepts the supplied `/v1` Base URL. A small authorized live call with `sensenova-6.8-flash-lite` succeeded using 256 output tokens (87 input, 99 output). At a 64-token ceiling this model returned only reasoning and length termination; this now reports `provider_output_limit` without persisting reasoning. No tenant model/pricing configuration was invented; credential is outside Git.
+- Verification: all migrations 1–21 applied and repeated through Node and psql; full `npm test` passed; final real PostgreSQL + Redis API/worker/business-runtime run **90 passed, 0 failed, 0 skipped**, including 12 native HTTP contracts, 4 connection probes and persistent dispatch concurrency/restart checks. Local HTTP fixtures are not a Shopify sandbox.
+- Remaining ledger above still applies to production ingress/worker wiring, autonomous planning, operator UI and full acceptance coverage. Migration floor is now 21. Live Shopify acceptance is pending a developer store and token; the user explicitly requested adapter and local contracts first.

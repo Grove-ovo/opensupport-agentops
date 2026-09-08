@@ -34,6 +34,7 @@ import {
   text,
   unresolvedStates,
 } from './validation.js';
+import { validateShopifyProfile } from './shopify.js';
 import { validateBusinessProfile } from './bridge.js';
 
 export interface WorkflowConnection {
@@ -613,7 +614,7 @@ export class WorkflowService {
     ).rows[0];
     if (!profileRow) throw new BusinessError('profile_required', 422);
     const profile = profileRow.profile as BusinessProfile;
-    validateBusinessProfile(profile);
+    if(read.connection.connector_key==='shopify')validateShopifyProfile(profile);else validateBusinessProfile(profile);
     const line = read.order.lines.find(
       (l) => l.order_line_ref.external_id === facts.line_id,
     );

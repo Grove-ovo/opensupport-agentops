@@ -1,4 +1,8 @@
 import {
+  ShopifyBusinessAdapter,
+  SHOPIFY_API_VERSION,
+} from '@opensupport/business-runtime';
+import {
   evaluateChatwootBaseUrl,
   type ChatwootUrlPolicy,
 } from '@opensupport/shared';
@@ -44,6 +48,42 @@ export function createConnectionProbe(
         connection.credential_ref,
         connection.tenant_id,
       );
+      if (connection.connector_key === 'shopify') {
+        if (connection.config.api_version !== SHOPIFY_API_VERSION)
+          return fail('api_version_unsupported');
+        const probeOnly = () => {
+          throw new Error('probe_only');
+        };
+        const adapter = new ShopifyBusinessAdapter({
+          loadConnection: async () => ({ ...connection, profile: null }),
+          resolveSecret: () => credential,
+          urlPolicy: policy,
+          fetcher,
+          authorizeCustomer: async () => false,
+          sealProof: probeOnly,
+          openProof: probeOnly,
+          claimDispatch: async () => false,
+          findSubmission: async () => null,
+        });
+        const scopes = await adapter.probe({
+          tenant_id: connection.tenant_id,
+          connection_id: connection.id,
+          config_version: String(connection.config_version),
+          store_scope_id: connection.scope_namespace,
+          work_item_id: 'probe',
+          trace_id: 'probe',
+          request_id: 'probe',
+          deadline_at: new Date(Date.now() + 5000).toISOString(),
+          auth_context_ref: 'service:connection-probe',
+        });
+        if (!scopes.includes('read_orders') || !scopes.includes('read_returns'))
+          return fail('permission_denied');
+        return {
+          healthy: true,
+          code: 'shopify_scope_verified',
+          operations: ['order.read', 'shipment.read', 'aftersales.read'],
+        };
+      }
       if (connection.connector_key === 'rest_bridge') {
         const response = await fetcher(`${base.origin}/v1/capabilities`, {
           method: 'GET',

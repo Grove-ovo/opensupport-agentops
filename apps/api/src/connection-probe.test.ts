@@ -149,3 +149,58 @@ test('Bridge handshake binds instance/account/namespace and never enables advert
   )(bridge);
   assert.equal(r.code, 'identity_verification_unsupported');
 });
+
+test('Shopify read probe verifies GID shop identity, domain and required scopes without enabling writes', async () => {
+  const native = {
+    ...connection,
+    connector_key: 'shopify' as const,
+    base_url: 'https://native-test.myshopify.com',
+    external_account_id: 'gid://shopify/Shop/90071992547409931234',external_instance_id:'native-test.myshopify.com',scope_namespace:'gid://shopify/Shop/90071992547409931234',
+    config: { ...connection.config, api_version: '2026-07' },
+  };
+  const payload = {
+    data: {
+      shop: {
+        id: native.external_account_id,
+        myshopifyDomain: 'native-test.myshopify.com',
+      },
+      currentAppInstallation: {
+        accessScopes: [
+          { handle: 'read_orders' },
+          { handle: 'read_returns' },
+          { handle: 'write_returns' },
+        ],
+      },
+    },
+  };
+  const probe = createConnectionProbe(
+    { resolve: () => 'fixture-token' },
+    { allowlist: ['native-test.myshopify.com'], requireHttps: true },
+    async (url, init) => {
+      assert.equal(
+        url,
+        'https://native-test.myshopify.com/admin/api/2026-07/graphql.json',
+      );
+      assert.equal(String(init?.body).includes('mutation'), false);
+      return Response.json(payload);
+    },
+  );
+  assert.deepEqual(await probe(native), {
+    healthy: true,
+    code: 'shopify_scope_verified',
+    operations: ['order.read', 'shipment.read', 'aftersales.read'],
+  });
+  payload.data.currentAppInstallation.accessScopes = [
+    { handle: 'read_orders' },
+  ];
+  assert.equal((await probe(native)).healthy, false);
+  assert.equal(
+    (
+      await probe({
+        ...native,
+        config: { ...native.config, api_version: 'latest' },
+      })
+    ).code,
+    'api_version_unsupported',
+  );
+});

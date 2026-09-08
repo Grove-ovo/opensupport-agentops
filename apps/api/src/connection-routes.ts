@@ -23,7 +23,7 @@ const query = object({ tenant_id: uuid });
 const idParams = object({ id: uuid });
 const actionBody = object({ expected_config_version: version, reason: text(1000) });
 const createBody = object({
-  connector_key: { enum: ['chatwoot', 'rest_bridge'] }, environment: { enum: ['sandbox', 'production'] },
+  connector_key: { enum: ['chatwoot', 'rest_bridge', 'shopify'] }, environment: { enum: ['sandbox', 'production'] },
   external_instance_id: text(256), external_account_id: text(), scope_namespace: text(256),
   display_name: text(200), base_url: text(2048), credential_ref: credential, webhook_secret_ref: webhook,
   config, owner_queue: text(256),
