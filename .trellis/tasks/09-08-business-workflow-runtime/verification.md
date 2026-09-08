@@ -42,3 +42,12 @@ The PRD remains **in progress**. This batch provides the durable business core a
 - API optional route plugin is registered only when `dependencies.business` is supplied; current production runtime does not supply it yet.
 - Shadow records currently close after classification; full shadow plan observations remain outstanding.
 - Suspension reconciliation policy, immutable command payload DB guards, callback revision policy, tracking expiry UX and full image parsing need further review.
+
+## Connector composition follow-up
+
+- Added shared composition of actual Chatwoot/Bridge adapters with the durable command coordinator, tenant-scoped database connection lookup and tenant-bound credential references. API/worker production composition is still pending.
+- Added read-only Bridge `/v1/capabilities` handshake with instance/account/namespace/API version checks; it cannot advertise write permissions into an enabled connection.
+- Documented exact Bridge wire paths in `docs/integrations/rest-bridge-v1.md`.
+- 20 targeted tests passed with integration enabled (17 workflow/composition + 3 connection probes), zero skips.
+
+- Final combined API + worker + business-runtime integration run: **74 passed, 0 failed, 0 skipped** with isolated PostgreSQL and Redis. The HTTP/provider/ERP fixtures remain controlled local test doubles, not merchant sandboxes.

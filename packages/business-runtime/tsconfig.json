@@ -13,6 +13,9 @@
     },
     {
       "path": "../model-config"
+    },
+    {
+      "path": "../chatwoot"
     }
   ],
   "include": [

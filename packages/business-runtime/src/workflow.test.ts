@@ -9,6 +9,7 @@ import type {
   PlatformConversationContext,
   SubmissionReceipt,
 } from '@opensupport/shared';
+import { createBusinessWorkflow } from './composition.js';
 import { WorkflowStorage } from './storage.js';
 import { WorkflowService, isNonMaterialThanks } from './service.js';
 import { WorkflowOperatorService } from './operator-service.js';
@@ -767,5 +768,63 @@ test(
       { code: 'shadow_write_disabled' },
     );
     assert.equal(f.messages, 0);
+  },
+);
+
+test(
+  'concrete composition loads scoped Bridge connection and rejects another tenant credential',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    let calls = 0,
+      resolutions = 0;
+    const runtime = createBusinessWorkflow({
+      pool: f.pool,
+      masterKey: Buffer.alloc(32, 9),
+      keyId: 'test',
+      urlPolicy: { allowlist: ['fixture.example'], requireHttps: true },
+      resolveSecret: () => {
+        resolutions++;
+        return 'secret';
+      },
+      classify: async () => [],
+      fetcher: async () => {
+        calls++;
+        return Response.json({
+          status: 'authorized',
+          proof_id: 'proof',
+          customer_id: 'customer',
+          order_id: 'order',
+          expires_at: new Date(Date.now() + 60000).toISOString(),
+        });
+      },
+    });
+    const ctx = f.flow.callContext(
+      await f.db.work(f.tenant, f.workId),
+      await f.flow.connection(f.tenant, f.erp),
+    );
+    const input = {
+      identity_binding_id: 'binding',
+      customer_id: 'customer',
+      order_locator: 'order',
+    };
+    const denied = await runtime.bridge.verifyOrderAccess(ctx, input);
+    assert.equal(denied.ok, false);
+    assert.equal(resolutions, 0);
+    assert.equal(calls, 0);
+    const reference = `env:AGENTOPS_CONNECTOR_${f.tenant.replaceAll('-', '').toUpperCase()}_ERP`;
+    await f.pool.query(
+      'UPDATE integration_connections SET credential_ref=$3 WHERE tenant_id=$1 AND id=$2',
+      [f.tenant, f.erp, reference],
+    );
+    const success = await runtime.bridge.verifyOrderAccess(ctx, input);
+    assert.equal(success.ok, true);
+    assert.equal(calls, 1);
+    const other = await runtime.bridge.verifyOrderAccess(
+      { ...ctx, tenant_id: randomUUID() },
+      input,
+    );
+    assert.equal(other.ok, false);
+    assert.equal(calls, 1);
   },
 );

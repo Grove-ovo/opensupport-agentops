@@ -76,7 +76,7 @@ export const CONNECTOR_DEFINITIONS = [
   { connector_key: 'chatwoot', category: 'conversation', adapter_version: '1.0.0',
     contract_version: '1.0', operations: conversationOperations, readiness: 'read_validation' },
   { connector_key: 'rest_bridge', category: 'business', adapter_version: '1.0.0',
-    contract_version: '1.0', operations: businessOperations, readiness: 'contract_only' },
+    contract_version: '1.0', operations: businessOperations, readiness: 'read_validation' },
 ] as const;
 
 function view(row: StoredConnection): ConnectionView {

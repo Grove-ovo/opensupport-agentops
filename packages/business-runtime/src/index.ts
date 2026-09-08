@@ -9,3 +9,5 @@ export * from './executor.js';
 export * from './worker.js';
 
 export * from './instructions.js';
+
+export * from './composition.js';
