@@ -150,20 +150,25 @@ interface DeliveryRow extends QueryResultRow {
 }
 
 export class ProductionE2ERepository {
-  constructor(readonly pool: Pool) {}
+  constructor(readonly pool: Pool | PoolClient) {}
 
   async getChatwootConnection(
     tenantId: string,
     executor: QueryExecutor = this.pool,
   ): Promise<ChatwootRuntimeConnection | null> {
+    // Compatibility onboarding may discover exactly one account once. A fixed
+    // binding never follows a newer account or falls back after deactivation.
+    await executor.query(`INSERT INTO legacy_connection_bindings(tenant_id,legacy_connection_id)
+      SELECT tenant_id,(array_agg(id ORDER BY id))[1] FROM chatwoot_connections
+      WHERE tenant_id=$1 AND is_active GROUP BY tenant_id HAVING count(*)=1
+      ON CONFLICT(tenant_id) DO NOTHING`,[tenantId]);
     const result = await executor.query<ConnectionRow>(
       `SELECT
-         id, tenant_id, base_url, account_id::text, webhook_secret_ref,
-         api_token_ref, metadata
-       FROM chatwoot_connections
-       WHERE tenant_id = $1 AND is_active
-       ORDER BY created_at DESC
-       LIMIT 1`,
+         c.id, c.tenant_id, c.base_url, c.account_id::text, c.webhook_secret_ref,
+         c.api_token_ref, c.metadata
+       FROM legacy_connection_bindings b JOIN chatwoot_connections c
+         ON c.id=b.legacy_connection_id AND c.tenant_id=b.tenant_id
+       WHERE b.tenant_id = $1 AND c.is_active AND b.handler='legacy'`,
       [tenantId],
     );
     const row = result.rows[0];

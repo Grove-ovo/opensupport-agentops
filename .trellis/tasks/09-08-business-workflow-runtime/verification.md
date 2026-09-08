@@ -2,7 +2,7 @@
 
 ## Scope and state
 
-The PRD remains **in progress**. This batch provides the durable business core and operator HTTP route plugin. It is not yet enabled in the production API/worker composition. Fixture verification does not certify a merchant sandbox or the PRD's real-business acceptance gate.
+The PRD remains **in progress**. The durable core, native adapters, scoped ingress, classifier and operator route plugin are now composed in the production API; its business queue consumer runs alongside the API. The existing Redis monitor worker remains separate. Fixture verification does not certify a merchant sandbox or the PRD's real-business acceptance gate. Dated entries below preserve earlier progress and gaps; the newest entry supersedes historical wiring status.
 
 ## Implemented in this batch
 
@@ -60,3 +60,14 @@ The PRD remains **in progress**. This batch provides the durable business core a
 - SenseNova endpoint normalization accepts the supplied `/v1` Base URL. A small authorized live call with `sensenova-6.8-flash-lite` succeeded using 256 output tokens (87 input, 99 output). At a 64-token ceiling this model returned only reasoning and length termination; this now reports `provider_output_limit` without persisting reasoning. No tenant model/pricing configuration was invented; credential is outside Git.
 - Verification: all migrations 1–21 applied and repeated through Node and psql; full `npm test` passed; final real PostgreSQL + Redis API/worker/business-runtime run **90 passed, 0 failed, 0 skipped**, including 12 native HTTP contracts, 4 connection probes and persistent dispatch concurrency/restart checks. Local HTTP fixtures are not a Shopify sandbox.
 - Remaining ledger above still applies to production ingress/worker wiring, autonomous planning, operator UI and full acceptance coverage. Migration floor is now 21. Live Shopify acceptance is pending a developer store and token; the user explicitly requested adapter and local contracts first.
+
+## Native ingress and production composition (2026-09-09)
+
+- Production API now supplies business management routes, scoped signed Chatwoot ingress and a lifecycle-managed PostgreSQL business queue consumer. Dedicated standalone business-worker deployment is still pending; no deployment was performed.
+- Classifier uses tenant BYOK, PII masking, explicit pricing, budgets and persistent trace/log transitions; outputs cannot assert verified identities or create commands. Legacy model invocations do not share its budget lock. Missing configuration fails closed.
+- Native callback contract requires bounded fresh signatures, tenant/connection/account/inbox scope and explicit message visibility. Canonical dedupe spans Agent Bot/account deliveries. Own-message recognition consults persistent command receipts, not customer-controlled markers.
+- Legacy account lookup now freezes a unique account rather than selecting the latest one. Native ingress rejects an overlapping active legacy account until explicitly switched. Full drained switching UX and migration authority remain pending.
+- New production lifecycle test uses a dedicated throwaway database and local OIDC fixture; actual queue consumption is verified without stealing other tests' jobs. No live Chatwoot/Shopify calls.
+- Remaining: automatic read/query/plan progression; mode configuration and full operator UI; callback endpoint security/evidence retrieval; assignment/status takeover details; handoff and notification recovery UX; drained legacy switching; live merchant acceptance. New conversations still default to Shadow. Do not mark the PRD complete.
+
+- Final verification for this batch: full `npm test`, `npm run typecheck` and `npm run lint` passed. Separate PostgreSQL/Redis API + worker + business-runtime integration run: **96 passed, 0 failed, 0 skipped**.

@@ -942,7 +942,7 @@ export function validateFacts(value: unknown): WorkFacts {
   if (r.missing_fields !== undefined) stringArray(r.missing_fields, 20);
   return r as WorkFacts;
 }
-function validateProposal(value: TaskProposal): void {
+export function validateProposal(value: TaskProposal): void {
   const r = object(value, [
     'kind',
     'issue_key',
