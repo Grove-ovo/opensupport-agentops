@@ -49,6 +49,8 @@ integration('connector registry: tenant isolation, CAS, audit/idempotency, route
   conversation = await service.transition(ctx(),a.id,'activate',conversation.config_version,'Scope reviewed');
   business = await service.transition(ctx(),business.id,'activate',business.config_version,'Scope reviewed');
   assert.equal(conversation.write_enabled,false); assert.equal(business.write_enabled,false);
+  assert.equal(conversation.validated_version,conversation.config_version);
+  assert.equal(business.validated_version,business.config_version);
   await service.putRoute(ctx(),routeId,{...route,expected_version:1,active:true});
   assert.equal((await service.resolveRoute(tenant,a.id,'1','order.read')).business_connection_id,business.id);
   await assert.rejects(service.resolveRoute(other,a.id,'1','order.read'),code('route_not_found'));

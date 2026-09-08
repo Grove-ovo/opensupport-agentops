@@ -22,3 +22,7 @@
 验证：类型检查通过；11 组 HTTP fixture 协议测试通过；完整默认 npm test 通过；额外开启真实 PG/Redis 的 API+Worker 46 个测试全部通过，无 skip。独立测试容器不影响既有服务。fixture 协调器不作为持久化或真实 Chatwoot/ERP 沙箱证据。
 
 边界：M1-B 仅适配器库，不等于在线链路已升级。分步 handoff 若前一步改变后续已授权快照，后续返回冲突，需核心持久化准备/恢复，不能自动重写审批快照。M1-C 固定旧连接、连接维度状态、持久化入口与执行协调器尚未完成；第二结构测试适配器及真实部署 Profile 验收待补。
+
+## 最终复核
+
+`c96d633` 为 M1-B 适配器提交。复核修正：activate 仅改变状态、不改变配置内容时，将 validated_version 同步到新的 config_version，避免活跃连接呈现过期校验版本。两类连接均增加真实 PG 断言。修正后完整 `npm test`、`npm run typecheck`、真实 PG/Redis 的 46 个 API/Worker 测试再次通过。现有未提交 ticket-service.ts DEBUG 改动、临时脚本和用户日志均未纳入本轮提交。

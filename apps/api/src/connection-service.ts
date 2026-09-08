@@ -185,7 +185,9 @@ export class PostgresConnectionService {
         }
       }
       const updated = await tx.query<StoredConnection>(`UPDATE integration_connections
-        SET status=$3,write_enabled=false,config_version=config_version+1,updated_at=now()
+        SET status=$3,write_enabled=false,
+          validated_version=CASE WHEN $3='active' THEN config_version+1 ELSE validated_version END,
+          config_version=config_version+1,updated_at=now()
         WHERE tenant_id=$1 AND id=$2 RETURNING *`,
       [ctx.tenant_id,id,action === 'activate' ? 'active' : action === 'suspend' ? 'suspended' : 'revoked']);
       return view(updated.rows[0]!);
