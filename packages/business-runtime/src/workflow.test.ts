@@ -1,0 +1,771 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import pg from 'pg';
+import type {
+  ConnectorQueryResult,
+  ConversationPlatformPort,
+  ExternalRef,
+  PlatformConversationContext,
+  SubmissionReceipt,
+} from '@opensupport/shared';
+import { WorkflowStorage } from './storage.js';
+import { WorkflowService, isNonMaterialThanks } from './service.js';
+import { WorkflowOperatorService } from './operator-service.js';
+import { WorkflowExecutor } from './executor.js';
+import { WorkflowInstructionService } from './instructions.js';
+import { BusinessWorkflowWorker } from './worker.js';
+import type {
+  AftersalesSnapshot,
+  BusinessPort,
+  BusinessProfile,
+  BusinessSubmission,
+  OperatorContext,
+  SupportEvent,
+  TaskProposal,
+} from './types.js';
+
+const integration = process.env.AGENTOPS_RUN_INTEGRATION === '1';
+const ok = <T>(data: T): ConnectorQueryResult<T> => ({
+  ok: true,
+  data,
+  observation_id: randomUUID(),
+});
+async function fixture(t: { after(fn: () => Promise<void>): void }) {
+  const pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 5,
+  });
+  t.after(() => pool.end());
+  const tenant = randomUUID(),
+    chat = randomUUID(),
+    erp = randomUUID(),
+    workId = randomUUID();
+  const ref = (
+    type: ExternalRef['resource_type'],
+    id: string,
+    connection = erp,
+  ): ExternalRef => ({
+    tenant_id: tenant,
+    connection_id: connection,
+    resource_type: type,
+    external_id: id,
+  });
+  const db = new WorkflowStorage(pool, Buffer.alloc(32, 9), 'test');
+  await pool.query(
+    'INSERT INTO tenants(id,slug,display_name) VALUES($1,$2,$3)',
+    [tenant, `test-${tenant}`, 'Workflow test'],
+  );
+  const operation: BusinessProfile['operation'] = {
+    operation: 'aftersales.request.create',
+    enabled: true,
+    contract_version: '1.0',
+    effect: 'submit_for_review',
+    idempotency: 'native_key',
+    idempotency_retention_seconds: 604800,
+    lookup: 'by_command_key',
+    callback: 'signed',
+    required_scopes: ['requests:create'],
+    completion: 'either',
+    consistency_window_seconds: 30,
+    poll_supported: true,
+    conditional_write: true,
+    limits: { timeout_ms: 5000, max_attempts: 1, max_concurrency: 1 },
+    constraints_ref: 'fixture:review-only',
+  };
+  const profile: BusinessProfile = {
+    version: '1',
+    api_version: '1',
+    operation,
+    request_kind: 'damage_review',
+    evidence_mode: 'internal_review_record',
+    requires_evidence: false,
+    allows_unknown_eligibility: false,
+    policy_version: 'test-policy',
+    semantics_evidence_ref: 'fixture:semantics',
+  };
+  for (const [id, key] of [
+    [chat, 'chatwoot'],
+    [erp, 'rest_bridge'],
+  ])
+    await pool.query(
+      `INSERT INTO integration_connections(id,tenant_id,connector_key,environment,external_instance_id,external_account_id,scope_namespace,display_name,base_url,credential_ref,config,status,write_enabled,capabilities,owner_queue) VALUES($1::uuid,$2,$3,'sandbox',$1::text,'account','test','Fixture','https://fixture.example','env:TEST_SECRET',$4,'active',true,$5,'support')`,
+      [
+        id,
+        tenant,
+        key,
+        JSON.stringify({ inbox_ids: ['inbox'] }),
+        JSON.stringify(
+          key === 'chatwoot'
+            ? [
+                { operation: 'conversation.message.create', enabled: true },
+                { operation: 'conversation.note.create', enabled: true },
+              ]
+            : [operation],
+        ),
+      ],
+    );
+  await pool.query(
+    'INSERT INTO business_connection_profiles(tenant_id,connection_id,config_version,profile,profile_hash,actor_id) VALUES($1,$2,1,$3,$4,$5)',
+    [tenant, erp, JSON.stringify(profile), 'a'.repeat(64), 'fixture'],
+  );
+  for (const op of ['order.read', 'aftersales.request.create'])
+    await pool.query(
+      'INSERT INTO integration_route_bindings(id,tenant_id,conversation_connection_id,inbox_id,store_scope_id,operation,business_connection_id,owner_queue) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+      [randomUUID(), tenant, chat, 'inbox', 'store', op, erp, 'support'],
+    );
+  await pool.query(
+    `INSERT INTO integration_identity_bindings(tenant_id,conversation_connection_id,contact_id,business_connection_id,customer_id,store_scope_id,verification_method,evidence_ref,verified_by,expires_at) VALUES($1,$2,'contact',$3,'customer','store','operator_verified','fixture:proof','fixture',now()+interval '1 day')`,
+    [tenant, chat, erp],
+  );
+  await pool.query(
+    "INSERT INTO business_conversations(tenant_id,connection_id,conversation_id,inbox_id,contact_id,owner_queue,mode,generation) VALUES($1,$2,'conversation','inbox','contact','support','assist',1)",
+    [tenant, chat],
+  );
+  await pool.query(
+    "INSERT INTO business_work_items(id,tenant_id,connection_id,conversation_id,contact_id,store_scope_id,kind,issue_key,generation,facts_ciphertext,owner_queue,next_action,due_at) VALUES($1,$2,$3,'conversation','contact','store','damage_request','damage',1,$4,'support','prepare_plan',now()+interval '1 day')",
+    [
+      workId,
+      tenant,
+      chat,
+      db.seal(tenant, `work:${workId}`, {
+        order_id: '900719925474099312345',
+        line_id: 'line',
+        quantity: 1,
+        description: 'Damaged product',
+        request_kind: 'damage_review',
+      }),
+    ],
+  );
+  const context: PlatformConversationContext = {
+    conversation_ref: ref('conversation', 'conversation', chat),
+    inbox_ref: ref('inbox', 'inbox', chat),
+    contact_ref: ref('contact', 'contact', chat),
+    channel: 'web',
+    status: 'open',
+    source_status: 'open',
+    assignee_ref: null,
+    team_ref: null,
+    can_reply: true,
+    messages: [],
+    pagination: { next_cursor: null, direction: 'before', has_more: false },
+    snapshot_ref: 'snapshot-1',
+    observed_at: new Date().toISOString(),
+    source_revision: '1',
+    completeness: 'complete',
+  };
+  const source = (type: ExternalRef['resource_type'], id: string) => ({
+    observation_id: randomUUID(),
+    source_ref: ref(type, id),
+    source_kind: 'live' as const,
+    fetched_at: new Date().toISOString(),
+    source_updated_at: null,
+    source_version: '1',
+  });
+  let submission: BusinessSubmission | null = null,
+    creates = 0,
+    messages = 0,
+    receiptStatus: SubmissionReceipt['status'] = 'applied',
+    proposals: TaskProposal[] = [];
+  const request = (): AftersalesSnapshot => ({
+    ...source('aftersales_request', 'request'),
+    request_ref: ref('aftersales_request', 'request'),
+    order_ref: ref('order', '900719925474099312345'),
+    customer_ref: ref('customer', 'customer'),
+    line_id: 'line',
+    quantity: 1,
+    request_kind: 'damage_review',
+    status: 'in_review',
+    source_status: 'PENDING_REVIEW',
+    external_request_key: submission?.external_request_key ?? null,
+    customer_visible_number: 'R-1',
+  });
+  const business = {
+    verifyOrderAccess: async () =>
+      ok({
+        status: 'authorized',
+        proof_id: 'proof',
+        order_ref: ref('order', '900719925474099312345'),
+        customer_ref: ref('customer', 'customer'),
+        expires_at: new Date(Date.now() + 60000).toISOString(),
+      }),
+    getOrder: async () =>
+      ok({
+        ...source('order', '900719925474099312345'),
+        order_ref: ref('order', '900719925474099312345'),
+        customer_ref: ref('customer', 'customer'),
+        display_number: 'O-1',
+        currency: 'USD',
+        order_status: 'open',
+        payment_status: 'paid',
+        fulfillment_status: 'fulfilled',
+        lines: [
+          {
+            order_line_ref: ref('order_line', 'line'),
+            name: 'Product',
+            sku: null,
+            purchased_quantity: 2,
+            fulfilled_quantity: 2,
+            reserved_quantity: 0,
+            available_quantity: 2,
+            source_line_mapping_ref: null,
+          },
+        ],
+      }),
+    checkEligibility: async () =>
+      ok({
+        ...source('order', '900719925474099312345'),
+        status: 'eligible',
+        available_quantity: 2,
+        reason_codes: [],
+        missing_fields: [],
+        rule_version: '1',
+      }),
+    getShipments: async () =>
+      ok({ items: [], next_cursor: null, has_more: false }),
+    findRequests: async () =>
+      ok({ items: [], next_cursor: null, has_more: false }),
+    validateRequest: async () =>
+      ok({ valid: true, missing_fields: [], unsupported_semantics: [] }),
+    createRequest: async (_ctx: unknown, input: BusinessSubmission) => {
+      creates++;
+      submission = input;
+      return {
+        command_id: input.command_id,
+        attempt_id: randomUUID(),
+        connection_id: erp,
+        status: receiptStatus,
+        resource_ref:
+          receiptStatus === 'applied'
+            ? ref('aftersales_request', 'request')
+            : null,
+        operation_ref: null,
+        external_request_key: input.external_request_key,
+        observed_at: new Date().toISOString(),
+        provider_request_id: null,
+        error: null,
+      };
+    },
+    lookupSubmission: async () =>
+      ok({
+        status: 'found_unique',
+        resource_ref: ref('aftersales_request', 'request'),
+        operation_ref: null,
+        external_request_key: submission?.external_request_key,
+        evidence_ref: null,
+        observed_at: new Date().toISOString(),
+      }),
+    getRequest: async () => ok(request()),
+  } as unknown as BusinessPort;
+  let executor: WorkflowExecutor;
+  const conversation: Pick<
+    ConversationPlatformPort,
+    'loadContext' | 'sendMessage'
+  > = {
+    loadContext: async () => ok(context),
+    sendMessage: async (ctx, cmd) =>
+      executor.execute(
+        ctx,
+        cmd,
+        cmd.visibility === 'public'
+          ? 'conversation.message.create'
+          : 'conversation.note.create',
+        async (attempt) => {
+          messages++;
+          return {
+            command_id: cmd.command_id,
+            attempt_id: attempt,
+            connection_id: chat,
+            status: 'applied',
+            resource_ref: ref('message', `m${messages}`, chat),
+            operation_ref: null,
+            external_request_key: cmd.idempotency_key,
+            observed_at: new Date().toISOString(),
+            provider_request_id: null,
+            error: null,
+          };
+        },
+      ),
+  };
+  const flow = new WorkflowService(db, {
+    business: () => business,
+    conversation: () => conversation as ConversationPlatformPort,
+    classify: async () => proposals,
+  });
+  executor = new WorkflowExecutor(flow);
+  const operator = new WorkflowOperatorService(flow),
+    instructions = new WorkflowInstructionService(operator, executor),
+    worker = new BusinessWorkflowWorker(executor, (tenant, id) =>
+      instructions.run(tenant, id),
+    );
+  const actor = (): OperatorContext => ({
+    tenant_id: tenant,
+    actor_id: 'operator',
+    roles: ['admin'],
+    idempotency_key: randomUUID(),
+    authority_expires_at: new Date(Date.now() + 3600000).toISOString(),
+  });
+  async function approve() {
+    const plan = (await operator.propose(actor(), workId, {
+      expected_revision: (await db.work(tenant, workId)).revision,
+    })) as { id: string; version: number; snapshot_hash: string };
+    const input = {
+      expected_plan_version: plan.version,
+      expected_snapshot_hash: plan.snapshot_hash,
+      decision: 'approve' as const,
+      reason: 'Verified damage evidence',
+    };
+    const result = await operator.decide(actor(), plan.id, input);
+    return { plan, input, commandId: result.command_id! };
+  }
+  return {
+    pool,
+    tenant,
+    chat,
+    erp,
+    workId,
+    db,
+    flow,
+    operator,
+    executor,
+    worker,
+    instructions,
+    actor,
+    approve,
+    context,
+    business,
+    ref,
+    request,
+    get creates() {
+      return creates;
+    },
+    get messages() {
+      return messages;
+    },
+    setReceipt: (v: SubmissionReceipt['status']) => {
+      receiptStatus = v;
+    },
+    setProposals: (v: TaskProposal[]) => {
+      proposals = v;
+    },
+    event: (value: Partial<SupportEvent> = {}): SupportEvent => ({
+      conversation_ref: ref('conversation', 'conversation', chat),
+      message_ref: ref('message', randomUUID(), chat),
+      inbox_ref: ref('inbox', 'inbox', chat),
+      contact_ref: ref('contact', 'contact', chat),
+      kind: 'message.created',
+      actor: 'customer',
+      visibility: 'public',
+      text: 'Product damaged',
+      attachments: [],
+      source_revision: '1',
+      source_timestamp: new Date().toISOString(),
+      source_status: 'open',
+      delivery_ref: randomUUID(),
+      origin_ref: null,
+      question_ref: null,
+      ...value,
+    }),
+  };
+}
+
+test('non-material thanks requires an entire plain acknowledgement', () => {
+  assert.equal(isNonMaterialThanks({ text: '谢谢！', attachments: [] }), true);
+  for (const text of [
+    '谢谢，改成两件',
+    'Thanks, cancel the order',
+    'thank you\nrefund me',
+  ])
+    assert.equal(isNonMaterialThanks({ text, attachments: [] }), false);
+});
+test(
+  'approval -> single business effect -> confirmed lookup -> durable internal/public notifications',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const { commandId } = await f.approve();
+    await f.executor.run(f.tenant, commandId);
+    assert.equal(
+      (await f.executor.get(f.tenant, commandId)).state,
+      'confirming',
+    );
+    assert.equal(f.creates, 1);
+    await f.executor.reconcile(f.tenant, commandId);
+    assert.equal(
+      (await f.executor.get(f.tenant, commandId)).state,
+      'succeeded',
+    );
+    assert.equal(
+      (
+        await f.pool.query(
+          "SELECT id FROM business_jobs WHERE tenant_id=$1 AND kind='notification'",
+          [f.tenant],
+        )
+      ).rowCount,
+      1,
+    );
+    await f.executor.notify(f.tenant, commandId);
+    await f.executor.notify(f.tenant, commandId);
+    const commands = (
+      await f.pool.query(
+        'SELECT id FROM business_commands WHERE tenant_id=$1 AND parent_command_id=$2 ORDER BY operation DESC',
+        [f.tenant, commandId],
+      )
+    ).rows;
+    assert.equal(commands.length, 2);
+    for (const c of commands) await f.executor.run(f.tenant, c.id);
+    assert.equal(f.messages, 2);
+    assert.equal(
+      (await f.db.work(f.tenant, f.workId)).resolution_code,
+      'aftersales_request_submitted',
+    );
+    await f.executor.run(f.tenant, commandId);
+    assert.equal(f.creates, 1);
+  },
+);
+test(
+  'two approval requests and workers share one authorized effect',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const a = await f.approve();
+    const again = await f.operator.decide(f.actor(), a.plan.id, a.input);
+    assert.equal(again.command_id, a.commandId);
+    await Promise.all([
+      f.executor.run(f.tenant, a.commandId),
+      f.executor.run(f.tenant, a.commandId),
+    ]);
+    assert.equal(f.creates, 1);
+  },
+);
+test(
+  'unknown submission is looked up after restart without a second create',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    f.setReceipt('outcome_unknown');
+    const { commandId } = await f.approve();
+    await f.executor.run(f.tenant, commandId);
+    assert.equal(
+      (await f.executor.get(f.tenant, commandId)).state,
+      'outcome_unknown',
+    );
+    const restarted = new WorkflowExecutor(f.flow);
+    await restarted.run(f.tenant, commandId);
+    await restarted.reconcile(f.tenant, commandId);
+    assert.equal(f.creates, 1);
+    assert.equal((await restarted.get(f.tenant, commandId)).state, 'succeeded');
+  },
+);
+test(
+  'revoked operator authority blocks an approved but unsent command',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const { commandId } = await f.approve();
+    const ctx = f.actor();
+    ctx.actor_id = 'admin-other';
+    await f.operator.revokeAuthority(ctx, 'operator');
+    await f.operator.revokeAuthority(ctx, 'operator');
+    await f.executor.run(f.tenant, commandId);
+    assert.equal(f.creates, 0);
+    assert.equal((await f.executor.get(f.tenant, commandId)).state, 'blocked');
+  },
+);
+test(
+  'a new material event prevents sending even when classifier labels it thanks',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const { commandId } = await f.approve();
+    f.setProposals([
+      {
+        kind: 'damage_request',
+        issue_key: 'damage',
+        work_item_id: f.workId,
+        intent: 'thanks',
+        facts: {},
+      },
+    ]);
+    const e = await f.flow.ingest(f.event({ text: '谢谢，请改成退款两件' }));
+    await f.flow.processEvent(f.tenant, e.event_id);
+    await f.executor.run(f.tenant, commandId);
+    assert.equal(f.creates, 0);
+  },
+);
+test(
+  'cross-conversation concurrent claim cannot approve the same order line',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    await f.approve();
+    const id = randomUUID();
+    await f.pool.query(
+      "INSERT INTO business_work_items(id,tenant_id,connection_id,conversation_id,contact_id,store_scope_id,kind,issue_key,generation,facts_ciphertext,owner_queue,next_action,due_at) SELECT $2,tenant_id,connection_id,conversation_id,contact_id,store_scope_id,kind,'second',generation,$3,owner_queue,next_action,due_at FROM business_work_items WHERE id=$1",
+      [
+        f.workId,
+        id,
+        f.db.seal(
+          f.tenant,
+          `work:${id}`,
+          f.flow.facts(await f.db.work(f.tenant, f.workId)),
+        ),
+      ],
+    );
+    const plan = (await f.operator.propose(f.actor(), id, {
+      expected_revision: 1,
+    })) as { id: string; version: number; snapshot_hash: string };
+    await assert.rejects(
+      () =>
+        f.operator.decide(f.actor(), plan.id, {
+          expected_plan_version: plan.version,
+          expected_snapshot_hash: plan.snapshot_hash,
+          decision: 'approve',
+          reason: 'test',
+        }),
+      { code: 'conflict' },
+    );
+    assert.equal(
+      (
+        await f.pool.query(
+          'SELECT id FROM business_commands WHERE tenant_id=$1',
+          [f.tenant],
+        )
+      ).rowCount,
+      1,
+    );
+  },
+);
+test(
+  'outgoing human event invalidates unsent authorization; open status never resumes',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const { commandId } = await f.approve();
+    await f.flow.ingest(f.event({ actor: 'operator' }));
+    await f.flow.ingest(
+      f.event({ actor: 'system', kind: 'conversation.status_changed' }),
+    );
+    await f.executor.run(f.tenant, commandId);
+    assert.equal(f.creates, 0);
+    assert.equal(
+      (await f.flow.conversation(await f.db.work(f.tenant, f.workId))).control,
+      'human_owned',
+    );
+  },
+);
+test(
+  'a public informational reply does not close a damage task',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const plan = (await f.operator.propose(f.actor(), f.workId, {
+      expected_revision: 1,
+      reply_text: 'We are checking your damage request.',
+    })) as { id: string; version: number; snapshot_hash: string };
+    const result = await f.operator.decide(f.actor(), plan.id, {
+      expected_plan_version: plan.version,
+      expected_snapshot_hash: plan.snapshot_hash,
+      decision: 'approve',
+      reason: 'test',
+    });
+    await f.executor.run(f.tenant, result.command_id!);
+    assert.equal(f.messages, 1);
+    assert.notEqual((await f.db.work(f.tenant, f.workId)).state, 'closed');
+  },
+);
+test(
+  'event ingress deduplicates deliveries and quarantines conflicting content',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const event = f.event();
+    const a = await f.flow.ingest(event);
+    const b = await f.flow.ingest({ ...event, delivery_ref: 'other-channel' });
+    assert.equal(a.event_id, b.event_id);
+    assert.equal(b.decision, 'duplicate');
+    const c = await f.flow.ingest({ ...event, text: 'different' });
+    assert.equal(c.decision, 'quarantined');
+    assert.equal(
+      (
+        await f.pool.query('SELECT id FROM business_jobs WHERE tenant_id=$1', [
+          f.tenant,
+        ])
+      ).rowCount,
+      1,
+    );
+  },
+);
+test(
+  'external assignment changes are caught even before its webhook arrives',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const a = await f.approve();
+    f.context.assignee_ref = f.ref('agent', 'human', f.chat);
+    await f.executor.run(f.tenant, a.commandId);
+    assert.equal(f.creates, 0);
+    assert.equal(
+      (await f.executor.get(f.tenant, a.commandId)).state,
+      'blocked',
+    );
+  },
+);
+test(
+  'ask-customer waits only after message creation, then supplements only missing facts',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const i = await f.instructions.submit(f.actor(), f.workId, {
+      expected_revision: 1,
+      action: 'ask_customer',
+      reason: 'Need description',
+      parameters: {
+        text: 'Please describe the damage.',
+        missing_fields: ['description'],
+      },
+    });
+    await f.instructions.run(f.tenant, i.id);
+    let q = (
+      await f.pool.query(
+        'SELECT * FROM business_questions WHERE tenant_id=$1',
+        [f.tenant],
+      )
+    ).rows[0];
+    assert.equal(q.state, 'pending');
+    assert.equal(q.requested_at, null);
+    await f.executor.run(f.tenant, q.command_id);
+    q = (
+      await f.pool.query(
+        'SELECT * FROM business_questions WHERE tenant_id=$1',
+        [f.tenant],
+      )
+    ).rows[0];
+    assert.equal(q.state, 'waiting');
+    assert.ok(q.message_ref);
+    f.setProposals([
+      {
+        kind: 'damage_request',
+        issue_key: 'damage',
+        work_item_id: f.workId,
+        intent: 'supplement',
+        facts: { description: 'Broken glass', quantity: 2 },
+      },
+    ]);
+    const e = await f.flow.ingest(f.event({ text: 'Broken glass' }));
+    await f.flow.processEvent(f.tenant, e.event_id);
+    assert.equal(f.flow.facts(await f.db.work(f.tenant, f.workId)).quantity, 1);
+    await f.instructions.run(f.tenant, i.id);
+    const status = (
+      await f.pool.query(
+        'SELECT * FROM business_instructions WHERE tenant_id=$1 AND id=$2',
+        [f.tenant, i.id],
+      )
+    ).rows[0];
+    assert.equal(status.state, 'completed');
+    assert.equal(status.checkpoint, 'facts_ready');
+    assert.equal(f.creates, 0);
+  },
+);
+test(
+  'read-only human instruction preserves ownership and has no automatic reply',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    await f.pool.query(
+      "UPDATE business_conversations SET control='human_owned' WHERE tenant_id=$1",
+      [f.tenant],
+    );
+    const i = await f.instructions.submit(f.actor(), f.workId, {
+      expected_revision: 1,
+      action: 'query_facts',
+      reason: 'Check current facts',
+      parameters: {},
+    });
+    await f.instructions.run(f.tenant, i.id);
+    assert.equal(
+      (await f.flow.conversation(await f.db.work(f.tenant, f.workId))).control,
+      'human_owned',
+    );
+    assert.equal(f.messages, 0);
+    assert.equal(f.creates, 0);
+  },
+);
+test(
+  'instruction rejects arbitrary tools and client approval fields',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    await assert.rejects(
+      () =>
+        f.instructions.submit(f.actor(), f.workId, {
+          expected_revision: 1,
+          action: 'query_facts',
+          reason: 'Check',
+          parameters: { url: 'https://erp.example/refund', approved: true },
+        }),
+      { code: 'invalid_schema' },
+    );
+  },
+);
+test(
+  'expired sending lease recovers through reconciliation without another write',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const a = await f.approve();
+    await f.executor.run(f.tenant, a.commandId);
+    await f.pool.query(
+      "UPDATE business_commands SET state='sending',lease_until=now()-interval '1 minute' WHERE id=$1",
+      [a.commandId],
+    );
+    await f.worker.maintain();
+    await f.executor.run(f.tenant, a.commandId);
+    assert.equal(
+      (await f.executor.get(f.tenant, a.commandId)).state,
+      'outcome_unknown',
+    );
+    await f.executor.reconcile(f.tenant, a.commandId);
+    assert.equal(f.creates, 1);
+    assert.equal(
+      (await f.executor.get(f.tenant, a.commandId)).state,
+      'succeeded',
+    );
+  },
+);
+test(
+  'revoked identity and shadow mode independently prevent writes',
+  { skip: !integration },
+  async (t) => {
+    const f = await fixture(t);
+    const a = await f.approve();
+    await f.pool.query(
+      'UPDATE integration_identity_bindings SET revoked_at=now() WHERE tenant_id=$1',
+      [f.tenant],
+    );
+    await f.executor.run(f.tenant, a.commandId);
+    assert.equal(f.creates, 0);
+    await f.pool.query(
+      "UPDATE business_conversations SET mode='shadow' WHERE tenant_id=$1",
+      [f.tenant],
+    );
+    await assert.rejects(
+      () =>
+        f.operator.propose(f.actor(), f.workId, {
+          expected_revision: 0,
+          reply_text: 'test',
+        }),
+      { code: 'invalid_schema' },
+    );
+    const work = await f.db.work(f.tenant, f.workId);
+    await assert.rejects(
+      () =>
+        f.operator.propose(f.actor(), f.workId, {
+          expected_revision: work.revision,
+          reply_text: 'test',
+        }),
+      { code: 'shadow_write_disabled' },
+    );
+    assert.equal(f.messages, 0);
+  },
+);

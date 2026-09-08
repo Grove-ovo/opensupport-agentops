@@ -19,7 +19,8 @@
     { "path": "../../packages/tools" },
     { "path": "../../packages/retrieval" },
     { "path": "../../packages/rag" },
-    { "path": "../../packages/guardrails" }
+    { "path": "../../packages/guardrails" },
+    { "path": "../../packages/business-runtime" }
   ],
   "include": ["src/**/*.ts"]
 }

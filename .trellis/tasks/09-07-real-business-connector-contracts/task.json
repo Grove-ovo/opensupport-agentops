@@ -20,7 +20,8 @@
   "subtasks": [],
   "children": [
     "09-07-business-connector-baseline",
-    "09-08-connector-foundation"
+    "09-08-connector-foundation",
+    "09-08-business-workflow-runtime"
   ],
   "parent": "09-01-agent-runtime-business-productization",
   "relatedFiles": [],

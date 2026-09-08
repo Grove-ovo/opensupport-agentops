@@ -421,6 +421,7 @@ export interface AppDependencies {
   chatwootIngress?: ChatwootIngressHandler;
   operations?: OperationsService;
   connections?: import('./connection-routes.js').ConnectionManagement;
+  business?: import('./business-routes.js').BusinessManagement;
 }
 
 export interface OperatorPrincipal {

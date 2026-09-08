@@ -20,6 +20,7 @@
     { "path": "./packages/runtime-control" },
     { "path": "./packages/approvals" },
     { "path": "./packages/runtime-orchestrator" },
-    { "path": "./packages/eval" }
+    { "path": "./packages/eval" },
+    { "path": "./packages/business-runtime" }
   ]
 }
