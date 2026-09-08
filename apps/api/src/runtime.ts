@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import { PostgresConnectionService } from './connection-service.js';
+import { createConnectionProbe } from './connection-probe.js';
 import { buildApp } from './app.js';
 import type { ApiConfig } from './config.js';
 import { createPostgresPool } from './database.js';
@@ -51,6 +53,7 @@ export async function createRuntimeApp(config: ApiConfig): Promise<FastifyInstan
         buildVersion: config.buildVersion,
         operatorAccess: new OidcOperatorAccess(config.operatorAuth),
         chatwootIngress: ticketService,
+        connections: new PostgresConnectionService(pool, createConnectionProbe(secrets, config.chatwootUrlPolicy), config.chatwootUrlPolicy),
         operations: new PostgresOperationsService(
           pool,
           secrets,

@@ -2,8 +2,8 @@
   "id": "real-business-connector-contracts",
   "name": "real-business-connector-contracts",
   "title": "真实业务链路与外部连接协议 PRD",
-  "description": "定义破损商品售后申请的真实查询、审批、执行与结果回写闭环，补全会话平台和业务系统契约；v1.1 增补业务分流、人工指令与恢复、任务生命周期三张规则表及 Shopify/ERPNext 首测选型建议。本次只交付需求与验收附件。",
-  "status": "planning",
+  "description": "定义破损商品售后申请的真实查询、审批、执行与结果回写闭环，补全会话平台和业务系统契约；v1.1 增补业务分流、人工指令与恢复、任务生命周期三张规则表及 Shopify/ERPNext 首测选型建议。2026-09-08 用户授权按 M1～M4 开发并管理 Git；当前 M1-A 实施。",
+  "status": "in_progress",
   "dev_type": null,
   "scope": null,
   "package": null,
@@ -19,7 +19,8 @@
   "pr_url": null,
   "subtasks": [],
   "children": [
-    "09-07-business-connector-baseline"
+    "09-07-business-connector-baseline",
+    "09-08-connector-foundation"
   ],
   "parent": "09-01-agent-runtime-business-productization",
   "relatedFiles": [],

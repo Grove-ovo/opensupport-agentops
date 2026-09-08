@@ -73,7 +73,7 @@ Environment:
 | `REDIS_URL` | Yes | Redis URL; no implicit production fallback |
 | `HOST` | No | Defaults to `0.0.0.0` |
 | `PORT` | No | Integer `1..65535`, default `8080` |
-| `AGENTOPS_REQUIRED_MIGRATION` | No | Readiness floor, default `18` |
+| `AGENTOPS_REQUIRED_MIGRATION` | No | Readiness floor, default `19` |
 | `AGENTOPS_DEDUPE_TTL_SECONDS` | No | `60..604800`, default `86400` |
 | `AGENTOPS_SHUTDOWN_TIMEOUT_MS` | No | `1000..120000` |
 

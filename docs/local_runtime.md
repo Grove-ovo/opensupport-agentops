@@ -67,7 +67,7 @@ npm run db:migrate
 ```
 
 The command applies the complete ordered migration chain from
-`0001_phase1_foundation.sql` through `0018_mode_decision_reason_risk_handoff.sql`.
+`0001_phase1_foundation.sql` through `0019_connector_foundation.sql`.
 
 Production-style environments can run the same ordered chain without `psql`:
 
@@ -172,7 +172,7 @@ POST http://localhost:8080/api/v1/chatwoot/agent-bot/:tenantId
 POST http://localhost:8080/api/v1/chatwoot/webhooks/:tenantId
 ```
 
-Readiness returns `503` until PostgreSQL, Redis, and migration version 18 are
+Readiness returns `503` until PostgreSQL, Redis, and migration version 19 are
 available. The process handles `SIGINT` and `SIGTERM` by closing HTTP,
 PostgreSQL, and Redis connections.
 

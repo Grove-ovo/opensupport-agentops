@@ -1,0 +1,5 @@
+{"file":".trellis/spec/infra/phase-6a-api-storage-runtime.md","reason":"数据库与迁移契约"}
+{"file":".trellis/spec/infra/phase-7a-operator-access.md","reason":"租户、管理员及 CSRF"}
+{"file":".trellis/spec/integrations/phase-6b-chatwoot-llm-e2e.md","reason":"既有 Chatwoot 兼容和边界"}
+{"file":".trellis/tasks/09-07-real-business-connector-contracts/contracts/system-interaction.md","reason":"通用连接、作用域和执行规则"}
+{"file":".trellis/tasks/09-07-real-business-connector-contracts/contracts/conversation-platform.md","reason":"目标会话端口"}

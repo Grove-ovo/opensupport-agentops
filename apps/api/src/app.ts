@@ -13,6 +13,7 @@ import type {
   ReadinessStatus,
 } from './contracts.js';
 import { registerChatwootRoutes } from './chatwoot-routes.js';
+import { registerConnectionRoutes } from './connection-routes.js';
 import { registerOperationsRoutes } from './operations-routes.js';
 import { MetricsRegistry } from './metrics.js';
 import { OperatorAccessError } from './operator-auth.js';
@@ -157,6 +158,11 @@ export function buildApp(
   app.get('/metrics', async (_request, reply) =>
     reply.type('text/plain; version=0.0.4; charset=utf-8').send(metrics.render()),
   );
+
+  if (dependencies.connections) {
+    const connections = dependencies.connections;
+    void app.register(async (scope) => registerConnectionRoutes(scope, connections, dependencies.operatorAccess));
+  }
 
   void app.register(async (scope) => {
     scope.addHook(

@@ -1,3 +1,4 @@
+export * from './connectors.js';
 export type {
   CanonicalInboundEvent,
   CanonicalInboundEventSource,

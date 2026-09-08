@@ -420,6 +420,7 @@ export interface AppDependencies {
   closeDependencies?: boolean;
   chatwootIngress?: ChatwootIngressHandler;
   operations?: OperationsService;
+  connections?: import('./connection-routes.js').ConnectionManagement;
 }
 
 export interface OperatorPrincipal {
