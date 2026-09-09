@@ -909,3 +909,18 @@ test(
     assert.equal(f.creates, 0);
   },
 );
+
+test('mode changes require configuration authority and invalidate old grants without restoring bot ownership', {skip:!integration}, async t=>{
+  const f=await fixture(t),approved=await f.approve();
+  const work=await f.db.work(f.tenant,f.workId),conv=await f.flow.conversation(work);
+  const input={expected_revision:work.revision,expected_conversation_revision:conv.revision,mode:'shadow' as const,reason:'Observe only'};
+  await assert.rejects(f.operator.setMode({...f.actor(),roles:['conversation.control']},f.workId,input),/forbidden/);
+  await assert.rejects(f.operator.setMode(f.actor(),f.workId,{...input,expected_conversation_revision:'0'}),/version_conflict/);
+  const ctx=f.actor();await f.operator.setMode(ctx,f.workId,input);await f.operator.setMode(ctx,f.workId,input);
+  await f.executor.run(f.tenant,approved.commandId);assert.equal(f.creates,0);
+  const current=await f.db.work(f.tenant,f.workId);
+  await f.operator.control(f.actor(),f.workId,{expected_revision:current.revision,action:'take_over',reason:'Operator takes responsibility'});
+  const owned=await f.flow.conversation(current),latest=await f.db.work(f.tenant,f.workId);
+  await f.operator.setMode(f.actor(),f.workId,{...input,expected_revision:latest.revision,expected_conversation_revision:owned.revision,mode:'assist'});
+  assert.equal((await f.flow.conversation(current)).control,'human_owned');
+});

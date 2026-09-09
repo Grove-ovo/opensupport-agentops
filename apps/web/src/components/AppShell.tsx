@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { id: 'overview', labelKey: 'nav.overview', icon: Gauge },
   { id: 'traces', labelKey: 'nav.traces', icon: Activity },
   { id: 'approvals', labelKey: 'nav.approvals', icon: CheckSquare },
+  { id: 'work-items', labelKey: 'nav.work-items', icon: CheckSquare },
   { id: 'releases', labelKey: 'nav.releases', icon: Rocket },
   { id: 'knowledge', labelKey: 'nav.knowledge', icon: BookOpen },
   { id: 'tools', labelKey: 'nav.tools', icon: ShieldQuestion },

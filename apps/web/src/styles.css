@@ -257,3 +257,25 @@ main { padding: 24px 28px 42px; }
   .dialog-backdrop { padding: 0; align-items: end; }
   .confirm-dialog { width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 6px 6px 0 0; }
 }
+
+.business-layout { display: grid; grid-template-columns: minmax(280px, 0.85fr) minmax(360px, 1.2fr); gap: 16px; align-items: start; }
+.business-layout > *, .business-detail-body > * { min-width: 0; }
+.business-detail-body { padding: 16px; display: grid; gap: 18px; }
+.business-detail-body label { display: grid; gap: 6px; margin-bottom: 10px; font-size: 12px; }
+.business-detail-body fieldset { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 4px; }
+.business-detail-body legend { padding: 0 4px; font-weight: 600; font-size: 12px; }
+.business-detail-body textarea { min-height: 100px; width: 100%; resize: vertical; }
+.business-detail-body input, .business-detail-body select { width: 100%; min-width: 0; }
+.business-detail-body dd, .business-record, .business-hash { overflow-wrap: anywhere; }
+.business-controls, .business-status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.business-record { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.business-record > strong { margin-right: 8px; }
+.business-record p { margin: 6px 0; }
+.business-plan { display: grid; gap: 12px; padding-top: 12px; }
+.business-plan blockquote { margin: 0; padding: 12px; background: var(--teal-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.business-notice { padding: 12px; border-left: 3px solid var(--teal); background: var(--teal-soft); font-size: 12px; line-height: 1.6; }
+.business-caption { padding: 0 12px 12px; font-size: 11px; }
+.business-detail .confirm-dialog { max-height: 90vh; overflow-y: auto; }
+@media (max-width: 1000px) { .business-layout { grid-template-columns: minmax(0, 1fr); } }
+.business-detail-body input, .business-detail-body select, .business-detail-body textarea { min-height: 36px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; font: inherit; background: var(--panel); }
+.business-detail-body input:focus, .business-detail-body select:focus, .business-detail-body textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; }

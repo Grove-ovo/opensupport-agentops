@@ -12,6 +12,7 @@ import { ReleasesView } from './views/ReleasesView.js';
 import { SettingsView } from './views/SettingsView.js';
 import { ToolRiskView } from './views/ToolRiskView.js';
 import { TracesView } from './views/TracesView.js';
+import { WorkItemsView } from './views/WorkItemsView.js';
 
 export function App() {
   return (
@@ -111,6 +112,7 @@ function AuthenticatedApp({
     overview: <OverviewView tenantId={tenantId} />,
     traces: <TracesView tenantId={tenantId} />,
     approvals: <ApprovalsView tenantId={tenantId} />,
+    'work-items': <WorkItemsView key={tenantId} tenantId={tenantId} principal={session.principal} />,
     releases: <ReleasesView tenantId={tenantId} />,
     knowledge: <PolicyKBView tenantId={tenantId} />,
     tools: <ToolRiskView tenantId={tenantId} />,

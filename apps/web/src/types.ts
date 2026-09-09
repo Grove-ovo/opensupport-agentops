@@ -2,10 +2,40 @@ export type ViewName =
   | 'overview'
   | 'traces'
   | 'approvals'
+  | 'work-items'
   | 'releases'
   | 'knowledge'
   | 'tools'
   | 'settings';
+
+export interface BusinessWork {
+  id:string;tenant_id:string;kind:string;state:string;revision:number;conversation_id:string;
+  connection_id:string;owner_queue:string;owner_user:string|null;next_action:string;reason_code:string|null;due_at:string;
+  pending_action_kind:string|null;
+  facts:{order_locator?:string;order_id?:string;line_id?:string;quantity?:number;description?:string;
+    request_kind?:'damage_review'|'return_request';resolution_preference?:'review_only'|'refund'|'replacement';
+    evidence_ids?:string[];missing_fields?:string[];
+    query_result?:{order:{display_number:string;order_status:string;payment_status:string;fulfillment_status:string;fetched_at:string;
+      lines:{order_line_ref:{external_id:string};name:string;purchased_quantity:number;available_quantity:number|null}[]};
+      shipments:{status:string;tracking_masked?:string|null}[]}};
+}
+export interface BusinessPlan {
+  id:string;version:number;kind:string;state:string;snapshot_hash:string;expires_at:string;
+  snapshot:{target_connection_id:string;store_scope_id:string;policy_version:string;reply_text:string|null;notification_template:string|null;
+    execution_origin:string;evidence_hashes:Record<string,string>;
+    draft:null|{order_id:string;customer_id:string;request_kind:string;description:string;resolution_preference:string;
+      items:{order_line_id:string;quantity:number}[];evidence:{attachment_id:string;sha256:string}[]}};
+}
+export interface BusinessDetail {
+  work:BusinessWork;
+  conversation:{mode:string;control:string;revision:string};
+  plans:Omit<BusinessPlan,'snapshot'>[];
+  commands:{id:string;operation:string;state:string;reason_code:string|null;
+    receipt:null|{resource_ref?:{external_id:string}|null}}[];
+  instructions:{id:string;action:string;state:string;checkpoint:string;reason_code:string|null}[];
+  questions:{id:string;missing_fields:string[];state:string;requested_at:string|null;deadline_at:string|null}[];
+  tracking:{id:string;state:string;next_poll_at?:string}[];
+}
 
 export interface Page<T> {
   items: T[];

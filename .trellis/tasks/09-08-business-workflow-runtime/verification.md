@@ -71,3 +71,10 @@ The PRD remains **in progress**. The durable core, native adapters, scoped ingre
 - Remaining: automatic read/query/plan progression; mode configuration and full operator UI; callback endpoint security/evidence retrieval; assignment/status takeover details; handoff and notification recovery UX; drained legacy switching; live merchant acceptance. New conversations still default to Shadow. Do not mark the PRD complete.
 
 - Final verification for this batch: full `npm test`, `npm run typecheck` and `npm run lint` passed. Separate PostgreSQL/Redis API + worker + business-runtime integration run: **96 passed, 0 failed, 0 skipped**.
+
+## Business task console and guarded mode control (2026-09-09)
+
+- Added localized Business tasks navigation, state-filtered list, task detail, queried facts, immutable plan review, confirmations, facts/proposal/control actions, command/question/instruction states and unknown-result reconciliation. CSRF and server roles remain authoritative; same confirmed action retries preserve the idempotency key and reviewed plan hash/version. Stale records block mutations; tenant changes remount the view.
+- Added configuration-manager-only conversation mode endpoint with task/conversation CAS. Mode changes invalidate old approvals, preserve human ownership and require active runtime policy for Auto. Closed observations do not reopen implicitly.
+- UI does not yet include complete connector onboarding, image upload/review, question composition, lifecycle/merge or notification recovery. Native ingress guide now links the console while retaining those gaps. Automatic read/plan progression is still pending.
+- Final checks: full `npm test`, TypeScript, Vite production build, locale parity and lint passed. Vitest **11 passed**; full desktop/mobile Playwright **12 passed**; separate PostgreSQL/Redis API + worker + business-runtime integration **97 passed, 0 failed, 0 skipped**. Screenshots are under ignored `apps/web/test-results/`.

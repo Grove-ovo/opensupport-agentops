@@ -16,6 +16,9 @@ import type {
   ToolManifestEntry,
   Trace,
   TraceDetail,
+  BusinessWork,
+  BusinessDetail,
+  BusinessPlan,
 } from './types.js';
 
 let csrfToken: string | null = null;
@@ -31,6 +34,13 @@ export class ApiError extends Error {
 }
 
 export const api = {
+  workItems:(tenant:string,state='')=>request<BusinessWork[]>(`/api/v1/work-items?${new URLSearchParams({tenant_id:tenant,...(state?{state}:{})})}`),
+  workItem:(tenant:string,id:string)=>request<BusinessDetail>(businessPath(tenant,id)),
+  businessPlan:(tenant:string,id:string,plan:string)=>request<BusinessPlan>(businessPath(tenant,id,`/plans/${encodeURIComponent(plan)}`)),
+  businessAction:(tenant:string,id:string,action:'facts'|'plans'|'control'|'transition'|'instructions'|'mode',body:Record<string,unknown>,key:string)=>
+    request<unknown>(businessPath(tenant,id,`/${action}`),{method:action==='facts'?'PATCH':'POST',body:JSON.stringify(body),headers:{'idempotency-key':key}}),
+  businessDecision:(tenant:string,id:string,plan:string,input:{expected_plan_version:number;expected_snapshot_hash:string;decision:'approve'|'reject';reason:string},key:string)=>
+    request<unknown>(businessPath(tenant,id,`/plans/${encodeURIComponent(plan)}/decision`),{method:'POST',body:JSON.stringify(input),headers:{'idempotency-key':key}}),
   session: async () => {
     const session = await request<AuthSession>('/api/v1/auth/session');
     csrfToken = session.csrf_token;
@@ -172,6 +182,10 @@ export const api = {
       { method: 'POST', body: JSON.stringify(input) },
     ),
 };
+
+function businessPath(tenant:string,id:string,suffix='') {
+  return `/api/v1/work-items/${encodeURIComponent(id)}${suffix}?${new URLSearchParams({tenant_id:tenant})}`;
+}
 
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(url, {

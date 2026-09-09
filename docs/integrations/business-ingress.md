@@ -22,7 +22,7 @@ Both entry channels share the same canonical conversation/message/kind/revision 
 
 The API now mounts authenticated work-item, plan, instruction and business-profile routes, and consumes the durable business queue after startup. Each API instance may consume jobs using PostgreSQL leases and the separate effect fences. The existing Redis monitor worker remains a different queue consumer; a dedicated business-worker process has not been split out. Shutdown stops polling, waits for the current iteration and then closes dependencies.
 
-New conversations default to **Shadow**. Operator-facing mode configuration, autonomous plan generation and a complete task UI remain in progress. The current path can classify and retain task records; exposing APIs does not mean all P0 actions have a finished user flow.
+New conversations default to **Shadow**. The [task console](./business-console.md) provides guarded mode configuration and plan review; autonomous plan generation and the remaining operator flows are still in progress. The current path can classify and retain task records; exposing APIs does not mean all P0 actions have a finished user flow.
 
 Classification reads the tenant's active encrypted BYOK config, masks customer text, checks configured pricing/budgets and writes trace transitions and LLM call logs. Missing model config, prices or provider output fail closed. The classifier can propose only a task category and explicit customer facts; it cannot supply verified order/customer IDs, evidence IDs, approvals or execution commands. It has no ERP tools. Tenant budget checks and call logs are serialized among these classifiers; the legacy LLM pipeline does not participate in that lock, so this is not a shared system-wide budget reservation mechanism.
 

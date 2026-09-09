@@ -21,6 +21,31 @@ import { validateBusinessProfile } from './bridge.js';
 import type { BusinessProfile } from './types.js';
 export class WorkflowOperatorService {
   constructor(readonly flow: WorkflowService) {}
+  async setMode(ctx: OperatorContext, workId: string, input: {
+    expected_revision:number;expected_conversation_revision:string;mode:'shadow'|'assist'|'auto';reason:string;
+  }) {
+    integer(input.expected_revision,1);
+    text(input.expected_conversation_revision);text(input.reason,1000);
+    choice(input.mode,['shadow','assist','auto']);
+    return this.flow.db.operator(ctx,'conversation.mode',workId,input,'connections.manage',async tx=>{
+      const work=await this.flow.db.work(ctx.tenant_id,workId,tx);
+      this.version(work,input.expected_revision);
+      const conv=await this.flow.conversation(work,tx);
+      if(conv.revision!==input.expected_conversation_revision)throw new BusinessError('version_conflict');
+      const c=await this.flow.connection(ctx.tenant_id,work.connection_id,tx);
+      if(c.status!=='active')throw new BusinessError('connection_inactive',403);
+      if(input.mode==='auto'){
+        const policy=await tx.query('SELECT id FROM runtime_mode_configs WHERE tenant_id=$1 AND is_active',[ctx.tenant_id]);
+        if(policy.rows.length!==1)throw new BusinessError('runtime_config_unavailable',403);
+      }
+      if(conv.mode!==input.mode){
+        await this.flow.controlInTransaction(tx,conv,conv.control,'mode_changed');
+        await tx.query('UPDATE business_conversations SET mode=$4 WHERE tenant_id=$1 AND connection_id=$2 AND conversation_id=$3',
+          [ctx.tenant_id,work.connection_id,work.conversation_id,input.mode]);
+      }
+      return {work_item_id:workId,mode:input.mode,control:conv.control};
+    });
+  }
   async reviseFacts(
     ctx: OperatorContext,
     id: string,

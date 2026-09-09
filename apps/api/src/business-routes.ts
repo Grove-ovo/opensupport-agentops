@@ -179,6 +179,11 @@ export async function registerBusinessRoutes(
       reason: text(b.reason, 1000),
     });
   });
+  app.post<Scoped>('/api/v1/work-items/:id/mode', async r=>{
+    const b=body(r,['expected_revision','expected_conversation_revision','mode','reason']);
+    return services.operator.setMode(context(r),r.params.id,{expected_revision:integer(b.expected_revision,1),
+      expected_conversation_revision:text(b.expected_conversation_revision),mode:choice(b.mode,['shadow','assist','auto']),reason:text(b.reason,1000)});
+  });
   app.post<Scoped>('/api/v1/work-items/:id/transition', async (r) => {
     const b = body(r, [
       'expected_revision',

@@ -45,6 +45,7 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({
         json: {
           active_conversations: 184,
+          human_owned_conversations: 0,
           auto_rate: 67.4,
           approval_backlog: 7,
           p95_latency_ms: 930,
