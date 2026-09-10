@@ -1,6 +1,6 @@
 # Shopify native connector — first business adapter
 
-Selected by the user on 2026-09-08. The implementation pins GraphQL Admin API **2026-07** and the initial scenario is a **damaged-item return request awaiting merchant review**. On 2026-09-10, a real development store passed authentication and scope checks, and its return-reason taxonomy was queried. Order access remains blocked by protected-customer-data configuration; no remote return was created and end-to-end acceptance remains pending.
+Selected by the user on 2026-09-08. The implementation pins GraphQL Admin API **2026-07** and the initial scenario is a **damaged-item return request awaiting merchant review**. On 2026-09-10, a real development store passed authentication and order/return scope checks, and its return-reason taxonomy was queried. After protected-data configuration, order lines and fulfillment/returnability queries became readable. Customer ownership remains blocked by missing `read_customers`; the available order is unfulfilled with no returnable lines. No remote return was created and end-to-end acceptance remains pending.
 
 ## Capability boundary
 
@@ -22,7 +22,7 @@ When a Return ID is captured, the connector retrieves that resource independentl
 
 ## Connection setup for a development store
 
-1. Create a Shopify development store and an app with at least `read_orders`, `read_returns`; submitting a reviewed request additionally requires `write_returns`. Verify protected customer-data access for that app.
+1. Create a Shopify development store and an app with at least `read_orders`, `read_customers`, `read_returns`; submitting a reviewed request additionally requires `write_returns`. `read_customers` is needed even for `order.customer { id }` because ownership verification uses that field. Verify protected customer-data access for that app.
 2. Use the exact `https://<shop>.myshopify.com` origin, pin `api_version` to `2026-07`, and configure the exact `gid://shopify/Shop/...` account ID. Set `external_instance_id` to the shop hostname and `scope_namespace` to that same Shop GID; arbitrary aliases cannot create a second registry identity for the same shop. Add this host to the connector allowlist.
 3. Provision a tenant-scoped credential reference under `AGENTOPS_CONNECTOR_<TENANT_UUID_WITHOUT_DASHES_UPPERCASE>_<NAME>`.
 4. Configure an inactive inbox/store route, run connection validation, then activate. The read-only GraphQL probe checks Shop GID, domain and read scopes; validation never enables writes.
@@ -36,9 +36,11 @@ API queue composition and business-task review UI are implemented. Onboarding, c
 
 - Install the Dev Dashboard app on the development store. For an app and store in the same organization, exchange local Client ID/secret using the client-credentials grant. Tokens expire; a local token file is test setup material, not an automatic production refresh mechanism. Never commit credentials or token responses.
 - Publish the required scopes and approve the changed permissions in the store, then obtain a fresh token and inspect `currentAppInstallation.accessScopes`. An installed app can authenticate with no scopes.
+- Minimum scopes for the complete return-request scenario: `read_orders,read_customers,read_returns,write_returns`. Connection validation requires all three read scopes before exposing read operations. Test-order creation/fulfillment permissions are separate from the runtime's return-request capability.
 - Configure **API access requests → Protected customer data access** for the app. Orders themselves are protected data, even if the query omits names and addresses. Development-store-only apps can test after selecting the data/fields and saving; production review is not required for this test. Shopify requires a distribution method before requesting this access; select it according to the app's intended distribution.
 - First enable the protected customer-data category needed for orders. Request identifiable fields such as email only if actually used. Email matching is not trusted order-ownership authorization.
 - Check a minimal real order query separately from `shop`/scope probes. HTTP 200 with GraphQL `ACCESS_DENIED` is not a passed business read. Missing data access must not trigger test-order creation or return submission.
+- Inspect field-level errors even when order lines are returned: an unreadable `customer` field can be null because `read_customers` is missing, not because the order is a guest checkout. Never establish ownership from that partial response. Test the actual ownership query, fulfilled line mapping and returnable quantity before preparing an executable plan.
 
 References: [Dev Dashboard installation and scope updates](https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard), [client credentials](https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant), [protected customer data for development stores](https://shopify.dev/docs/apps/launch/protected-customer-data).
 

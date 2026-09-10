@@ -244,6 +244,7 @@ function fixture() {
           currentAppInstallation: {
             accessScopes: [
               { handle: 'read_orders' },
+              { handle: 'read_customers' },
               { handle: 'read_returns' },
             ],
           },

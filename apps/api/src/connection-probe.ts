@@ -76,7 +76,11 @@ export function createConnectionProbe(
           deadline_at: new Date(Date.now() + 5000).toISOString(),
           auth_context_ref: 'service:connection-probe',
         });
-        if (!scopes.includes('read_orders') || !scopes.includes('read_returns'))
+        if (
+          !['read_orders', 'read_customers', 'read_returns'].every((scope) =>
+            scopes.includes(scope),
+          )
+        )
           return fail('permission_denied');
         return {
           healthy: true,

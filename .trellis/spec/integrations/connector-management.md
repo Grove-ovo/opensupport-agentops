@@ -65,6 +65,14 @@ probe does not prove that Orders are readable; HTTP 200 can contain GraphQL
 `ACCESS_DENIED`. Keep the remote workflow unverified until a real order read
 passes. See [Shopify setup](../../../docs/integrations/shopify-v1.md).
 
+The native read probe requires `read_orders`, `read_customers`, and `read_returns`.
+The adapter's ownership query `order { customer { id } }` requires
+`read_customers`, even when no email/name is requested. Missing any required read
+scope returns `{ healthy: false, code: 'permission_denied', operations: [] }`.
+Tests must remove each read scope independently while retaining write scopes to
+prove an unusable connection is never certified. A partial GraphQL response with
+an errored/null customer is not proof of a guest order or verified ownership.
+
 For damage requests, validate the profile-selected reason's exact ID, non-deleted
 state and exact handle. Accept `damaged` from the documented example and
 `damaged-or-defective` observed on the live 2026-07 endpoint. Do not infer handles

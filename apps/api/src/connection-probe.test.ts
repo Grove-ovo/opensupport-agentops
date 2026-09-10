@@ -167,6 +167,7 @@ test('Shopify read probe verifies GID shop identity, domain and required scopes 
       currentAppInstallation: {
         accessScopes: [
           { handle: 'read_orders' },
+          { handle: 'read_customers' },
           { handle: 'read_returns' },
           { handle: 'write_returns' },
         ],
@@ -190,10 +191,16 @@ test('Shopify read probe verifies GID shop identity, domain and required scopes 
     code: 'shopify_scope_verified',
     operations: ['order.read', 'shipment.read', 'aftersales.read'],
   });
-  payload.data.currentAppInstallation.accessScopes = [
-    { handle: 'read_orders' },
-  ];
-  assert.equal((await probe(native)).healthy, false);
+  for (const missing of ['read_orders', 'read_customers', 'read_returns']) {
+    payload.data.currentAppInstallation.accessScopes = [
+      'read_orders', 'read_customers', 'read_returns', 'write_returns',
+    ].filter((scope) => scope !== missing).map((handle) => ({ handle }));
+    assert.deepEqual(await probe(native), {
+      healthy: false,
+      code: 'permission_denied',
+      operations: [],
+    });
+  }
   assert.equal(
     (
       await probe({
