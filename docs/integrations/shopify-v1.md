@@ -1,6 +1,6 @@
 # Shopify native connector — first business adapter
 
-Selected by the user on 2026-09-08. The implementation pins GraphQL Admin API **2026-07** and the initial scenario is a **damaged-item return request awaiting merchant review**. Local contract tests are implemented; no Shopify development store or token has been supplied, so remote acceptance remains pending.
+Selected by the user on 2026-09-08. The implementation pins GraphQL Admin API **2026-07** and the initial scenario is a **damaged-item return request awaiting merchant review**. On 2026-09-10, a real development store passed authentication and scope checks, and its return-reason taxonomy was queried. Order access remains blocked by protected-customer-data configuration; no remote return was created and end-to-end acceptance remains pending.
 
 ## Capability boundary
 
@@ -8,7 +8,7 @@ Selected by the user on 2026-09-08. The implementation pins GraphQL Admin API **
 - Write: `returnRequest` only. Never `returnCreate`, `returnApproveRequest`, refund, restocking, fulfillment or payment mutations.
 - A return is the intent to ship an item back. It is not a general refund-only aftersales case. Facts and approval must explicitly use `return_request`.
 - One order line must map to exactly one returnable fulfillment line with enough quantity. Split/ambiguous mappings and incomplete pages block submission.
-- The selected ReturnReasonDefinition must be retrieved, have handle `damaged`, and not be deleted.
+- The selected ReturnReasonDefinition must be retrieved by the approved profile's exact ID, have handle `damaged` (documentation example) or `damaged-or-defective` (observed live 2026-07 taxonomy), and not be deleted. Other handles, including lookalike prefixes, fail closed. Never assume an example reason ID applies to a merchant.
 - The approved description is forwarded exactly, up to 300 characters. No silent truncation.
 - Shopify's native input does not carry this application's images. This profile supports only explicitly permitted `internal_review_record` evidence. External attachment requirements block the scenario.
 
@@ -20,7 +20,7 @@ Before the mutation, the core verifies the live grant and frozen arguments, then
 
 When a Return ID is captured, the connector retrieves that resource independently and checks customer, order, line, quantity and request kind. The local command association is retained separately from vendor data. If the response is lost before capturing an ID, a similar return is not proof of success: the command remains unknown and needs merchant reconciliation. No automatic re-create is permitted.
 
-## Connection setup for a future development store
+## Connection setup for a development store
 
 1. Create a Shopify development store and an app with at least `read_orders`, `read_returns`; submitting a reviewed request additionally requires `write_returns`. Verify protected customer-data access for that app.
 2. Use the exact `https://<shop>.myshopify.com` origin, pin `api_version` to `2026-07`, and configure the exact `gid://shopify/Shop/...` account ID. Set `external_instance_id` to the shop hostname and `scope_namespace` to that same Shop GID; arbitrary aliases cannot create a second registry identity for the same shop. Add this host to the connector allowlist.
@@ -30,7 +30,17 @@ When a Return ID is captured, the connector retrieves that resource independentl
 6. Publish a reviewed operation profile with `return_request`, `internal_review_record`, an explicit merchant policy/evidence reference, and `shopify: { return_reason_definition_id, submission_strategy: "single_attempt_reconcile" }`. Its operation declares the recovery contract above.
 7. Use an actually fulfilled development-store order. Review the immutable plan, submit once, retrieve the Return, and inspect the original conversation notification separately.
 
-API/worker production activation and the operator UI still belong to the active PRD task; connector library tests alone do not enable traffic.
+API queue composition and business-task review UI are implemented. Onboarding, complete automation and real-store acceptance still belong to the active PRD task; library tests and scope validation alone do not enable traffic or certify order access.
+
+### Authentication, scopes and protected data are separate gates
+
+- Install the Dev Dashboard app on the development store. For an app and store in the same organization, exchange local Client ID/secret using the client-credentials grant. Tokens expire; a local token file is test setup material, not an automatic production refresh mechanism. Never commit credentials or token responses.
+- Publish the required scopes and approve the changed permissions in the store, then obtain a fresh token and inspect `currentAppInstallation.accessScopes`. An installed app can authenticate with no scopes.
+- Configure **API access requests → Protected customer data access** for the app. Orders themselves are protected data, even if the query omits names and addresses. Development-store-only apps can test after selecting the data/fields and saving; production review is not required for this test. Shopify requires a distribution method before requesting this access; select it according to the app's intended distribution.
+- First enable the protected customer-data category needed for orders. Request identifiable fields such as email only if actually used. Email matching is not trusted order-ownership authorization.
+- Check a minimal real order query separately from `shop`/scope probes. HTTP 200 with GraphQL `ACCESS_DENIED` is not a passed business read. Missing data access must not trigger test-order creation or return submission.
+
+References: [Dev Dashboard installation and scope updates](https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard), [client credentials](https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant), [protected customer data for development stores](https://shopify.dev/docs/apps/launch/protected-customer-data).
 
 ## Official contract references
 

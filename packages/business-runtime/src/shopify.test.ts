@@ -94,6 +94,7 @@ function fixture() {
     networkFailure: false,
     userError: false,
     reasonDeleted: false,
+    reasonHandle: 'damaged-or-defective',
     status: 'REQUESTED',
     savedResource: null as string | null,
     calls: [] as { query: string; variables: Record<string, unknown> }[],
@@ -229,7 +230,7 @@ function fixture() {
           returnReasonDefinitions: page([
             {
               id: profile.shopify!.return_reason_definition_id,
-              handle: 'damaged',
+              handle: state.reasonHandle,
               deleted: state.reasonDeleted,
             },
           ]),
@@ -367,6 +368,21 @@ test('native single-dispatch fence prevents duplicate mutation', async () => {
     'outcome_unknown',
   );
   assert.equal(f.state.mutationCount, 1);
+});
+test('documented damage reason remains supported alongside the live taxonomy', async () => {
+  const f = fixture();
+  f.state.reasonHandle = 'damaged';
+  assert.equal((await f.adapter.createRequest(f.ctx, f.input)).status, 'applied');
+  assert.equal(f.state.mutationCount, 1);
+});
+test('unrelated or lookalike return reasons never claim or submit a damage request', async () => {
+  for (const handle of ['other-reason', 'changed-my-mind', 'damaged-custom', '']) {
+    const f = fixture();
+    f.state.reasonHandle = handle;
+    assert.equal((await f.adapter.createRequest(f.ctx, f.input)).status, 'rejected');
+    assert.equal(f.state.claimed, false);
+    assert.equal(f.state.mutationCount, 0);
+  }
 });
 test('lost response stays unknown; similar returns cannot authorize success or retry', async () => {
   const f = fixture();

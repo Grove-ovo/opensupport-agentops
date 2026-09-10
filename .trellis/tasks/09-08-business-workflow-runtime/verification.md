@@ -78,3 +78,13 @@ The PRD remains **in progress**. The durable core, native adapters, scoped ingre
 - Added configuration-manager-only conversation mode endpoint with task/conversation CAS. Mode changes invalidate old approvals, preserve human ownership and require active runtime policy for Auto. Closed observations do not reopen implicitly.
 - UI does not yet include complete connector onboarding, image upload/review, question composition, lifecycle/merge or notification recovery. Native ingress guide now links the console while retaining those gaps. Automatic read/plan progression is still pending.
 - Final checks: full `npm test`, TypeScript, Vite production build, locale parity and lint passed. Vitest **11 passed**; full desktop/mobile Playwright **12 passed**; separate PostgreSQL/Redis API + worker + business-runtime integration **97 passed, 0 failed, 0 skipped**. Screenshots are under ignored `apps/web/test-results/`.
+
+
+## 2026-09-10 — live Shopify preflight and damage taxonomy correction
+
+- Live development-store authentication now succeeds. The Shop probe confirms a development store and granted `read_orders`, `write_orders`, `read_returns`, `write_returns`. Credentials and token responses remain in ignored, mode-0600 local files.
+- A real Order query still returns GraphQL `ACCESS_DENIED`: protected customer-data access is not configured. No order/customer/fulfillment/return mutation or email was sent. Order selection, trusted identity binding, approval and real return readback remain unverified.
+- Live `returnReasonDefinitions` returned `damaged-or-defective`, unlike the documentation example `damaged`. A second query using the exact observed reason ID returned one non-deleted result with `hasNextPage=false`; IDs are still merchant-profile configuration, never hard-coded in the adapter.
+- The adapter now accepts either exact damage handle while preserving ID/deletion checks. Positive fixtures use the live taxonomy; tests retain the documented alias and reject unrelated/lookalike handles before dispatch claims or mutations.
+- Regression demonstrated before the fix: 4 of 14 Shopify tests failed with the live handle. After the fix: 14 passed, 0 skipped. Final typecheck and lint passed. Full `npm test` passed; its usual environment-gated integrations were skipped, so this is not new PostgreSQL or remote workflow acceptance evidence.
+- Updated the integration guide and connector spec with the separate installation, granted-scope and protected-data gates. AgentMail is designated as the simulated customer; local scenario material remains explicitly unexecuted until real order access is available.

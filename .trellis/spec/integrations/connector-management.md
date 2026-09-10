@@ -57,6 +57,21 @@ identifiers, not URLs to fetch or model instructions.
 
 ## Tests and limits
 
+### Shopify live-contract checks
+
+Native Shopify setup has three distinct gates: app installation/token exchange,
+actual granted scopes, and protected-customer-data access. A successful Shop
+probe does not prove that Orders are readable; HTTP 200 can contain GraphQL
+`ACCESS_DENIED`. Keep the remote workflow unverified until a real order read
+passes. See [Shopify setup](../../../docs/integrations/shopify-v1.md).
+
+For damage requests, validate the profile-selected reason's exact ID, non-deleted
+state and exact handle. Accept `damaged` from the documented example and
+`damaged-or-defective` observed on the live 2026-07 endpoint. Do not infer handles
+or IDs from display labels or use prefix matching. Regression tests must accept
+both handles and prove unrelated/lookalike reasons send no mutation or dispatch
+claim. Local fixtures must include live taxonomy evidence, not just examples.
+
 `npm run typecheck`, `npm test`, `npm run lint`; real PostgreSQL suite:
 `AGENTOPS_RUN_INTEGRATION=1 node --test apps/api/dist/connection.integration.test.js`.
 Run in a disposable DB because management audit rows are append-only. Reapply

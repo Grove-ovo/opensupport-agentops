@@ -379,7 +379,10 @@ export class ShopifyBusinessAdapter implements BusinessPort {
       if (
         reasons.length !== 1 ||
         reasons[0]!.id !== c.profile.shopify!.return_reason_definition_id ||
-        reasons[0]!.handle !== 'damaged' ||
+        // Documentation examples and the live 2026-07 taxonomy use different
+        // damage handles. Accept only these exact meanings, never a prefix.
+        (reasons[0]!.handle !== 'damaged' &&
+          reasons[0]!.handle !== 'damaged-or-defective') ||
         reasons[0]!.deleted !== false
       )
         throw new BusinessError('reason_mapping_unverified');
