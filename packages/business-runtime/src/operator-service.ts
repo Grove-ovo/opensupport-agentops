@@ -6,6 +6,7 @@ import {
   unwrap,
   validateFacts,
   ownershipFingerprint,
+  trackingVersion,
 } from './service.js';
 import {
   BusinessError,
@@ -21,6 +22,30 @@ import { validateBusinessProfile } from './bridge.js';
 import type { BusinessProfile } from './types.js';
 export class WorkflowOperatorService {
   constructor(readonly flow: WorkflowService) {}
+  async manageTracking(ctx: OperatorContext, workId: string, input: {
+    tracking_id: string; expected_version_hash: string; action: 'continue' | 'stop'; reason: string;
+  }) {
+    text(input.reason, 1000);
+    choice(input.action, ['continue', 'stop']);
+    text(input.expected_version_hash, 64);
+    return this.flow.db.operator(ctx, 'tracking.manage', input.tracking_id, { work_item_id: workId, ...input }, 'work_items.manage', async tx => {
+      const row = (await tx.query(
+        'SELECT t.* FROM business_tracking t JOIN business_commands c ON c.tenant_id=t.tenant_id AND c.id=t.command_id WHERE t.tenant_id=$1 AND t.id=$2 AND c.work_item_id=$3 FOR UPDATE OF t',
+        [ctx.tenant_id, input.tracking_id, workId],
+      )).rows[0];
+      if (!row) throw new BusinessError('tracking_not_found', 404);
+      if (trackingVersion(row) !== input.expected_version_hash) throw new BusinessError('version_conflict');
+      if (row.state === 'stopped') throw new BusinessError('tracking_stopped');
+      if (input.action === 'continue' && row.state !== 'needs_attention') throw new BusinessError('invalid_transition');
+      const result = (await tx.query(
+        "UPDATE business_tracking SET state=$3,due_at=CASE WHEN $3='tracking' THEN now()+interval '7 days' ELSE due_at END,next_poll_at=CASE WHEN $3='tracking' THEN now() ELSE next_poll_at END WHERE tenant_id=$1 AND id=$2 RETURNING *",
+        [ctx.tenant_id, row.id, input.action === 'continue' ? 'tracking' : 'stopped'],
+      )).rows[0];
+      // This changes polling only. Submission, customer replies and the closed
+      // work item retain their independently confirmed outcomes.
+      return { ...result, version_hash: trackingVersion(result) };
+    });
+  }
   async setMode(ctx: OperatorContext, workId: string, input: {
     expected_revision:number;expected_conversation_revision:string;mode:'shadow'|'assist'|'auto';reason:string;
   }) {

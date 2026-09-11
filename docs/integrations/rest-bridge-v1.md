@@ -69,4 +69,33 @@ A response must echo schema version, command ID and request key:
 
 An `applied` receipt instead includes `resource: { "id": "opaque-request-id" }`. Both responses still require readback. Confirmation checks account/connection, customer, order, line, quantity, request kind and original request key. Only then does the core mark the business command succeeded and durably queue conversation notifications.
 
-Callbacks are signals that schedule readback; they are not proof of business completion. The callback storage/job handler exists, but the authenticated callback HTTP endpoint and production runtime wiring remain pending in the active task ledger.
+## Authenticated callback delivery
+
+Send JSON to `POST /api/v1/integrations/{connection_id}/events` on this system. This endpoint is for Merchant Bridge; native Shopify uses polling.
+
+- `X-AgentOps-Key-Id`: the connection UUID followed by `:` and its current config version.
+- `X-AgentOps-Timestamp`: Unix seconds, within 300 seconds of server time.
+- `X-AgentOps-Delivery-Id`: unique delivery ID, 1–128 characters from `[A-Za-z0-9._:-]`.
+- `X-AgentOps-Signature`: `sha256=` plus lowercase HMAC-SHA256 hex, signing `timestamp.delivery_id.raw_body` using the configured webhook secret.
+
+```json
+{
+  "schema_version": "1.0",
+  "source_event_id": "operation-17-revision-2",
+  "event_type": "business.operation.updated",
+  "occurred_at": "2026-09-11T00:00:00Z",
+  "source_revision": "2",
+  "subject": { "resource_type": "operation", "external_id": "operation-17" },
+  "data": {
+    "external_request_key": "original-request-key",
+    "submission_status": "applied",
+    "resource_id": "request-19"
+  }
+}
+```
+
+Operation statuses are `accepted`, `applied`, `rejected`, `outcome_unknown`. Applied requires a resource ID; rejected requires `error` and `not_applied_evidence_ref`. For `aftersales.request.updated`, use subject type `aftersales_request` and data `{ "source_status": "merchant-state" }`. Do not send tenant/actor/approved fields.
+
+Successful durable acceptance returns `202 {callback_id,decision}`. Retry the same event identity/body after network uncertainty; exact transport retries may reuse delivery ID. Semantic duplicates create no second job. A conflicting semantic event is quarantined; a delivery ID with different raw content returns 409. Unknown authenticated event types are durably ignored. Key ID rotation takes effect immediately, with no old-key overlap.
+
+Callbacks schedule readback only. A resource claim cannot create an approval, establish a successful application or change conversation ownership. Authenticated signals that cannot be associated with an already sent command are retained for retry, then quarantined. Polling continues independently. See [executable recovery contract](../../.trellis/spec/integrations/business-workflow-recovery.md).

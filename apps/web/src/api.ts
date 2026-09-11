@@ -34,6 +34,11 @@ export class ApiError extends Error {
 }
 
 export const api = {
+  manageBusinessTracking:(tenant:string,id:string,body:Record<string,unknown>,key:string)=>
+    request<unknown>(businessPath(tenant,id,'/tracking'),{method:'POST',body:JSON.stringify(body),headers:{'idempotency-key':key}}),
+  businessEvidenceUrl:(tenant:string,id:string,evidence:string)=>businessPath(tenant,id,`/evidence/${encodeURIComponent(evidence)}`),
+  uploadBusinessEvidence:(tenant:string,id:string,mime:string,content:string,key:string)=>
+    request<{id:string;sha256:string}>(businessPath(tenant,id,'/evidence'),{method:'POST',body:JSON.stringify({mime,content_base64:content}),headers:{'idempotency-key':key}}),
   workItems:(tenant:string,state='')=>request<BusinessWork[]>(`/api/v1/work-items?${new URLSearchParams({tenant_id:tenant,...(state?{state}:{})})}`),
   workItem:(tenant:string,id:string)=>request<BusinessDetail>(businessPath(tenant,id)),
   businessPlan:(tenant:string,id:string,plan:string)=>request<BusinessPlan>(businessPath(tenant,id,`/plans/${encodeURIComponent(plan)}`)),

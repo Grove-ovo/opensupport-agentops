@@ -3,6 +3,8 @@ import type { PoolClient } from 'pg';
 import { WorkflowExecutor } from './executor.js';
 import { BusinessError } from './validation.js';
 import type { WorkItem } from './types.js';
+import { WorkflowPlanner } from './planner.js';
+import { WorkflowOperatorService } from './operator-service.js';
 
 interface Job {
   id: string;
@@ -37,6 +39,7 @@ export class BusinessWorkflowWorker {
       switch (job.kind) {
         case 'event':
           await this.flow.processEvent(job.tenant_id, job.resource_id);
+          await new WorkflowPlanner(new WorkflowOperatorService(this.flow)).processEvent(job.tenant_id, job.resource_id);
           break;
         case 'command':
           await this.executor.run(job.tenant_id, job.resource_id);
@@ -79,6 +82,14 @@ export class BusinessWorkflowWorker {
           ],
         );
         if (changed.rows.length && job.attempts >= 5) {
+          if (job.kind === 'callback') await tx.query("UPDATE business_callbacks SET state='quarantined' WHERE tenant_id=$1 AND id=$2 AND state='pending'", [job.tenant_id, job.resource_id]);
+          if (job.kind === 'event') {
+            const works = (await tx.query<WorkItem>(
+              "SELECT w.* FROM business_work_items w JOIN business_work_events e ON e.tenant_id=w.tenant_id AND e.work_item_id=w.id WHERE e.tenant_id=$1 AND e.event_id=$2 AND w.state='collecting' AND w.next_action='review_input'",
+              [job.tenant_id, job.resource_id],
+            )).rows;
+            for (const work of works) await this.flow.attention(tx, work, code, 'contact_integration_owner');
+          }
           const work = await this.jobWork(tx, job);
           if (work)
             await this.flow.attention(
@@ -220,6 +231,7 @@ export class BusinessWorkflowWorker {
               "UPDATE business_tracking SET state='needs_attention' WHERE id=$1",
               [t.id],
             );
+            await this.flow.db.audit(tx, tenant, 'tracking.deadline_reached', t.id, { next_action: 'review_tracking', reason_code: 'tracking_overdue' });
             continue;
           }
           await this.flow.db.enqueue(
@@ -278,8 +290,8 @@ export class BusinessWorkflowWorker {
     if (!result.ok) throw new BusinessError(result.error.code);
     this.executor.matchRequest(command, plan, result.data);
     await this.flow.db.transaction(tenant, async (tx) => {
-      await tx.query(
-        "UPDATE business_tracking SET source_revision=$3,source_status=$4,state=$5 WHERE tenant_id=$1 AND id=$2 AND state='tracking'",
+      const updated = await tx.query(
+        "UPDATE business_tracking SET source_revision=$3,source_status=$4,state=$5 WHERE tenant_id=$1 AND id=$2 AND state='tracking' AND source_revision IS NOT DISTINCT FROM $6 AND source_status=$7 AND due_at=$8 RETURNING id",
         [
           tenant,
           id,
@@ -288,8 +300,12 @@ export class BusinessWorkflowWorker {
           ['completed', 'rejected', 'cancelled'].includes(result.data.status)
             ? 'stopped'
             : 'tracking',
+          tracking.source_revision,
+          tracking.source_status,
+          tracking.due_at,
         ],
       );
+      if (!updated.rows.length) return;
       await this.flow.db.audit(tx, tenant, 'tracking.observed', id, {
         observation_id: result.data.observation_id,
         status: result.data.status,
@@ -305,10 +321,12 @@ export class BusinessWorkflowWorker {
         )
       ).rows[0];
       if (!callback) return;
+      const signal = this.flow.db.open<{event_type?: string;subject?: {external_id?: string}}>(tenant, `callback:${id}`, callback.payload_ciphertext);
+      const resource = signal.event_type === 'aftersales.request.updated' ? signal.subject?.external_id ?? null : null;
       const command = (
         await tx.query(
-          "SELECT id,state FROM business_commands WHERE tenant_id=$1 AND connection_id=$2 AND logical_key=$3 AND operation='aftersales.request.create'",
-          [tenant, callback.connection_id, callback.request_key],
+          "SELECT id,state FROM business_commands WHERE tenant_id=$1 AND connection_id=$2 AND (logical_key=$3 OR ($4::text IS NOT NULL AND receipt->'resource_ref'->>'external_id'=$4)) AND operation='aftersales.request.create' AND sent_at IS NOT NULL",
+          [tenant, callback.connection_id, callback.request_key, resource],
         )
       ).rows[0];
       if (!command) throw new BusinessError('callback_command_not_found');

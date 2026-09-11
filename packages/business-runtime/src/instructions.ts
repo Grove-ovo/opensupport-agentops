@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { OperatorContext, WorkFacts } from './types.js';
+import type { CommandRow, OperatorContext, WorkFacts } from './types.js';
 import { WorkflowOperatorService } from './operator-service.js';
 import { WorkflowExecutor, type CommandPayload } from './executor.js';
 import {
@@ -241,11 +241,19 @@ export class WorkflowInstructionService {
           !c.operation.startsWith('conversation.')
         )
           throw new BusinessError('scope_mismatch', 403);
-        if (['sending', 'outcome_unknown'].includes(c.state)) {
+        if (['sending', 'outcome_unknown', 'awaiting_external', 'confirming'].includes(c.state)) {
           await this.executor.reconcile(tenant, c.id);
-        } else if (c.sent_at)
-          throw new BusinessError('new_reply_authorization_required');
-        else throw new BusinessError('new_reply_authorization_required');
+        } else if (c.state === 'succeeded') {
+          // Already created on the conversation platform: no new message.
+        } else {
+          if (c.sent_at || !['failed', 'blocked', 'suppressed', 'cancelled_before_send'].includes(c.state))
+            throw new BusinessError('notification_not_safe_to_retry');
+          const payload = this.executor.payload(c);
+          if (!payload.snapshot.reply_text || stableHash(payload.snapshot.reply_text) !== p.expected_text_hash)
+            throw new BusinessError('notification_preview_changed');
+          await this.message(instruction, payload.snapshot.reply_text, null, c);
+          return;
+        }
       }
       await this.flow.db.pool.query(
         "UPDATE business_instructions SET state='completed',checkpoint='stop_point_reached' WHERE tenant_id=$1 AND id=$2 AND state='running'",
@@ -312,9 +320,12 @@ export class WorkflowInstructionService {
     i: InstructionRow,
     content: string,
     missing: string[] | null,
+    original?: CommandRow,
   ) {
     const work = await this.flow.db.work(i.tenant_id, i.work_item_id),
       snapshot = await this.operator.replyPlan(work, content);
+    const priorPayload = original ? this.executor.payload(original) : null;
+    if (priorPayload?.snapshot.readonly_context) snapshot.readonly_context = priorPayload.snapshot.readonly_context;
     await this.flow.db.transaction(i.tenant_id, async (tx) => {
       const prior = (
         await tx.query(
@@ -333,6 +344,12 @@ export class WorkflowInstructionService {
         conv.ownership_epoch !== snapshot.ownership_epoch
       )
         throw new BusinessError('context_changed');
+      if (original) {
+        const locked = await this.executor.get(i.tenant_id, original.id, tx);
+        if (locked.sent_at || !['failed', 'blocked', 'suppressed', 'cancelled_before_send'].includes(locked.state))
+          throw new BusinessError('notification_not_safe_to_retry');
+        await tx.query("UPDATE business_commands SET state='cancelled_before_send',reason_code='notification_replaced' WHERE tenant_id=$1 AND id=$2", [i.tenant_id, original.id]);
+      }
       const command = randomUUID(),
         question = missing ? randomUUID() : undefined,
         payload: CommandPayload = {
@@ -340,9 +357,10 @@ export class WorkflowInstructionService {
           plan_hash: stableHash(snapshot),
           origin_ref: randomUUID().replaceAll('-', ''),
           ...(question ? { question_id: question } : {}),
+          ...(priorPayload?.notification_kind ? { notification_kind: priorPayload.notification_kind } : {}),
         };
       await tx.query(
-        `INSERT INTO business_commands(id,tenant_id,work_item_id,connection_id,operation,instruction_id,logical_key,input_hash,payload_ciphertext,reconcile_deadline) VALUES($1,$2,$3,$4,'conversation.message.create',$5,$6,$7,$8,now()+interval '15 minutes')`,
+        `INSERT INTO business_commands(id,tenant_id,work_item_id,connection_id,operation,instruction_id,logical_key,input_hash,payload_ciphertext,reconcile_deadline,parent_command_id) VALUES($1,$2,$3,$4,$9,$5,$6,$7,$8,now()+interval '15 minutes',$10)`,
         [
           command,
           i.tenant_id,
@@ -352,6 +370,8 @@ export class WorkflowInstructionService {
           `instruction:${i.id}:message`,
           stableHash(payload),
           this.flow.db.seal(i.tenant_id, `command:${command}`, payload),
+          original?.operation ?? 'conversation.message.create',
+          original?.parent_command_id ?? null,
         ],
       );
       if (question)
@@ -405,7 +425,7 @@ export class WorkflowInstructionService {
       send_reply_once: ['text'],
       resume_automation: [],
       reconcile: ['command_id'],
-      retry_notification: ['command_id'],
+      retry_notification: ['command_id', 'expected_text_hash'],
       close_work_item: ['resolution_code', 'evidence_ref'],
     };
     const p = object(value, allowed[action]);
@@ -424,6 +444,7 @@ export class WorkflowInstructionService {
                 'quantity',
                 'description',
                 'evidence_ids',
+                'request_kind',
               ].includes(f),
           )
         )

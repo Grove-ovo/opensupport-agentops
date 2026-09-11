@@ -133,7 +133,7 @@ export class WorkflowService {
           [tenant, id],
         ),
         this.db.pool.query(
-          'SELECT id,operation,state,reason_code,receipt,sent_at,confirmed_at FROM business_commands WHERE tenant_id=$1 AND work_item_id=$2 ORDER BY created_at',
+          'SELECT id,operation,state,reason_code,receipt,sent_at,confirmed_at,payload_ciphertext FROM business_commands WHERE tenant_id=$1 AND work_item_id=$2 ORDER BY created_at',
           [tenant, id],
         ),
         this.db.pool.query(
@@ -153,10 +153,14 @@ export class WorkflowService {
       work: this.safeWork(work),
       conversation: await this.conversation(work),
       plans: plans.rows,
-      commands: commands.rows,
+      commands: commands.rows.map(({ payload_ciphertext, ...command }) => {
+        const payload = this.db.open<{ snapshot: PlanSnapshot }>(tenant, `command:${command.id}`, payload_ciphertext);
+        const preview = command.operation.startsWith('conversation.') ? payload.snapshot.reply_text : null;
+        return { ...command, preview_text: preview, preview_hash: preview ? stableHash(preview) : null };
+      }),
       instructions: instructions.rows,
       questions: questions.rows,
-      tracking: tracking.rows,
+      tracking: tracking.rows.map(row => ({ ...row, version_hash: trackingVersion(row) })),
     };
   }
   async ingest(
@@ -478,14 +482,6 @@ export class WorkflowService {
             'review_input',
           ],
         );
-        if (conv.mode === 'shadow')
-          await this.closeInTransaction(
-            tx,
-            await this.db.work(tenant, work.id, tx),
-            'shadow_recorded',
-            'service',
-            null,
-          );
         const question = await tx.query(
           `SELECT q.* FROM business_questions q JOIN business_commands c ON c.id=q.command_id WHERE q.tenant_id=$1 AND q.work_item_id=$2 AND q.state='waiting'`,
           [tenant, work.id],
@@ -885,6 +881,11 @@ export class WorkflowService {
       [work.tenant_id, work.id, resolution, actor],
     );
   }
+}
+
+export function trackingVersion(row: { state: string; source_revision: string | null; source_status: string; owner_queue: string; due_at: Date }): string {
+  return stableHash({ state: row.state, source_revision: row.source_revision, source_status: row.source_status,
+    owner_queue: row.owner_queue, due_at: row.due_at.toISOString() });
 }
 export function unwrap<T>(
   result: { ok: true; data: T } | { ok: false; error: { code: string } },

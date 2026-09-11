@@ -229,6 +229,13 @@ export async function registerBusinessRoutes(
     });
     return reply.status(202).send(result);
   });
+  app.post<Scoped>('/api/v1/work-items/:id/tracking', async r => {
+    const b = body(r, ['tracking_id', 'expected_version_hash', 'action', 'reason']);
+    return services.operator.manageTracking(context(r), r.params.id, {
+      tracking_id: uuid(b.tracking_id), expected_version_hash: text(b.expected_version_hash, 64),
+      action: choice(b.action, ['continue', 'stop']), reason: text(b.reason, 1000),
+    });
+  });
   app.post<Scoped>(
     '/api/v1/work-items/:id/evidence',
     { bodyLimit: 14_000_000 },
@@ -253,6 +260,15 @@ export async function registerBusinessRoutes(
         );
     },
   );
+  app.get<{ Querystring: Scoped['Querystring']; Params: { id: string; evidence: string } }>(
+    '/api/v1/work-items/:id/evidence/:evidence', async (r, reply) => {
+      const rows = await services.flow.evidence(r.query.tenant_id, r.params.id, [r.params.evidence]);
+      const item = rows[0]!;
+      const bytes = Buffer.from(services.flow.db.open<string>(r.query.tenant_id, `evidence:${item.id}`, item.ciphertext), 'base64');
+      return reply.header('Cache-Control', 'private, no-store').header('X-Content-Type-Options', 'nosniff')
+        .header('Content-Disposition', `inline; filename="evidence.${item.mime === 'image/png' ? 'png' : 'jpg'}"`)
+        .type(item.mime).send(bytes);
+    });
   app.post<Scoped>('/api/v1/connections/:id/business-profile', async (r) => {
     const b = body(r, ['expected_config_version', 'profile', 'enable_write']);
     if (typeof b.enable_write !== 'boolean')

@@ -14,10 +14,12 @@ export interface BusinessWork {
   pending_action_kind:string|null;
   facts:{order_locator?:string;order_id?:string;line_id?:string;quantity?:number;description?:string;
     request_kind?:'damage_review'|'return_request';resolution_preference?:'review_only'|'refund'|'replacement';
-    evidence_ids?:string[];missing_fields?:string[];
-    query_result?:{order:{display_number:string;order_status:string;payment_status:string;fulfillment_status:string;fetched_at:string;
+    evidence_ids?:string[];missing_fields?:string[];reply_draft?:string;source_refs?:string[];
+    query_result?:{order?:{display_number:string;order_status:string;payment_status:string;fulfillment_status:string;fetched_at:string;
       lines:{order_line_ref:{external_id:string};name:string;purchased_quantity:number;available_quantity:number|null}[]};
-      shipments:{status:string;tracking_masked?:string|null}[]}};
+      shipments?:{status:string;tracking_masked?:string|null}[];
+      policy_version?:string;sources?:string[];
+      request?:{source_status:string;customer_visible_number:string|null;fetched_at:string}}};
 }
 export interface BusinessPlan {
   id:string;version:number;kind:string;state:string;snapshot_hash:string;expires_at:string;
@@ -31,10 +33,11 @@ export interface BusinessDetail {
   conversation:{mode:string;control:string;revision:string};
   plans:Omit<BusinessPlan,'snapshot'>[];
   commands:{id:string;operation:string;state:string;reason_code:string|null;
+    preview_text?:string|null;preview_hash?:string|null;sent_at?:string|null;
     receipt:null|{resource_ref?:{external_id:string}|null}}[];
   instructions:{id:string;action:string;state:string;checkpoint:string;reason_code:string|null}[];
   questions:{id:string;missing_fields:string[];state:string;requested_at:string|null;deadline_at:string|null}[];
-  tracking:{id:string;state:string;next_poll_at?:string}[];
+  tracking:{id:string;state:string;next_poll_at?:string;source_status:string;owner_queue:string;due_at:string;version_hash:string}[];
 }
 
 export interface Page<T> {

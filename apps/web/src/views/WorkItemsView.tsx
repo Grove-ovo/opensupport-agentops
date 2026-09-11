@@ -197,7 +197,9 @@ function TaskEditor({
     translateDynamic(`work.value.${value}`) ?? value;
   const [reason, setReason] = useState('');
   const [mode, setMode] = useState(data.conversation.mode);
-  const [reply, setReply] = useState('');
+  const [reply, setReply] = useState(w.facts.reply_draft ?? '');
+  const [missingFields, setMissingFields] = useState((w.facts.missing_fields ?? []).join(', '));
+  const [handoffEvidence, setHandoffEvidence] = useState('');
   const [facts, setFacts] = useState<BusinessWork['facts']>({ ...w.facts });
   const [planId, setPlanId] = useState(data.plans[0]?.id ?? '');
   const [pending, setPending] = useState<ConfirmedAction | null>(null),
@@ -369,9 +371,18 @@ function TaskEditor({
           </button>
         ) : null}
       </fieldset>
-      <fieldset disabled={blocked || closed || !can('work_items.manage')}>
+      {can('work_items.manage') && !closed ? (
+        <fieldset disabled={blocked || !reason.trim()}>
+          <legend>{t('work.owner')}</legend>
+          <button className="button button-secondary" onClick={() => act(t('work.claim'), 'transition', { action: 'claim', reason })}>{t('work.claim')}</button>
+          <label>{t('work.handoff.evidence')}<input value={handoffEvidence} onChange={e => setHandoffEvidence(e.target.value)} /></label>
+          <button className="button button-secondary" disabled={!handoffEvidence.trim() || !w.owner_user}
+            onClick={() => act(t('work.handoff.close'), 'transition', { action: 'close', resolution_code: 'manual_handoff', evidence_ref: handoffEvidence, reason })}>{t('work.handoff.close')}</button>
+        </fieldset>
+      ) : null}
+      <fieldset disabled={blocked || closed || !can('aftersales.propose')}>
         <legend>{t('work.facts')}</legend>
-        {w.facts.query_result ? (
+        {w.facts.query_result?.order ? (
           <section className="business-record">
             <strong>{w.facts.query_result.order.display_number}</strong>
             <StatusBadge value={w.facts.query_result.order.order_status} />
@@ -387,7 +398,7 @@ function TaskEditor({
                 {t('work.quantity')}: {line.available_quantity ?? '—'}
               </p>
             ))}
-            {w.facts.query_result.shipments.map((s, index) => (
+            {(w.facts.query_result.shipments ?? []).map((s, index) => (
               <p key={index}>
                 <StatusBadge value={s.status} />
                 {s.tracking_masked ?? ''}
@@ -395,6 +406,13 @@ function TaskEditor({
             ))}
           </section>
         ) : null}
+        {w.facts.query_result?.request ? (
+          <p>{w.facts.query_result.request.customer_visible_number ?? '—'} · {w.facts.query_result.request.source_status}</p>
+        ) : null}
+        {w.facts.query_result?.policy_version ? (
+          <p>{w.facts.query_result.policy_version} · {(w.facts.query_result.sources ?? []).join(', ')}</p>
+        ) : null}
+        {w.facts.missing_fields?.length ? <p>{w.facts.missing_fields.map(label).join('、')}</p> : null}
         <div className="form-grid">
           {field('order_locator', t('work.order'))}
           {field('line_id', t('work.line'))}
@@ -447,6 +465,30 @@ function TaskEditor({
             }
           />
         </label>
+        {can('aftersales.propose') ? <label>{t('work.upload')}
+          <input type="file" accept="image/png,image/jpeg" onChange={e => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            if (!['image/png', 'image/jpeg'].includes(file.type) || !file.size || file.size > 10485760) {
+              setError(t('work.upload.invalid')); return;
+            }
+            const key = crypto.randomUUID();
+            setPending({ label: t('work.upload'), detail: `${file.name} · ${t('work.upload.detail')}`, run: async () => {
+              const content = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+                reader.onerror = () => reject(new Error(t('work.upload.invalid')));
+                reader.readAsDataURL(file);
+              });
+              const result = await api.uploadBusinessEvidence(tenantId, w.id, file.type, content, key);
+              await api.businessAction(tenantId, w.id, 'facts', { expected_revision: w.revision,
+                facts: { evidence_ids: [...new Set([...(w.facts.evidence_ids ?? []), result.id])] }, reason: reason || t('work.upload') }, `${key}:attach`);
+            } });
+          }} />
+        </label> : null}
+        {(w.facts.evidence_ids ?? []).map(id => <p key={id}><a href={api.businessEvidenceUrl(tenantId, w.id, id)} target="_blank" rel="noreferrer">{t('work.evidence.view')} · {id}</a></p>)}
+        {error && !pending ? <p className="form-error" role="alert">{error}</p> : null}
         <button
           className="button button-secondary"
           disabled={!reason.trim()}
@@ -518,6 +560,12 @@ function TaskEditor({
             >
               {t('work.propose.reply')}
             </button>
+            <label>{t('work.ask.fields')}<input value={missingFields} onChange={e => setMissingFields(e.target.value)} /></label>
+            <button className="button button-secondary" disabled={!reason.trim() || !reply.trim() || !missingFields.trim()}
+              onClick={() => act(t('work.ask'), 'instructions', { action: 'ask_customer', parameters: { text: reply,
+                missing_fields: missingFields.split(',').map(v => v.trim()).filter(Boolean) }, reason })}>{t('work.ask')}</button>
+            {data.conversation.control === 'human_owned' ? <button className="button button-secondary" disabled={!reason.trim() || !reply.trim()}
+              onClick={() => act(t('work.send.once'), 'instructions', { action: 'send_reply_once', parameters: { text: reply }, reason })}>{t('work.send.once')}</button> : null}
           </>
         ) : null}
       </fieldset>
@@ -593,6 +641,12 @@ function TaskEditor({
                   command.receipt?.resource_ref?.external_id ??
                   '—'}
               </p>
+              {command.preview_text ? <blockquote>{command.preview_text}</blockquote> : null}
+              {command.preview_hash && !command.sent_at && ['failed', 'blocked', 'suppressed'].includes(command.state) && can('conversation.reply.approve') ? (
+                <button className="button button-secondary" disabled={blocked || closed || !reason.trim()}
+                  onClick={() => act(t('work.retry.notification'), 'instructions', { action: 'retry_notification', parameters: {
+                    command_id: command.id, expected_text_hash: command.preview_hash }, reason }, t('work.retry.detail'))}>{t('work.retry.notification')}</button>
+              ) : null}
               {command.state === 'outcome_unknown' &&
               can('work_items.manage') ? (
                 <button
@@ -634,6 +688,26 @@ function TaskEditor({
           </div>
         ))}
         {!data.instructions.length ? <p>{t('work.none')}</p> : null}
+      </section>
+      <section>
+        <h3>{t('work.tracking')}</h3>
+        <p className="muted">{t('work.tracking.detail')}</p>
+        {data.tracking.map(record => <div className="business-record" key={record.id}>
+          <StatusBadge value={record.state} />
+          <p>{t('work.tracking.source')}: {record.source_status}</p>
+          <p>{t('work.owner')}: {record.owner_queue} · {new Date(record.due_at).toLocaleString()}</p>
+          {can('work_items.manage') && record.state !== 'stopped' ?
+            (record.state === 'needs_attention' ? ['continue', 'stop'] as const : ['stop'] as const).map(action =>
+              <button className="button button-secondary" key={action} disabled={blocked || !reason.trim()}
+                onClick={() => {
+                  const key = crypto.randomUUID();
+                  setError(null);
+                  setPending({ label: t(`work.tracking.${action}`), detail: t('work.tracking.confirm'),
+                    run: () => api.manageBusinessTracking(tenantId, w.id, { tracking_id: record.id,
+                      expected_version_hash: record.version_hash, action, reason }, key) });
+                }}>{t(`work.tracking.${action}`)}</button>) : null}
+        </div>)}
+        {!data.tracking.length ? <p>{t('work.none')}</p> : null}
       </section>
       <ConfirmDialog
         open={!!pending}
@@ -739,7 +813,7 @@ function PlanReview({
             <div>
               <dt>{t('work.evidence.ids')}</dt>
               <dd>
-                {draft.evidence.map((e) => e.attachment_id).join(', ') || '—'}
+                {draft.evidence.length ? draft.evidence.map(e => <p key={e.attachment_id}><a href={api.businessEvidenceUrl(tenantId, workId, e.attachment_id)} target="_blank" rel="noreferrer">{t('work.evidence.view')} · {e.attachment_id}</a></p>) : '—'}
               </dd>
             </div>
             {draft.items.map((item) => (

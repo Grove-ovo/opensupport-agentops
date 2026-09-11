@@ -16,6 +16,8 @@ import { WorkflowOperatorService } from './operator-service.js';
 import { WorkflowExecutor } from './executor.js';
 import { WorkflowInstructionService } from './instructions.js';
 import { BusinessWorkflowWorker } from './worker.js';
+import { WorkflowPlanner } from './planner.js';
+import { stableHash } from './validation.js';
 import type {
   AftersalesSnapshot,
   BusinessPort,
@@ -32,6 +34,230 @@ const ok = <T>(data: T): ConnectorQueryResult<T> => ({
   data,
   observation_id: randomUUID(),
 });
+
+async function planEvent(f: Awaited<ReturnType<typeof fixture>>, facts: TaskProposal['facts'] = {}, kind: TaskProposal['kind'] = 'damage_request') {
+  await f.pool.query('UPDATE business_work_items SET kind=$3 WHERE tenant_id=$1 AND id=$2', [f.tenant, f.workId, kind]);
+  f.setProposals([{ kind, issue_key: 'damage', work_item_id: f.workId, intent: 'supplement', facts }]);
+  const event = await f.flow.ingest(f.event());
+  await f.flow.processEvent(f.tenant, event.event_id);
+  return event.event_id;
+}
+
+test('autonomous damage planning resumes a persisted event and never authorizes a write', { skip: !integration }, async t => {
+  const f = await fixture(t), event = await planEvent(f);
+  const planner = new WorkflowPlanner(f.operator);
+  await Promise.all([planner.processEvent(f.tenant, event), planner.processEvent(f.tenant, event)]);
+  await planner.processEvent(f.tenant, event);
+  const detail = await f.flow.detail(f.tenant, f.workId);
+  assert.equal(detail.work.state, 'waiting_approval');
+  assert.equal(detail.plans.length, 1);
+  assert.equal(detail.commands.length, 0);
+  assert.equal(f.creates, 0);
+  assert.equal(f.messages, 0);
+  assert.ok(detail.work.facts.query_result);
+  assert.ok(detail.work.facts.source_refs?.length);
+  const plan = detail.plans[0]!;
+  const approved = await f.operator.decide(f.actor(), plan.id, {
+    expected_plan_version: plan.version, expected_snapshot_hash: plan.snapshot_hash, decision: 'approve', reason: 'Review generated business plan',
+  });
+  await f.executor.run(f.tenant, approved.command_id!);
+  await f.executor.reconcile(f.tenant, approved.command_id!);
+  assert.equal(f.creates, 1);
+  assert.equal((await f.executor.get(f.tenant, approved.command_id!)).state, 'succeeded');
+});
+
+test('readonly order reply retains business identity and revoked binding prevents sending', { skip: !integration }, async t => {
+  const f = await fixture(t), event = await planEvent(f, {}, 'order_lookup');
+  await new WorkflowPlanner(f.operator).processEvent(f.tenant, event);
+  const detail = await f.flow.detail(f.tenant, f.workId), plan = detail.plans[0]!;
+  const snapshot = await f.operator.getPlan(f.tenant, f.workId, plan.id);
+  assert.equal(snapshot.snapshot.kind, 'public_reply');
+  assert.equal(snapshot.snapshot.readonly_context?.connection_id, f.erp);
+  assert.match(snapshot.snapshot.reply_text!, /O-1/);
+  const decision = await f.operator.decide(f.actor(), plan.id, {
+    expected_plan_version: plan.version, expected_snapshot_hash: plan.snapshot_hash, decision: 'approve', reason: 'Review facts',
+  });
+  await f.pool.query('UPDATE integration_identity_bindings SET revoked_at=now() WHERE tenant_id=$1', [f.tenant]);
+  await f.executor.run(f.tenant, decision.command_id!);
+  assert.equal(f.messages, 0);
+  assert.equal(f.creates, 0);
+});
+
+test('shadow reads and records observations without executable approvals or questions', { skip: !integration }, async t => {
+  const f = await fixture(t);
+  await f.pool.query("UPDATE business_conversations SET mode='shadow' WHERE tenant_id=$1", [f.tenant]);
+  const event = await planEvent(f, {}, 'logistics_lookup');
+  await new WorkflowPlanner(f.operator).processEvent(f.tenant, event);
+  const detail = await f.flow.detail(f.tenant, f.workId);
+  assert.equal(detail.work.resolution_code, 'shadow_recorded');
+  assert.ok(detail.work.facts.query_result);
+  assert.match(detail.work.facts.reply_draft!, /暂无/);
+  assert.equal(detail.plans.length, 0);
+  assert.equal(detail.questions.length, 0);
+  assert.equal(f.messages + f.creates, 0);
+});
+test('unknown notification recovery only reconciles the original command', { skip: !integration }, async t => {
+  const f = await fixture(t);
+  const i = await f.instructions.submit(f.actor(), f.workId, { expected_revision: (await f.db.work(f.tenant, f.workId)).revision,
+    action: 'send_reply_once', reason: 'Reviewed message', parameters: { text: 'Reviewed reply' } });
+  await f.instructions.run(f.tenant, i.id);
+  const command = (await f.pool.query('SELECT id FROM business_commands WHERE instruction_id=$1', [i.id])).rows[0];
+  await f.pool.query("UPDATE business_commands SET state='outcome_unknown',sent_at=now() WHERE id=$1", [command.id]);
+  const retry = await f.instructions.submit(f.actor(), f.workId, { expected_revision: (await f.db.work(f.tenant, f.workId)).revision,
+    action: 'retry_notification', reason: 'Check unknown outcome', parameters: { command_id: command.id, expected_text_hash: stableHash('Reviewed reply') } });
+  await f.instructions.run(f.tenant, retry.id);
+  assert.equal((await f.pool.query('SELECT id FROM business_commands WHERE tenant_id=$1', [f.tenant])).rowCount, 1);
+  assert.equal(f.messages + f.creates, 0);
+  assert.notEqual((await f.executor.get(f.tenant, command.id)).state, 'queued');
+});
+
+test('protected evidence is tenant and task scoped and rejects changed, expired or revoked material', { skip: !integration }, async t => {
+  const f = await fixture(t);
+  const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=', 'base64');
+  await assert.rejects(f.operator.uploadEvidence({ ...f.actor(), roles: ['work_items.read'] }, f.workId, bytes, 'image/png'), { code: 'forbidden' });
+  await assert.rejects(f.operator.uploadEvidence(f.actor(), f.workId, bytes, 'image/jpeg'), { code: 'evidence_type_invalid' });
+  const ctx = f.actor(), saved = await f.operator.uploadEvidence(ctx, f.workId, bytes, 'image/png');
+  assert.deepEqual(await f.operator.uploadEvidence(ctx, f.workId, bytes, 'image/png'), saved);
+  assert.equal((await f.flow.evidence(f.tenant, f.workId, [saved.id])).length, 1);
+  await assert.rejects(f.flow.evidence(randomUUID(), f.workId, [saved.id]), { code: 'evidence_unavailable' });
+  await assert.rejects(f.flow.evidence(f.tenant, randomUUID(), [saved.id]), { code: 'evidence_unavailable' });
+  await f.pool.query('UPDATE business_evidence SET ciphertext=$2 WHERE id=$1', [saved.id, f.db.seal(f.tenant, `evidence:${saved.id}`, Buffer.from('changed').toString('base64'))]);
+  await assert.rejects(f.flow.evidence(f.tenant, f.workId, [saved.id]), { code: 'evidence_hash_mismatch' });
+  await f.pool.query("UPDATE business_evidence SET ciphertext=$2,expires_at=now()-interval '1 second' WHERE id=$1", [saved.id, f.db.seal(f.tenant, `evidence:${saved.id}`, bytes.toString('base64'))]);
+  await assert.rejects(f.flow.evidence(f.tenant, f.workId, [saved.id]), { code: 'evidence_unavailable' });
+  await f.pool.query("UPDATE business_evidence SET expires_at=now()+interval '1 day',revoked_at=now() WHERE id=$1", [saved.id]);
+  await assert.rejects(f.flow.evidence(f.tenant, f.workId, [saved.id]), { code: 'evidence_unavailable' });
+  assert.equal(f.messages + f.creates, 0);
+});
+
+test('missing damage fields produce an explicit collection draft without waiting timer', { skip: !integration }, async t => {
+  const f = await fixture(t);
+  await f.pool.query('UPDATE business_work_items SET facts_ciphertext=$3 WHERE tenant_id=$1 AND id=$2',
+    [f.tenant, f.workId, f.db.seal(f.tenant, `work:${f.workId}`, { description: 'Broken item' })]);
+  let reads = 0;
+  f.business.verifyOrderAccess = async () => { reads++; throw new Error('unexpected access'); };
+  const event = await planEvent(f);
+  await new WorkflowPlanner(f.operator).processEvent(f.tenant, event);
+  const detail = await f.flow.detail(f.tenant, f.workId);
+  assert.deepEqual(detail.work.facts.missing_fields, ['order_locator']);
+  assert.equal(detail.work.next_action, 'ask_customer');
+  assert.equal(detail.work.state, 'collecting');
+  assert.equal(detail.questions.length, 0);
+  assert.equal(reads + f.creates + f.messages, 0);
+});
+
+test('new input or takeover during readonly planning discards the stale result', { skip: !integration }, async t => {
+  for (const takeover of [false, true]) {
+    const f = await fixture(t), event = await planEvent(f, {}, 'logistics_lookup');
+    f.business.getShipments = async () => {
+      await f.flow.ingest(f.event(takeover ? { actor: 'operator', text: 'I will handle this' } : { text: 'Use another order' }));
+      return ok({ items: [], next_cursor: null, has_more: false });
+    };
+    await new WorkflowPlanner(f.operator).processEvent(f.tenant, event);
+    const detail = await f.flow.detail(f.tenant, f.workId);
+    assert.equal(detail.plans.length, 0);
+    assert.equal(detail.work.facts.query_result, undefined);
+    assert.equal(f.creates + f.messages, 0);
+  }
+});
+
+test('incomplete logistics and ambiguous existing requests stop with operator action', { skip: !integration }, async t => {
+  for (const kind of ['logistics_lookup', 'aftersales_followup'] as const) {
+    const f = await fixture(t), event = await planEvent(f, {}, kind);
+    f.business.getShipments = async () => ok({ items: [], next_cursor: 'more', has_more: true });
+    f.business.findRequests = async () => ok({ items: [f.request(), f.request()], next_cursor: null, has_more: false });
+    await new WorkflowPlanner(f.operator).processEvent(f.tenant, event);
+    const detail = await f.flow.detail(f.tenant, f.workId);
+    assert.equal(detail.work.state, 'needs_attention');
+    assert.equal(detail.work.reason_code, kind === 'logistics_lookup' ? 'query_incomplete' : 'request_selection_required');
+    assert.equal(detail.plans.length, 0);
+    assert.equal(f.creates + f.messages, 0);
+  }
+});
+
+test('policy inquiry never queries business data and fails closed without published sources', { skip: !integration }, async t => {
+  const f = await fixture(t), event = await planEvent(f, {}, 'policy_answer');
+  let reads = 0;
+  f.business.verifyOrderAccess = async () => { reads++; throw new Error('unexpected access'); };
+  await new WorkflowPlanner(f.operator).processEvent(f.tenant, event);
+  const detail = await f.flow.detail(f.tenant, f.workId);
+  assert.equal(detail.work.reason_code, 'policy_unavailable');
+  assert.equal(reads + f.creates + f.messages, 0);
+});
+
+test('public notification success waits for the required private note before closing', { skip: !integration }, async t => {
+  const f = await fixture(t), { commandId } = await f.approve();
+  await f.executor.run(f.tenant, commandId);
+  await f.executor.reconcile(f.tenant, commandId);
+  await f.executor.notify(f.tenant, commandId);
+  const children = (await f.pool.query('SELECT id,operation FROM business_commands WHERE tenant_id=$1 AND parent_command_id=$2', [f.tenant, commandId])).rows;
+  await f.executor.run(f.tenant, children.find(c => c.operation === 'conversation.message.create').id);
+  assert.notEqual((await f.db.work(f.tenant, f.workId)).state, 'closed');
+  await f.executor.run(f.tenant, children.find(c => c.operation === 'conversation.note.create').id);
+  assert.equal((await f.db.work(f.tenant, f.workId)).resolution_code, 'aftersales_request_submitted');
+  assert.equal(f.creates, 1);
+});
+
+test('reviewed notification retry only replaces an unsent message and retains one business request', { skip: !integration }, async t => {
+  const f = await fixture(t), { commandId } = await f.approve();
+  await f.executor.run(f.tenant, commandId);
+  await f.executor.reconcile(f.tenant, commandId);
+  await f.operator.control(f.actor(), f.workId, { expected_revision: (await f.db.work(f.tenant, f.workId)).revision, action: 'take_over', reason: 'Handle customer myself' });
+  await f.executor.notify(f.tenant, commandId);
+  const detail = await f.flow.detail(f.tenant, f.workId), original = detail.commands.find(c => c.operation === 'conversation.message.create')!;
+  assert.equal(original.state, 'suppressed');
+  const i = await f.instructions.submit(f.actor(), f.workId, { expected_revision: detail.work.revision,
+    action: 'retry_notification', reason: 'Approve this fixed notification', parameters: { command_id: original.id, expected_text_hash: original.preview_hash } });
+  await f.instructions.run(f.tenant, i.id);
+  const replacement = (await f.pool.query('SELECT id FROM business_commands WHERE tenant_id=$1 AND instruction_id=$2', [f.tenant, i.id])).rows[0];
+  assert.ok(replacement);
+  await f.instructions.run(f.tenant, i.id);
+  await f.executor.run(f.tenant, replacement.id);
+  assert.equal(f.messages, 1);
+  assert.equal(f.creates, 1);
+  assert.equal((await f.flow.conversation(await f.db.work(f.tenant, f.workId))).control, 'human_owned');
+  assert.equal((await f.executor.get(f.tenant, original.id)).state, 'cancelled_before_send');
+});
+
+test('notification retry rejects a changed preview and never retransmits unknown messages', { skip: !integration }, async t => {
+  const f = await fixture(t);
+  const i = await f.instructions.submit(f.actor(), f.workId, { expected_revision: (await f.db.work(f.tenant, f.workId)).revision,
+    action: 'send_reply_once', reason: 'Test message', parameters: { text: 'Reviewed reply' } });
+  await f.instructions.run(f.tenant, i.id);
+  const command = (await f.pool.query('SELECT id FROM business_commands WHERE instruction_id=$1', [i.id])).rows[0];
+  await f.pool.query("UPDATE business_commands SET state='suppressed' WHERE id=$1", [command.id]);
+  const retry = await f.instructions.submit(f.actor(), f.workId, { expected_revision: (await f.db.work(f.tenant, f.workId)).revision,
+    action: 'retry_notification', reason: 'Retry changed preview', parameters: { command_id: command.id, expected_text_hash: stableHash('other text') } });
+  await f.instructions.run(f.tenant, retry.id);
+  assert.equal((await f.pool.query('SELECT reason_code FROM business_instructions WHERE id=$1', [retry.id])).rows[0].reason_code, 'notification_preview_changed');
+  assert.equal((await f.pool.query('SELECT id FROM business_commands WHERE tenant_id=$1', [f.tenant])).rowCount, 1);
+  assert.equal(f.messages + f.creates, 0);
+});
+test('overdue tracking requires an audited operator decision without reopening a submitted task', { skip: !integration }, async t => {
+  const f = await fixture(t), { commandId } = await f.approve();
+  await f.executor.run(f.tenant, commandId);
+  await f.executor.reconcile(f.tenant, commandId);
+  await f.pool.query("UPDATE business_tracking SET due_at=now()-interval '1 second',next_poll_at=now()-interval '1 second' WHERE tenant_id=$1", [f.tenant]);
+  await new BusinessWorkflowWorker(f.executor).maintain();
+  const detail = await f.flow.detail(f.tenant, f.workId), tracking = detail.tracking[0]!;
+  assert.equal(tracking.state, 'needs_attention');
+  const input = { tracking_id: tracking.id, expected_version_hash: tracking.version_hash, action: 'continue' as const, reason: 'Merchant review still pending' };
+  await assert.rejects(f.operator.manageTracking({ ...f.actor(), roles: ['work_items.read'] }, f.workId, input), { code: 'forbidden' });
+  await assert.rejects(f.operator.manageTracking(f.actor(), randomUUID(), input), { code: 'tracking_not_found' });
+  const ctx = f.actor(), continued = await f.operator.manageTracking(ctx, f.workId, input);
+  assert.deepEqual(await f.operator.manageTracking(ctx, f.workId, input), JSON.parse(JSON.stringify(continued)));
+  assert.equal(continued.state, 'tracking');
+  assert.equal(continued.source_status, tracking.source_status);
+  assert.ok(new Date(continued.due_at).getTime() > Date.now() + 6 * 86400000);
+  await assert.rejects(f.operator.manageTracking(f.actor(), f.workId, input), { code: 'version_conflict' });
+  const stopped = await f.operator.manageTracking(f.actor(), f.workId, { ...input, action: 'stop', expected_version_hash: continued.version_hash });
+  assert.equal(stopped.state, 'stopped');
+  assert.equal((await f.db.work(f.tenant, f.workId)).revision, detail.work.revision);
+  assert.equal((await f.executor.get(f.tenant, commandId)).state, 'succeeded');
+  assert.equal(f.creates, 1);
+  assert.equal(f.messages, 0);
+});
+
 async function fixture(t: { after(fn: () => Promise<void>): void }) {
   const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,

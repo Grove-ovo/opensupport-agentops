@@ -56,6 +56,16 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
       snapshot = payload.snapshot,
       work = await this.flow.db.work(tenant, command.work_item_id);
     try {
+      if (snapshot.readonly_context) {
+        const read = await this.flow.inspectOrder(work);
+        const expected = snapshot.readonly_context;
+        if (read.connection.id !== expected.connection_id ||
+            read.connection.config_version !== expected.config_version ||
+            read.identity.id !== expected.identity_binding_id ||
+            read.order.order_ref.external_id !== expected.order_id ||
+            read.identity.customer_id !== expected.customer_id)
+          throw new BusinessError('identity_changed');
+      }
       if (command.operation === 'aftersales.request.create') {
         const fresh = await this.flow.prepareBusinessPlan(
           tenant,
@@ -391,6 +401,16 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
         tx,
       );
       if (identity.id !== snapshot.identity_binding_id)
+        throw new BusinessError('identity_changed');
+    }
+    if (snapshot.readonly_context) {
+      const expected = snapshot.readonly_context;
+      const route = await this.flow.route(work, 'order.read', tx);
+      const business = await this.flow.connection(c.tenant_id, expected.connection_id, tx);
+      const identity = await this.flow.identity(work, expected.connection_id, tx);
+      if (route.business_connection_id !== expected.connection_id || business.status !== 'active' ||
+          business.config_version !== expected.config_version || identity.id !== expected.identity_binding_id ||
+          identity.customer_id !== expected.customer_id)
         throw new BusinessError('identity_changed');
     }
     if (c.operation.startsWith('conversation.')) {
@@ -757,11 +777,9 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
         const content =
           kind === 'internal'
             ? `售后申请已查回确认：${request.customer_visible_number ?? request.request_ref.external_id}。外部状态：${request.source_status}。处理记录：${work.id}`
-            : plan.notification_template?.replaceAll(
-                '{{request_number}}',
-                request.customer_visible_number ??
-                  request.request_ref.external_id,
-              );
+            : request.customer_visible_number
+              ? plan.notification_template?.replaceAll('{{request_number}}', request.customer_visible_number)
+              : null;
         if (!content) continue;
         const suppressed =
           kind === 'public' &&
@@ -831,7 +849,7 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
             'notify_or_handoff',
           );
       }
-      if (!plan.notification_template)
+      if (!plan.notification_template || !request.customer_visible_number)
         await this.flow.attention(
           tx,
           work,
@@ -872,6 +890,24 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
         "UPDATE business_instructions SET state='completed',checkpoint='message_created' WHERE id=$1",
         [c.instruction_id],
       );
+    const notification = this.payload(c).notification_kind;
+    if (notification && c.parent_command_id) {
+      const children = (await tx.query<{ operation: string; state: string; receipt: SubmissionReceipt | null }>(
+        'SELECT operation,state,receipt FROM business_commands WHERE tenant_id=$1 AND parent_command_id=$2',
+        [c.tenant_id, c.parent_command_id],
+      )).rows;
+      const publicReply = children.find(child => child.operation === 'conversation.message.create' && child.state === 'succeeded');
+      const note = children.some(child => child.operation === 'conversation.note.create' && child.state === 'succeeded');
+      const settled = children.every(child => ['succeeded', 'cancelled_before_send'].includes(child.state));
+      if (publicReply && note && settled) {
+        await this.flow.closeInTransaction(tx, work, 'aftersales_request_submitted', 'service:business-worker', null);
+        await tx.query('UPDATE business_work_items SET result_refs=result_refs || $3::jsonb WHERE tenant_id=$1 AND id=$2',
+          [c.tenant_id, work.id, JSON.stringify([publicReply.receipt?.resource_ref])]);
+      } else if (children.some(child => ['failed', 'blocked', 'suppressed', 'outcome_unknown'].includes(child.state))) {
+        await this.flow.attention(tx, work, 'notification_incomplete', 'retry_notification');
+      }
+      return;
+    }
     if (c.operation === 'conversation.message.create') {
       const payload = this.payload(c);
       const pending = (

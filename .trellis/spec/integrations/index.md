@@ -6,6 +6,7 @@
 
 | Guide | Description | Status |
 |-------|-------------|--------|
+| [Business Workflow Recovery](./business-workflow-recovery.md) | Durable readonly planning, signed Bridge callbacks, evidence access, notification and tracking recovery | Active |
 | [Native Business Ingress](../../../docs/integrations/business-ingress.md) | Scoped Chatwoot signatures, durable API queue, tenant classifier and legacy boundary | Active |
 | [Conversation Platform Port](./conversation-platform-port.md) | M1 scoped conversation adapter, canonical history and guarded writes; online wiring pending | Active |
 | [Connector Management](./connector-management.md) | M1 connection registry, tenant/CAS/idempotency guards, route and verified identity management | Active |

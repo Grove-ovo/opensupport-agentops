@@ -17,6 +17,7 @@ import { createBusinessWorkflow } from "@opensupport/business-runtime";
 import { parseMasterKey } from "@opensupport/model-config";
 import { createBusinessClassifier } from "./business-classifier.js";
 import { registerBusinessIngress } from "./business-ingress.js";
+import { registerBusinessCallbacks } from "./business-callbacks.js";
 
 export async function createRuntimeApp(
   config: ApiConfig,
@@ -111,6 +112,10 @@ export async function createRuntimeApp(
       }),
     );
     // A durable PostgreSQL queue can be consumed by multiple API processes.
+    void app.register(async scope => registerBusinessCallbacks(scope, {
+      flow: business.flow,
+      resolveSecret: (ref, tenant) => secrets.resolve(ref, tenant),
+    }));
     // Scheduling is independent of webhook response and uses no in-memory jobs.
     const controller = new AbortController();
     let running: Promise<void> | undefined;

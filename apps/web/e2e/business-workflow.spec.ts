@@ -12,6 +12,10 @@ test('business task review confirms exact plan before requesting execution', asy
   page,
 }, testInfo) => {
   const writes: { body: unknown; key: string | undefined }[] = [];
+  const trackingWrites: unknown[] = [];
+  const detail = structuredClone(businessDetail);
+  detail.tracking = [{ id: '10000000-0000-4000-8000-000000000008', state: 'needs_attention', source_status: 'PENDING_REVIEW',
+    owner_queue: 'aftersales', due_at: '2026-09-10T00:00:00.000Z', version_hash: 'b'.repeat(64) }];
   await page.addInitScript(() => localStorage.setItem('agentops-locale', 'en'));
   await page.route('**/health/ready', (route) =>
     route.fulfill({ json: { status: 'ready' } }),
@@ -54,10 +58,14 @@ test('business task review confirms exact plan before requesting execution', asy
       });
       return route.fulfill({ json: { state: 'queued' } });
     }
+    if (url.includes('/tracking')) {
+      trackingWrites.push(request.postDataJSON());
+      return route.fulfill({ json: { state: 'tracking' } });
+    }
     if (url.includes(`/plans/${businessPlanId}`))
       return route.fulfill({ json: businessPlan });
     if (url.includes(`/work-items/${businessWorkId}`))
-      return route.fulfill({ json: businessDetail });
+      return route.fulfill({ json: detail });
     if (url.includes('/work-items?'))
       return route.fulfill({ json: [businessDetail.work] });
     return route.fulfill({
@@ -101,4 +109,12 @@ test('business task review confirms exact plan before requesting execution', asy
     reason: 'Verified item and customer',
   });
   expect(writes[0]?.key).toBeTruthy();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Continue tracking for 7 days' }).click();
+  expect(trackingWrites).toHaveLength(0);
+  await expect(page.getByRole('dialog')).toContainText('does not cancel');
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue tracking for 7 days' }).click();
+  await expect.poll(() => trackingWrites.length).toBe(1);
+  expect(trackingWrites[0]).toMatchObject({ tracking_id: detail.tracking[0]!.id, expected_version_hash: 'b'.repeat(64), action: 'continue' });
+  expect(writes).toHaveLength(1);
 });

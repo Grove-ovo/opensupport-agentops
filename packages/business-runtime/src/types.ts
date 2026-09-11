@@ -314,6 +314,13 @@ export interface BusinessPort {
   ): Promise<ConnectorQueryResult<SubmissionObservation>>;
 }
 export interface PlanSnapshot {
+  readonly_context?: {
+    connection_id: string;
+    config_version: number;
+    identity_binding_id: string;
+    customer_id: string;
+    order_id: string;
+  };
   work_item_id: string;
   kind: 'public_reply' | 'business_action_plan';
   conversation_ref: ExternalRef;
@@ -354,6 +361,7 @@ export interface CommandRow {
   plan_id: string | null;
   grant_id: string | null;
   instruction_id: string | null;
+  parent_command_id?: string | null;
   receipt: SubmissionReceipt | null;
   sent_at: string | null;
   reconcile_deadline: string | null;
