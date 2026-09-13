@@ -146,6 +146,27 @@ function providerRequest(provider: string) {
   };
 }
 
+test('deepseek requests disable chat-template thinking; other models are untouched', async () => {
+  const bodies: unknown[] = [];
+  const adapter = new HttpLLMProviderAdapter(
+    { sensenova: 'https://token.sensenova.cn' },
+    async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return Response.json({
+        choices: [{ message: { content: '{"reply":"ok"}' } }],
+        usage: { prompt_tokens: 10, completion_tokens: 3 },
+      });
+    },
+  );
+  await adapter.invoke(providerRequest('sensenova'));
+  await adapter.invoke({ ...providerRequest('sensenova'), model: 'deepseek-v4-flash' });
+  assert.deepEqual(bodies[0] && !(bodies[0] as Record<string, unknown>).chat_template_kwargs, true);
+  assert.deepEqual(
+    (bodies[1] as Record<string, unknown>).chat_template_kwargs,
+    { thinking: false },
+  );
+});
+
 test('SenseNova API prefix does not duplicate v1', async () => {
   let target = '';
   const adapter = new HttpLLMProviderAdapter(

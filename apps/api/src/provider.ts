@@ -38,6 +38,12 @@ export class HttpLLMProviderAdapter implements LLMProviderAdapter {
           model: request.model,
           messages: [{ role: 'user', content: request.prompt }],
           max_tokens: request.maxOutputTokens,
+          // DeepSeek reasoning models on SenseNova spend the whole output
+          // budget on hidden reasoning (finish_reason=length, empty content);
+          // the endpoint accepts the chat-template switch to disable it.
+          ...(request.model.includes('deepseek')
+            ? { chat_template_kwargs: { thinking: false } }
+            : {}),
         }),
         signal: request.signal,
       },
