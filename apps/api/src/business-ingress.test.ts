@@ -77,6 +77,29 @@ test("native normalization retains opaque IDs, stable revisions and attachment r
     normalizeSupportEvent({ ...p, private: undefined }, c, async () => false),
   );
 });
+test("account webhook contacts without sender.type fall back to conversation meta sender", async () => {
+  // Real account webhooks serialize the contact sender without a type
+  // discriminator; conversation.meta.sender keeps it.
+  const p = {
+    ...payload(),
+    sender: { id: 4, email: "customer@example.test" },
+    conversation: {
+      ...payload().conversation,
+      meta: { sender: { id: 4, type: "contact" } },
+    },
+  };
+  const event = await normalizeSupportEvent(p, c, async () => false);
+  assert.equal(event?.actor, "customer");
+  // An untyped sender plus an untyped meta sender still never becomes customer.
+  const untyped = {
+    ...p,
+    conversation: { ...p.conversation, meta: { sender: { id: 4 } } },
+  };
+  assert.equal(
+    (await normalizeSupportEvent(untyped, c, async () => false))?.actor,
+    "unknown",
+  );
+});
 test("self markers and configured bot IDs require persisted command proof; unknown actors never become customers", async () => {
   const p = {
     ...payload(),

@@ -191,8 +191,10 @@ export async function normalizeSupportEvent(
     contact = object(p.contact ?? meta.sender ?? {});
   const incoming = m.message_type === 0 || m.message_type === "incoming";
   const outgoing = m.message_type === 1 || m.message_type === "outgoing";
+  // Account webhooks serialize the contact without a type discriminator; the
+  // conversation meta sender keeps it, so both locations must be consulted.
   const senderType = String(
-    sender.type ?? sender.sender_type ?? "",
+    sender.type ?? sender.sender_type ?? contact.type ?? contact.sender_type ?? "",
   ).toLowerCase();
   let actor: SupportEvent["actor"] = !messageEvent
     ? "system"

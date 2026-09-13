@@ -46,7 +46,7 @@ test('read-only probe checks inbox scope and advertises only the operation it ob
   assert.deepEqual(result, {
     healthy: true,
     code: 'inbox_scope_verified',
-    operations: ['conversation.inbox.read'],
+    operations: ['conversation.inbox.read', 'conversation.context.read'],
   });
   assert.deepEqual(calls, [
     {

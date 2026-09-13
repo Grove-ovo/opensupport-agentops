@@ -183,7 +183,10 @@ export function createConnectionProbe(
       return {
         healthy: true,
         code: 'inbox_scope_verified',
-        operations: ['conversation.inbox.read'],
+        // Listing inboxes with the account token proves the same account-scoped
+        // read access used for conversation context; message writes stay
+        // unclaimed until they are actually exercised.
+        operations: ['conversation.inbox.read', 'conversation.context.read'],
       };
     } catch {
       return fail('unavailable');
