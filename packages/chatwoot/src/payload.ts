@@ -141,11 +141,16 @@ function isAgentOpsOutgoingMessage(message: JsonObject, options: NormalizationOp
   const actorIds = new Set(options.agentopsActorIds ?? []);
   const signatures = new Set(options.agentopsMessageSignatures ?? []);
   const outbound = messageType === 'outgoing' || messageType === 1 || messageType === '1';
+  // 系统自发消息的标记词汇必须统一:旧的投递路径写 agentops_generated,
+  // 会话适配器写 agentops_origin_ref。两条路径都必须被识别,否则本系统发出的
+  // 消息会被误判为人工接管或新的客户请求(指令 §11.3)。
   const messageSignature = firstString(
     getPath(message, ['source_id']),
     getPath(message, ['content_attributes', 'agentops_message_id']),
     getPath(message, ['additional_attributes', 'agentops_message_id']),
     getPath(message, ['external_source_ids', 'agentops']),
+    getPath(message, ['content_attributes', 'agentops_origin_ref']),
+    getPath(message, ['additional_attributes', 'agentops_origin_ref']),
   );
   const generatedByAgentOps =
     getPath(message, ['content_attributes', 'agentops_generated']) === true ||

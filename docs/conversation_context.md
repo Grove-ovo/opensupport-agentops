@@ -1,7 +1,7 @@
 # Conversation Context And Human Ownership(P0-B)
 
 > 状态:已实现(2026-09-04)。对应规划:
-> `.trellis/tasks/09-01-agent-runtime-business-productization/prd.md` P0-B。
+> `docs/archive/trellis/tasks/09-01-agent-runtime-business-productization/prd.md` P0-B。
 > 验收行为由 `apps/api/src/e2e.test.ts` 的 P0-B 集成测试与
 > `packages/eval/src/multiturn-context.test.ts` 的多轮对照测试背书。
 

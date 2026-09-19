@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 import {
+  communicationTierForRuntimeMode,
   isUuid,
+  occupancyTierFloor,
+  resolveCommunicationTier,
   type AgentIntent,
+  type CommunicationTier,
   type GateSeverity,
   type PlatformCapabilities,
   type RuntimeMode,
@@ -46,7 +50,52 @@ export function decideRuntimeMode(
   now: Date | string = new Date(),
 ): RuntimeModeDecision {
   validateInput(input);
-  return applyPlatformCeiling(decideMode(input, now), input, now);
+  return applyConversationOccupancy(
+    applyPlatformCeiling(decideMode(input, now), input, now),
+    input,
+    now,
+  );
+}
+
+// 会话沟通占用(指令 §11.3):占用状态只能让沟通更保守,不能被配置放宽。
+// - L2 人工接管:暂停自动发送与新的自动业务提交 → 降级为 handoff。
+// - L1 待人工回复:暂停该会话其他 Case 的自动对客发送 → 不再自动公开回复,
+//   转为内部备注等待客服编辑草稿;已授权的查询与业务执行不受影响。
+// shadow 本来就不对客发送,占用不改变其行为。
+function applyConversationOccupancy(
+  base: RuntimeModeDecision,
+  input: RuntimeModeDecisionInput,
+  now: Date | string,
+): RuntimeModeDecision {
+  const occupancy = input.conversation_occupancy ?? 'none';
+  if (occupancy === 'none') return base;
+  const ruleTier = communicationTierForRuntimeMode(base.effective_mode);
+  if (ruleTier === null) return base;
+  const floor = occupancyTierFloor(occupancy);
+  if (floor === null) return base;
+  const resolution = resolveCommunicationTier({
+    rule_tier: ruleTier,
+    candidate: null,
+    occupancy,
+  });
+  if (!resolution.more_conservative) return base;
+  if (resolution.tier === 'L2')
+    return decision(
+      input,
+      'shadow',
+      'handoff',
+      [...base.reason_codes, 'conversation_human_owned'],
+      true,
+      now,
+    );
+  return decision(
+    input,
+    'assist',
+    hasProposalText(input) ? 'private_note' : 'handoff',
+    [...base.reason_codes, 'conversation_reply_pending'],
+    !hasProposalText(input),
+    now,
+  );
 }
 
 // 由平台能力声明推导该平台可用的最高运行模式:
@@ -276,6 +325,7 @@ function decision(
     action,
     reason_codes: Object.freeze([...reasonCodes]),
     blocking,
+    communication_tier: communicationTierForRuntimeMode(effectiveMode),
     created_at: createdAt,
   });
 }

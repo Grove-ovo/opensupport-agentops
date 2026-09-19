@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {
   AgentPipelineRun,
+  ConversationOccupancy,
   PlatformCapabilities,
   RuntimeMode,
   RuntimeModeConfig,
@@ -174,6 +175,51 @@ test('rejects invalid runtime policy values received outside TypeScript', () => 
       error.code === 'invalid_input',
   );
 });
+
+test('conversation occupancy can only make communication more conservative', () => {
+  // L2 人工接管:即使配置允许 auto,也必须降级为 handoff。
+  const owned = decideWithOccupancy('auto', 'human_owned');
+  assert.equal(owned.effective_mode, 'shadow');
+  assert.equal(owned.action, 'handoff');
+  assert.equal(owned.blocking, true);
+  assert.ok(owned.reason_codes.includes('conversation_human_owned'));
+  assert.equal(owned.communication_tier, null);
+
+  // L1 待人工回复:暂停自动对客发送,转为内部备注等待客服编辑草稿。
+  const pending = decideWithOccupancy('auto', 'reply_pending');
+  assert.equal(pending.effective_mode, 'assist');
+  assert.equal(pending.action, 'private_note');
+  assert.ok(pending.reason_codes.includes('conversation_reply_pending'));
+  assert.equal(pending.communication_tier, 'L1');
+
+  // 无占用时行为不变。
+  const none = decideWithOccupancy('auto', 'none');
+  assert.equal(none.action, 'public_reply');
+  assert.equal(none.communication_tier, 'L0');
+});
+
+test('reports the communication tier for every effective mode', () => {
+  assert.equal(decide('auto').communication_tier, 'L0');
+  assert.equal(decide('assist').communication_tier, 'L1');
+  // shadow 只发内部备注,不对客发送,不属于任何对客沟通层级。
+  assert.equal(decide('shadow').communication_tier, null);
+});
+
+function decideWithOccupancy(
+  requestedMode: RuntimeMode,
+  occupancy: ConversationOccupancy,
+) {
+  return decideRuntimeMode(
+    {
+      requested_mode: requestedMode,
+      pipeline: pipeline(),
+      config: config(),
+      daily_budget_exceeded: false,
+      conversation_occupancy: occupancy,
+    },
+    '2026-06-19T00:00:00.000Z',
+  );
+}
 
 function decide(
   requestedMode: RuntimeMode,

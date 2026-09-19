@@ -160,7 +160,13 @@ export class ChatwootConversationAdapter implements ConversationPlatformPort {
           message_type: 'outgoing',
           content_type: 'text',
           private: command.visibility === 'internal',
-          content_attributes: { agentops_origin_ref: command.origin_ref },
+          content_attributes: {
+            // 与旧投递路径使用同一组标记:agentops_generated 供事件归一化识别,
+            // agentops_origin_ref 供会话适配器回读来源。二者必须同时写入,
+            // 避免本系统发出的消息被误判为人工接管(指令 §11.3)。
+            agentops_generated: true,
+            agentops_origin_ref: command.origin_ref,
+          },
         },
       );
       // A 2xx without a trustworthy matching resource is still ambiguous.

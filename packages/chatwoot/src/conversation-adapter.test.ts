@@ -386,7 +386,10 @@ test('approved message maps exact private/public flag and returns creation separ
     message_type: 'outgoing',
     content_type: 'text',
     private: true,
-    content_attributes: { agentops_origin_ref: command.origin_ref },
+    content_attributes: {
+      agentops_generated: true,
+      agentops_origin_ref: command.origin_ref,
+    },
   });
   assert.deepEqual(await h.adapter.sendMessage(ctx, command), result);
   assert.equal(h.calls.filter((c) => c.method === 'POST').length, 1);
