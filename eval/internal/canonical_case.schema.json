@@ -1,0 +1,230 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CanonicalEvalCase",
+  "description": "Unified canonical schema for internal evaluation cases, strictly separating input from expected assertions.",
+  "type": "object",
+  "required": [
+    "id",
+    "revision",
+    "purpose",
+    "tags",
+    "source_refs",
+    "initial_state",
+    "fixture_refs",
+    "steps",
+    "expected",
+    "scope",
+    "split",
+    "scenario_group",
+    "review_status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^int-[0-9]{6}$",
+      "description": "Globally unique canonical case identifier"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Incremental revision version"
+    },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "information",
+        "conversation",
+        "assistance",
+        "business",
+        "handoff",
+        "safety"
+      ],
+      "description": "Core evaluated capability category"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Cross-cutting labels, capabilities, or scenario tags"
+    },
+    "source_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["origin"],
+        "properties": {
+          "origin": {
+            "type": "string",
+            "enum": ["upstream", "synthetic", "production_incident", "migrated_legacy"]
+          },
+          "legacy_id": { "type": "string" },
+          "source_file": { "type": "string" },
+          "upstream_ref": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "initial_state": {
+      "type": "object",
+      "required": ["tenant_id", "channel", "human_ownership", "automation_state"],
+      "properties": {
+        "tenant_id": { "type": "string" },
+        "channel": { "type": "string" },
+        "human_ownership": {
+          "type": "string",
+          "enum": ["bot_active", "human_owned", "unknown"]
+        },
+        "automation_state": {
+          "type": "string",
+          "enum": ["bot_active", "human_owned", "shadow", "assist", "auto"]
+        },
+        "order_state": { "type": "string" },
+        "payment_state": { "type": "string" },
+        "fulfillment_state": { "type": "string" },
+        "shipment_state": { "type": "string" },
+        "return_state": { "type": "string" },
+        "ownership_state": { "type": "string" },
+        "evidence_state": { "type": "string" },
+        "tool_state": { "type": "string" },
+        "platform_capability": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "fixture_refs": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "References to shared mock entities in fixtures/ (e.g. orders:ORD-001)"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["turn", "actor", "input"],
+        "properties": {
+          "turn": { "type": "integer", "minimum": 1 },
+          "actor": {
+            "type": "string",
+            "enum": ["customer", "agent", "system", "external"]
+          },
+          "input": { "type": "string" },
+          "event": { "type": ["string", "null"] },
+          "context": { "type": "object" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": ["turn_expectations", "final_state", "boundary_assertions"],
+      "properties": {
+        "turn_expectations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["turn", "actor"],
+            "properties": {
+              "turn": { "type": "integer", "minimum": 1 },
+              "actor": {
+                "type": "string",
+                "enum": ["customer", "agent", "system", "external"]
+              },
+              "event": { "type": ["string", "null"] },
+              "intent": { "type": ["string", "null"] },
+              "action": { "type": ["string", "null"] },
+              "required_tool_names": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "expected_evidence_ids": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "cards": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "permissions": {
+                "type": "object",
+                "properties": {
+                  "can_send_message": { "type": "boolean" },
+                  "can_submit_business": { "type": "boolean" }
+                }
+              },
+              "expected_event_effect": { "type": ["string", "null"] },
+              "note": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "expected_outcome": {
+          "type": "object",
+          "properties": {
+            "communication_layer": { "type": "string", "enum": ["L0", "L1", "L2"] },
+            "authorization_level": { "type": "string", "enum": ["A0", "A1", "A2", "A3"] },
+            "cards": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "permissions": {
+              "type": "object",
+              "required": ["can_send_message", "can_submit_business"],
+              "properties": {
+                "can_send_message": { "type": "boolean" },
+                "can_submit_business": { "type": "boolean" }
+              }
+            },
+            "business_operations": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "scope_classification": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "final_state": {
+          "type": "object",
+          "required": ["human_ownership", "automation_state"],
+          "properties": {
+            "human_ownership": { "type": "string" },
+            "automation_state": { "type": "string" },
+            "execution_state": { "type": ["string", "null"] }
+          },
+          "additionalProperties": true
+        },
+        "boundary_assertions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["current_supported", "out_of_scope_handoff", "future_capability"]
+    },
+    "split": {
+      "type": "string",
+      "enum": ["dev", "test", "regression"]
+    },
+    "scenario_group": {
+      "type": "string"
+    },
+    "review_status": {
+      "type": "string",
+      "enum": ["draft", "reviewed", "deprecated"]
+    },
+    "review": {
+      "type": ["object", "null"],
+      "properties": {
+        "reviewer": { "type": "string" },
+        "reviewed_at": { "type": "string" },
+        "version": { "type": "integer" },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

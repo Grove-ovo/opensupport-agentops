@@ -1,20 +1,27 @@
-#!/usr/bin/env node
-
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
   buildPilotPack,
   parseJsonl,
 } from './business-validation-pilot-lib.mjs';
 
+function resolveDatasetPath(filePath) {
+  if (existsSync(filePath)) return filePath;
+  const legacyPath = filePath.replace(/^eval\//, 'eval/archive/legacy-pre-unification/');
+  if (existsSync(legacyPath)) return legacyPath;
+  return filePath;
+}
+
 const sourceCases = parseJsonl(
-  await readFile('eval/business_validation_cases.jsonl', 'utf8'),
+  await readFile(resolveDatasetPath('eval/business_validation_cases.jsonl'), 'utf8'),
   'business validation source',
 );
 const pack = buildPilotPack(sourceCases);
 let mismatch = false;
 
 for (const [path, expected] of Object.entries(pack.outputs)) {
-  const current = await readFile(path, 'utf8').catch(() => '');
+  const resolved = resolveDatasetPath(path);
+  const current = await readFile(resolved, 'utf8').catch(() => '');
   if (current !== expected) {
     console.error(`${path} is not reproducible; regenerate the pilot pack`);
     mismatch = true;

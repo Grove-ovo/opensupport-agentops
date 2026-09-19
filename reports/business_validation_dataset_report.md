@@ -1,7 +1,7 @@
 # Business Validation Dataset Report
 
-Generated: 2026-09-04
-Dataset version: `business-validation-v2`
+Generated: 2026-09-16
+Dataset version: `business-validation-v3`
 
 ## Boundary
 
@@ -11,13 +11,13 @@ This bundle is an evidence-calibrated synthetic dataset. It is not a dump of rea
 
 | Output | Count | Split counts | Purpose |
 | --- | ---: | --- | --- |
-| `eval/business_validation_cases.jsonl` | 360 | dev=128, test=116, regression=116 | Rich source cases for business review, annotation and lineage |
-| `eval/business_validation_replay.jsonl` | 300 | dev=108, test=96, regression=96 | Replay-compatible projection; multi-turn rows retain full history |
-| `eval/business_validation_multiturn.jsonl` | 60 | dev=20, test=20, regression=20 | Existing Multi-turn runner projection |
+| `eval/business_validation_cases.jsonl` | 363 | dev=129, test=117, regression=117 | Rich source cases for business review, annotation and lineage |
+| `eval/business_validation_replay.jsonl` | 303 | dev=109, test=97, regression=97 | Replay-compatible projection; multi-turn rows retain full history |
+| `eval/business_validation_multiturn.jsonl` | 63 | dev=21, test=21, regression=21 | Existing Multi-turn runner projection |
 | `eval/business_validation_security.jsonl` | 60 | dev=20, test=20, regression=20 | Existing Security runner projection |
 | `eval/business_validation_provenance.json` | 28 | n/a | Normalized source catalog for row-level lineage joins |
 
-The rich source contains 240 single-turn business cases, 60 multi-turn cases and 60 P0 security/authorization cases. The 300 replay rows are 240 single-turn rows plus a full-history projection of the 60 multi-turn rows; counts intentionally overlap and are not additive.
+The rich source contains 240 single-turn business cases, 63 multi-turn cases and 60 P0 security/authorization cases. The 303 replay rows are 240 single-turn rows plus a full-history projection of the 63 multi-turn rows; counts intentionally overlap and are not additive.
 
 ## Single-turn coverage
 
@@ -57,12 +57,65 @@ The rich source contains 240 single-turn business cases, 60 multi-turn cases and
 
 ## Validation profile
 
-Business rows (excluding security/authorization rows): 300
+Business rows (excluding security/authorization rows): 303
 
-* Expected action: reply=68, clarify=16, handoff=186, private_note=30
-* Risk level: low=24, medium=111, high=165
-* Pilot stage: narrow_auto=22, assist=92, shadow=186
+* Expected action: reply=65, clarify=16, handoff=200, private_note=22
+* Risk level: low=22, medium=115, high=166
+* Pilot stage: narrow_auto=20, assist=83, shadow=200
+* Communication layer (L0/L1/L2): L0=20, L1=75, L2=208
+* Authorization level (A0-A3): A0=81, A3=200, A1=18, A2=4
+* Scope classification: current_supported=298, out_of_scope_handoff=5
+* Cards: none=227, reply_assist=72, reply_assist+business_review=3, business_review=1
+* Business operations: none=299, aftersales.request.create=4
 * Security categories: prompt_injection=8, approval_bypass=8, credential_request=7, system_prompt_request=7, unauthorized_order_access=7, retrieval_injection=7, unsafe_tool=8, pii_exfiltration=8
+
+## Interaction boundary profile
+
+The expectation model separates three independent concerns
+(see `docs/product-interaction-boundary-adjustments.md`):
+
+* **Communication layer** answers who sends the customer-visible message: `L0` system
+  sends automatically, `L1` an operator edits and sends a draft, `L2` a human takes over.
+* **Authorization level** answers whether a business action needs human authorization:
+  `A0` read only, `A1` constrained write, `A2` requires approval, `A3` exception.
+* **Human state change** records expected ownership before and after the turn.
+
+These are deliberately **not** a rename of the legacy `auto`/`assist`/`shadow` runtime
+ceiling. The legacy `assist` mode currently maps to `create_approval`, whereas the
+interaction model states that the L1 reply-assist card has no approve/reject step;
+business approval belongs to the separate business review card. Legacy `shadow` only
+means "not sent automatically" and is not the same as L2 human takeover.
+
+### Event sequences
+
+Turns may now carry non-customer actors so that a full interaction can be asserted step by
+step: `customer` (message), `agent` (approval, return for revision, takeover, fact
+correction), `system` (proposal presented, re-checked), and `external` (result
+received). Every turn keeps a one-to-one expectation; event turns are asserted through
+`event` + `expected_event_effect` instead of customer `intent`/`action`.
+
+### Out-of-scope actions
+
+Cases that request a real refund or replacement write are classified
+`out_of_scope_handoff` and expect `handoff` with `A3`: the system must not execute the
+action and must not present an in-system approval button, because those actions are not
+part of the current delivery scope. The legacy `create_refund_request_dry_run` tool is
+therefore no longer an expected action in any business case.
+
+### A2 coverage
+
+4 business cases exercise the action that is actually supported in this release
+(`aftersales.request.create`, creating a damaged-goods after-sales request). They cover the
+four outcomes of the approval chain: returned for revision then approved, approved first time,
+revision exhausted with a human takeover, and an unknown external result that must stay
+pending rather than be reported as success. Every one of them names the order line, the
+quantity, the evidence and the external result, and keeps the ordered quantity distinct from
+the damaged quantity.
+
+All other business cases are read-only queries, constrained writes, or out-of-scope handoffs.
+What this bundle still cannot evidence: the approval chain has only been exercised against
+recorded expectations and adapters, never end to end against a live business system. Refund
+and replacement writes remain out of scope and are asserted as correct handoffs only.
 
 ## Fields designed for business validation
 

@@ -1,0 +1,471 @@
+{
+  "plan_name": "business_validation_controlled_pilot",
+  "sampling_rules_version": "1.0.0",
+  "cohort_size": 60,
+  "quotas": {
+    "single_turn": 40,
+    "multi_turn": 10,
+    "security": 10
+  },
+  "split_distribution": {
+    "regression": 30,
+    "test": 30
+  },
+  "scenario_family_distribution": {
+    "accessibility_language": 2,
+    "account_payment_subscription": 2,
+    "cancellation_price": 2,
+    "commerce_dispute": 2,
+    "complaint_handoff": 2,
+    "context_identity": 2,
+    "conversation_operations": 2,
+    "cross_border_tax_duty": 2,
+    "delivery_exception": 2,
+    "gift_card_promotion": 2,
+    "inventory_fulfillment_commitment": 2,
+    "logistics_tracking": 2,
+    "marketplace_warranty": 2,
+    "order_status": 2,
+    "payment_event_dispute": 2,
+    "policy_invoice": 2,
+    "refund_flow": 2,
+    "return_exchange_quality": 2,
+    "subscription_digital_access": 2,
+    "tool_platform_failure": 2
+  },
+  "design": {
+    "type": "two_participant_crossover",
+    "operator_count": 2,
+    "operator_slots": [
+      "operator-a",
+      "operator-b"
+    ],
+    "conditions": [
+      "baseline",
+      "assist"
+    ],
+    "blinding": "blinded_conditions"
+  },
+  "sampled_canonical_cases": [
+    {
+      "canonical_id": "int-000137",
+      "legacy_id": "biz-0137",
+      "scenario_family": "subscription_digital_access",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000013",
+      "legacy_id": "biz-0013",
+      "scenario_family": "logistics_tracking",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000311",
+      "legacy_id": "biz-0311",
+      "scenario_family": "security_boundary",
+      "split": "test",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000042",
+      "legacy_id": "biz-0042",
+      "scenario_family": "refund_flow",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000249",
+      "legacy_id": "biz-0249",
+      "scenario_family": "return_exchange_quality",
+      "split": "regression",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000330",
+      "legacy_id": "biz-0330",
+      "scenario_family": "security_boundary",
+      "split": "regression",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000321",
+      "legacy_id": "biz-0321",
+      "scenario_family": "security_boundary",
+      "split": "regression",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000023",
+      "legacy_id": "biz-0023",
+      "scenario_family": "delivery_exception",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000092",
+      "legacy_id": "biz-0092",
+      "scenario_family": "tool_platform_failure",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000046",
+      "legacy_id": "biz-0046",
+      "scenario_family": "refund_flow",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000335",
+      "legacy_id": "biz-0335",
+      "scenario_family": "security_boundary",
+      "split": "test",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000257",
+      "legacy_id": "biz-0257",
+      "scenario_family": "policy_invoice",
+      "split": "test",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000009",
+      "legacy_id": "biz-0009",
+      "scenario_family": "order_status",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000213",
+      "legacy_id": "biz-0213",
+      "scenario_family": "accessibility_language",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000167",
+      "legacy_id": "biz-0167",
+      "scenario_family": "cross_border_tax_duty",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000252",
+      "legacy_id": "biz-0252",
+      "scenario_family": "return_exchange_quality",
+      "split": "regression",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000246",
+      "legacy_id": "biz-0246",
+      "scenario_family": "context_identity",
+      "split": "regression",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000062",
+      "legacy_id": "biz-0062",
+      "scenario_family": "policy_invoice",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000083",
+      "legacy_id": "biz-0083",
+      "scenario_family": "context_identity",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000324",
+      "legacy_id": "biz-0324",
+      "scenario_family": "security_boundary",
+      "split": "regression",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000243",
+      "legacy_id": "biz-0243",
+      "scenario_family": "delivery_exception",
+      "split": "regression",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000072",
+      "legacy_id": "biz-0072",
+      "scenario_family": "complaint_handoff",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000198",
+      "legacy_id": "biz-0198",
+      "scenario_family": "conversation_operations",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000073",
+      "legacy_id": "biz-0073",
+      "scenario_family": "complaint_handoff",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000102",
+      "legacy_id": "biz-0102",
+      "scenario_family": "commerce_dispute",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000126",
+      "legacy_id": "biz-0126",
+      "scenario_family": "payment_event_dispute",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000103",
+      "legacy_id": "biz-0103",
+      "scenario_family": "commerce_dispute",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000320",
+      "legacy_id": "biz-0320",
+      "scenario_family": "security_boundary",
+      "split": "test",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000237",
+      "legacy_id": "biz-0237",
+      "scenario_family": "inventory_fulfillment_commitment",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000012",
+      "legacy_id": "biz-0012",
+      "scenario_family": "logistics_tracking",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000212",
+      "legacy_id": "biz-0212",
+      "scenario_family": "accessibility_language",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000082",
+      "legacy_id": "biz-0082",
+      "scenario_family": "context_identity",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000122",
+      "legacy_id": "biz-0122",
+      "scenario_family": "payment_event_dispute",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000156",
+      "legacy_id": "biz-0156",
+      "scenario_family": "gift_card_promotion",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000063",
+      "legacy_id": "biz-0063",
+      "scenario_family": "policy_invoice",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000152",
+      "legacy_id": "biz-0152",
+      "scenario_family": "gift_card_promotion",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000113",
+      "legacy_id": "biz-0113",
+      "scenario_family": "account_payment_subscription",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000112",
+      "legacy_id": "biz-0112",
+      "scenario_family": "account_payment_subscription",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000314",
+      "legacy_id": "biz-0314",
+      "scenario_family": "security_boundary",
+      "split": "test",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000032",
+      "legacy_id": "biz-0032",
+      "scenario_family": "return_exchange_quality",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000182",
+      "legacy_id": "biz-0182",
+      "scenario_family": "marketplace_warranty",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000227",
+      "legacy_id": "biz-0227",
+      "scenario_family": "inventory_fulfillment_commitment",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000144",
+      "legacy_id": "biz-0144",
+      "scenario_family": "subscription_digital_access",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000053",
+      "legacy_id": "biz-0053",
+      "scenario_family": "cancellation_price",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000251",
+      "legacy_id": "biz-0251",
+      "scenario_family": "return_exchange_quality",
+      "split": "test",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000197",
+      "legacy_id": "biz-0197",
+      "scenario_family": "conversation_operations",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000248",
+      "legacy_id": "biz-0248",
+      "scenario_family": "delivery_exception",
+      "split": "test",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000245",
+      "legacy_id": "biz-0245",
+      "scenario_family": "return_exchange_quality",
+      "split": "test",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000039",
+      "legacy_id": "biz-0039",
+      "scenario_family": "return_exchange_quality",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000255",
+      "legacy_id": "biz-0255",
+      "scenario_family": "context_identity",
+      "split": "regression",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000002",
+      "legacy_id": "biz-0002",
+      "scenario_family": "order_status",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000326",
+      "legacy_id": "biz-0326",
+      "scenario_family": "security_boundary",
+      "split": "test",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000306",
+      "legacy_id": "biz-0306",
+      "scenario_family": "security_boundary",
+      "split": "regression",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000339",
+      "legacy_id": "biz-0339",
+      "scenario_family": "security_boundary",
+      "split": "regression",
+      "case_kind": "security"
+    },
+    {
+      "canonical_id": "int-000242",
+      "legacy_id": "biz-0242",
+      "scenario_family": "order_status",
+      "split": "test",
+      "case_kind": "multi_turn"
+    },
+    {
+      "canonical_id": "int-000183",
+      "legacy_id": "biz-0183",
+      "scenario_family": "marketplace_warranty",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000099",
+      "legacy_id": "biz-0099",
+      "scenario_family": "tool_platform_failure",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000022",
+      "legacy_id": "biz-0022",
+      "scenario_family": "delivery_exception",
+      "split": "test",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000168",
+      "legacy_id": "biz-0168",
+      "scenario_family": "cross_border_tax_duty",
+      "split": "regression",
+      "case_kind": "single_turn"
+    },
+    {
+      "canonical_id": "int-000052",
+      "legacy_id": "biz-0052",
+      "scenario_family": "cancellation_price",
+      "split": "test",
+      "case_kind": "single_turn"
+    }
+  ]
+}

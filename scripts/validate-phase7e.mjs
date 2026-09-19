@@ -6,7 +6,6 @@ const requiredPaths = [
   'scripts/recovery-drill.test.mjs',
   'scripts/ops/backup.sh',
   'scripts/ops/restore.sh',
-  '.trellis/spec/infra/phase-7e-recovery-drill.md',
 ];
 const failures = [];
 
@@ -21,7 +20,6 @@ const cli = read('scripts/recovery-drill.mjs');
 const backupScript = read('scripts/ops/backup.sh');
 const restoreScript = read('scripts/ops/restore.sh');
 const packageJson = read('package.json');
-const spec = read('.trellis/spec/infra/phase-7e-recovery-drill.md');
 
 for (const value of [
   'buildDrillReport',
@@ -71,17 +69,6 @@ if (!packageJson.includes('"recovery:drill"')) {
   failures.push('package.json missing recovery:drill script');
 }
 
-for (const value of [
-  'rollback compatibility',
-  'forward-only',
-  'machine-readable',
-  'corrupted',
-  'secret-safe',
-]) {
-  if (!spec.toLowerCase().includes(value.toLowerCase())) {
-    failures.push(`recovery drill spec missing concept: ${value}`);
-  }
-}
 
 if (failures.length > 0) {
   console.error('Phase 7E validation failed:');

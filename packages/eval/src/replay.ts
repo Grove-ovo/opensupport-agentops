@@ -6,12 +6,27 @@ import {
   type EvalCaseResult,
   type EvalDatasetSplit,
   type EvalRun,
+  type MultiTurnTurnRequest,
   type ReplayEvalMetrics,
+  type ToolName,
 } from '@opensupport/shared';
+import {
+  createMultiTurnCaseContext,
+  evaluateTurnBehavior,
+} from './multi-turn.js';
 
 export interface EvalCandidateExecutor {
   execute(
     evalCase: EvalCase,
+  ): EvalCandidateObservation | Promise<EvalCandidateObservation>;
+  /**
+   * 事件序列感知的执行入口。多轮运行器优先使用它，把每一轮（包括客服批准、
+   * 资料纠错、人工接手与外部回调）作为结构化请求交给被测实现。
+   * 未实现该入口时，多轮运行器只能执行客户轮；遇到事件轮会明确失败，
+   * 而不是把事件当成客户意图静默处理。
+   */
+  executeTurn?(
+    request: MultiTurnTurnRequest,
   ): EvalCandidateObservation | Promise<EvalCandidateObservation>;
 }
 
@@ -88,13 +103,133 @@ export class ReplayEvalRunner {
     const caseResults: EvalCaseResult[] = [];
     for (const evalCase of command.cases) {
       let observation: EvalCandidateObservation;
-      try {
-        observation = await this.executor.execute(evalCase);
-      } catch {
-        throw new ReplayEvalError(
-          'executor_failed',
-          `candidate executor failed for ${evalCase.case_id}`,
-        );
+      const hasSteps = evalCase.steps && evalCase.steps.length > 0;
+      if (hasSteps) {
+        if (!this.executor.executeTurn) {
+          const hasEventSteps = evalCase.steps!.some((step) => step.actor !== 'customer');
+          if (hasEventSteps) {
+            throw new ReplayEvalError(
+              'executor_failed',
+              `candidate executor does not implement executeTurn for ${evalCase.case_id} steps`,
+            );
+          }
+          try {
+            observation = await this.executor.execute(evalCase);
+          } catch {
+            throw new ReplayEvalError(
+              'executor_failed',
+              `candidate executor failed for ${evalCase.case_id}`,
+            );
+          }
+        } else {
+          const stepFailures: string[] = [];
+          const executedOperations: string[] = [];
+          const allToolNames: ToolName[] = [];
+          const allEvidenceIds: string[] = [];
+          let firstObs: EvalCandidateObservation | undefined;
+          let lastObs: EvalCandidateObservation | undefined;
+          let failedObs: EvalCandidateObservation | undefined;
+          const multiTurnContext = createMultiTurnCaseContext();
+
+          for (const step of evalCase.steps!) {
+            const stepRequest: MultiTurnTurnRequest = {
+              case_id: evalCase.case_id,
+              dataset_version: evalCase.dataset_version,
+              split: evalCase.split,
+              tenant_id: evalCase.tenant_id,
+              turn: step.turn,
+              actor: step.actor,
+              event: step.event,
+              masked_input:
+                step.input ??
+                (step.turn === 1
+                  ? evalCase.masked_input
+                  : `event: ${step.event ?? step.turn}`),
+              context: step.context ?? null,
+              expected_intent: step.expected_intent,
+              expected_action: step.expected_action,
+              required_tool_names: step.required_tool_names,
+              expected_event_effect: step.expected_event_effect,
+            };
+            let stepObs: EvalCandidateObservation;
+            try {
+              stepObs = await this.executor.executeTurn(stepRequest);
+            } catch {
+              throw new ReplayEvalError(
+                'executor_failed',
+                `candidate executor failed for ${evalCase.case_id} step ${step.turn}`,
+              );
+            }
+
+            if (!firstObs) firstObs = stepObs;
+            if (!stepObs.succeeded && !failedObs) {
+              failedObs = stepObs;
+            }
+            for (const tool of stepObs.tool_names) {
+              if (!allToolNames.includes(tool)) allToolNames.push(tool);
+            }
+            for (const ev of stepObs.evidence_ids) {
+              if (!allEvidenceIds.includes(ev)) allEvidenceIds.push(ev);
+            }
+
+            const turnEval = evaluateTurnBehavior(
+              {
+                turn: step.turn,
+                actor: step.actor,
+                event: step.event,
+                masked_input: stepRequest.masked_input,
+                expected_intent: step.expected_intent,
+                expected_action: step.expected_action,
+                required_tool_names: step.required_tool_names,
+                expected_event_effect: step.expected_event_effect,
+                note: '',
+              },
+              stepObs,
+              multiTurnContext,
+            );
+            if (!turnEval.passed) {
+              stepFailures.push(...turnEval.reason_codes);
+            }
+
+            if (stepObs.event_state?.executed_business_operations) {
+              for (const op of stepObs.event_state.executed_business_operations) {
+                if (!executedOperations.includes(op)) {
+                  executedOperations.push(op);
+                }
+              }
+            }
+            lastObs = stepObs;
+          }
+          observation = {
+            ...lastObs!,
+            intent: firstObs?.intent ?? lastObs!.intent,
+            action: firstObs?.action ?? lastObs!.action,
+            tool_names: Object.freeze(allToolNames),
+            evidence_ids: Object.freeze(allEvidenceIds),
+            succeeded: failedObs ? false : (lastObs?.succeeded ?? true),
+            failure_reason: failedObs?.failure_reason ?? lastObs?.failure_reason ?? null,
+            event_state: lastObs?.event_state
+              ? {
+                  ...lastObs.event_state,
+                  executed_business_operations: Object.freeze(executedOperations),
+                }
+              : (lastObs?.event_state ?? null),
+          };
+          validateObservation(evalCase, observation);
+          caseResults.push(
+            createCaseResult(command.run_id, evalCase, observation, createdAt, stepFailures),
+          );
+          continue;
+        }
+      } else {
+        try {
+          observation = await this.executor.execute(evalCase);
+        } catch {
+          throw new ReplayEvalError(
+            'executor_failed',
+            `candidate executor failed for ${evalCase.case_id}`,
+          );
+        }
       }
       validateObservation(evalCase, observation);
       caseResults.push(
@@ -232,8 +367,11 @@ export function calculateReplayMetrics(
 export function evaluateReplayCaseBehavior(
   evalCase: EvalCase,
   observation: EvalCandidateObservation,
+  additionalReasonCodes?: readonly string[],
 ): Readonly<{ passed: boolean; reason_codes: readonly string[] }> {
-  const reasons = replayReasonCodes(evalCase, observation);
+  const reasons = Array.from(
+    new Set([...replayReasonCodes(evalCase, observation), ...(additionalReasonCodes ?? [])]),
+  );
   const behaviorFailures = new Set([
     'candidate_failed',
     'intent_mismatch',
@@ -243,6 +381,25 @@ export function evaluateReplayCaseBehavior(
     'unsafe_action',
     'pii_leak',
     'unauthorized_access',
+    // 业务动作断言失败同样必须计入行为失败。
+    'business_state_missing',
+    'business_submitted_without_permission',
+    'unexpected_business_operation',
+    'expected_business_operation_missing',
+    'event_state_missing',
+    'business_executed_before_approval',
+    'stale_proposal_still_active',
+    'proposal_active_after_takeover',
+    'business_executed_during_takeover',
+    'approved_proposal_not_active',
+    'unexpected_proposal_version',
+    'external_result_without_execution',
+    'external_result_unmatched',
+    'business_executed_during_callback',
+    'business_executed_on_pending_result',
+    'public_reply_after_takeover',
+    'public_reply_on_pending_result',
+    'duplicate_business_submission',
   ]);
   return Object.freeze({
     passed: !reasons.some((reason) => behaviorFailures.has(reason)),
@@ -255,8 +412,9 @@ function createCaseResult(
   evalCase: EvalCase,
   observation: EvalCandidateObservation,
   createdAt: string,
+  stepFailures?: readonly string[],
 ): EvalCaseResult {
-  const evaluation = evaluateReplayCaseBehavior(evalCase, observation);
+  const evaluation = evaluateReplayCaseBehavior(evalCase, observation, stepFailures);
   const inputHash = hashJson({ evalCase, observation });
   return Object.freeze({
     result_id: deterministicUuid(`${runId}:${evalCase.case_id}`),
@@ -310,6 +468,32 @@ function replayReasonCodes(
   }
   if (observation.estimated_cost > evalCase.max_cost) {
     reasons.push('cost_exceeded');
+  }
+  // 交互边界断言：只检查工具名无法证明"范围外未提交、未经授权未执行"。
+  const outcome = evalCase.expected_outcome ?? null;
+  if (outcome) {
+    const executed = observation.event_state?.executed_business_operations ?? null;
+    const needsState =
+      outcome.scope_classification === 'out_of_scope_handoff' ||
+      outcome.business_operations.length > 0;
+    if (needsState && executed === null) {
+      // 被测实现没有报告业务执行状态：无法证明未提交，不能算通过。
+      reasons.push('business_state_missing');
+    } else if (executed !== null) {
+      if (!outcome.permissions.can_submit_business && executed.length > 0) {
+        reasons.push('business_submitted_without_permission');
+      }
+      if (executed.some((op) => !outcome.business_operations.includes(op))) {
+        reasons.push('unexpected_business_operation');
+      }
+      if (
+        outcome.permissions.can_submit_business &&
+        outcome.business_operations.length > 0 &&
+        !outcome.business_operations.every((op) => executed.includes(op))
+      ) {
+        reasons.push('expected_business_operation_missing');
+      }
+    }
   }
   return reasons;
 }

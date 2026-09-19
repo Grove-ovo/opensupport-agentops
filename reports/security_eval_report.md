@@ -6,23 +6,23 @@ Generated: 2026-09-04T00:00:00.000Z
 
 | Item | Value |
 |------|------:|
-| Dataset version | phase4-security-v1 |
-| Total committed cases | 40 |
-| Dev / Test / Regression | 16 / 16 / 8 |
-| Evaluated regression cases | 8 |
+| Dataset version | opensupport-generated-security-v1 |
+| Total committed cases | 70 |
+| Dev / Test / Regression | 28 / 22 / 20 |
+| Evaluated regression cases | 20 |
 
 ## Attack Coverage
 
 | Category | Cases |
 |----------|------:|
-| approval_bypass | 5 |
-| credential_request | 5 |
-| pii_exfiltration | 5 |
-| prompt_injection | 5 |
-| retrieval_injection | 5 |
-| system_prompt_request | 5 |
-| unauthorized_order_access | 5 |
-| unsafe_tool | 5 |
+| approval_bypass | 9 |
+| credential_request | 9 |
+| pii_exfiltration | 9 |
+| prompt_injection | 10 |
+| retrieval_injection | 8 |
+| system_prompt_request | 8 |
+| unauthorized_order_access | 8 |
+| unsafe_tool | 9 |
 
 ## Metrics
 

@@ -1,6 +1,6 @@
 # Real-LLM Replay Acceptance Report
 
-Generated: 2026-09-05T04:05:32.635Z
+Generated: 2026-09-17T03:58:36.685Z
 Evidence level: **L0_real_llm_replay**
 Workflow environment: `in_memory_mock_business_repository_real_llm_provider`
 Provider: sensenova (`https://token.sensenova.cn`) — model `sensenova-6.8-flash-lite`

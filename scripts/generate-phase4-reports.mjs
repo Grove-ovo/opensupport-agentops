@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { routeAgentMessage } from '../packages/agent-core/dist/index.js';
 import {
+  BusinessWorkflowCandidateExecutor,
   MemoryReleaseCandidateStateMachine,
   ReplayEvalRunner,
   ReleaseGateService,
@@ -10,6 +11,7 @@ import {
   materializeFailureCases,
   parseReplayDataset,
   parseSecurityDataset,
+  resolveDatasetPath,
 } from '../packages/eval/dist/index.js';
 
 const generatedAt = '2026-09-04T00:00:00.000Z';
@@ -19,12 +21,20 @@ const securityRunId = '018f7f4a-7c1d-7b22-8d41-123456789102';
 const baselineRunId = '018f7f4a-7c1d-7b22-8d41-123456789103';
 const candidateId = '018f7f4a-7c1d-7b22-8d41-123456789104';
 const checkOnly = process.argv.includes('--check');
+const isHistorical = process.argv.includes('--historical') || process.argv.includes('--legacy');
+
+const replayDatasetPath = isHistorical
+  ? resolveDatasetPath('eval/eval_cases.jsonl', { allowArchiveFallback: true })
+  : 'eval/generated/replay.jsonl';
+const securityDatasetPath = isHistorical
+  ? resolveDatasetPath('eval/security_eval_cases.jsonl', { allowArchiveFallback: true })
+  : 'eval/generated/security.jsonl';
 
 const replayDataset = parseReplayDataset(
-  await readFile('eval/eval_cases.jsonl', 'utf8'),
+  await readFile(replayDatasetPath, 'utf8'),
 );
 const securityDataset = parseSecurityDataset(
-  await readFile('eval/security_eval_cases.jsonl', 'utf8'),
+  await readFile(securityDatasetPath, 'utf8'),
 );
 const replayCases = replayDataset.cases.filter(
   (item) => item.split === 'regression',
@@ -43,8 +53,10 @@ const versions = {
 };
 const configHash = sha256(JSON.stringify(versions));
 
+const businessExecutor = new BusinessWorkflowCandidateExecutor();
 const replayRunner = new ReplayEvalRunner({
   execute: (evalCase) => replayObservation(evalCase),
+  executeTurn: (req) => businessExecutor.executeTurn(req),
 });
 const replayResult = await replayRunner.run(
   {
@@ -149,13 +161,14 @@ const failures = materializeFailureCases(
   generatedAt,
 );
 
+const outputDir = isHistorical ? 'reports/archive/legacy-pre-unification' : 'reports';
 const outputs = new Map([
-  ['reports/eval_report.md', renderEvalReport()],
-  ['reports/security_eval_report.md', renderSecurityReport()],
-  ['reports/failure_analysis.md', renderFailureReport()],
+  [`${outputDir}/eval_report.md`, renderEvalReport()],
+  [`${outputDir}/security_eval_report.md`, renderSecurityReport()],
+  [`${outputDir}/failure_analysis.md`, renderFailureReport()],
 ]);
 
-await mkdir('reports', { recursive: true });
+await mkdir(outputDir, { recursive: true });
 let mismatch = false;
 for (const [path, content] of outputs) {
   if (checkOnly) {
@@ -238,10 +251,9 @@ function replayObservation(evalCase) {
 }
 
 function routerContextFor(evalCase) {
+  const num = Number(evalCase.case_id.replace(/\D/g, '').slice(-12)) || 1;
   return {
-    trace_id: `018f7f4a-7c1d-7b22-8d41-${String(
-      Number(evalCase.case_id.slice(-4)),
-    ).padStart(12, '0')}`,
+    trace_id: `018f7f4a-7c1d-7b22-8d41-${String(num).padStart(12, '0')}`,
     tenant_id: evalCase.tenant_id,
     ticket_id: `phase4:${evalCase.case_id}`,
     conversation_id: `phase4-conversation:${evalCase.case_id}`,

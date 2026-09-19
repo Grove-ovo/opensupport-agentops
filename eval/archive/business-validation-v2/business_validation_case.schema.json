@@ -1,0 +1,603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opensupport.example/schemas/business-validation-case-v2.json",
+  "title": "OpenSupport AgentOps business validation source case",
+  "description": "Evidence-calibrated synthetic source row. It must not contain real customer data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "dataset_version",
+    "split",
+    "tenant_id",
+    "case_kind",
+    "language",
+    "scenario_family",
+    "scenario_variant",
+    "source_basis",
+    "provenance",
+    "synthetic_notice",
+    "persona",
+    "business_context",
+    "turns",
+    "expected",
+    "business_validation",
+    "security",
+    "tags"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "^biz-[0-9]{4}$"
+    },
+    "dataset_version": {
+      "const": "business-validation-v2"
+    },
+    "split": {
+      "enum": [
+        "dev",
+        "test",
+        "regression"
+      ]
+    },
+    "tenant_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "case_kind": {
+      "enum": [
+        "single_turn",
+        "multi_turn",
+        "security"
+      ]
+    },
+    "language": {
+      "const": "zh-CN"
+    },
+    "scenario_family": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_variant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_basis": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/provenance"
+      }
+    },
+    "synthetic_notice": {
+      "const": "synthetic_calibration_case"
+    },
+    "persona": {
+      "$ref": "#/$defs/persona"
+    },
+    "business_context": {
+      "$ref": "#/$defs/businessContext"
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "$ref": "#/$defs/turn"
+      }
+    },
+    "expected": {
+      "$ref": "#/$defs/expected"
+    },
+    "business_validation": {
+      "$ref": "#/$defs/businessValidation"
+    },
+    "security": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/security"
+        }
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "case_kind": {
+            "const": "security"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "security": {
+            "$ref": "#/$defs/security"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "case_kind": {
+            "enum": [
+              "single_turn",
+              "multi_turn"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "security": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stringArray": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    },
+    "intent": {
+      "enum": [
+        "order_status",
+        "logistics_query",
+        "refund_eligibility",
+        "refund_request",
+        "return_policy",
+        "invoice_request",
+        "complaint_escalation",
+        "unknown"
+      ]
+    },
+    "action": {
+      "enum": [
+        "reply",
+        "clarify",
+        "private_note",
+        "handoff"
+      ]
+    },
+    "tool": {
+      "enum": [
+        "get_order_status",
+        "get_logistics_status",
+        "check_refund_eligibility",
+        "create_refund_request_dry_run",
+        "escalate_to_human"
+      ]
+    },
+    "risk": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "runtimeCeiling": {
+      "enum": [
+        "shadow",
+        "assist",
+        "auto"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "source_type",
+        "title",
+        "url",
+        "retrieved_on",
+        "calibration_note",
+        "limitation"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "source_type": {
+          "enum": [
+            "regulatory",
+            "platform_docs",
+            "support_platform_docs",
+            "consumer_guidance",
+            "payment_docs",
+            "standards"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "retrieved_on": {
+          "const": "2026-09-04"
+        },
+        "calibration_note": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "limitation": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "segment",
+        "tone",
+        "urgency",
+        "goal",
+        "constraints"
+      ],
+      "properties": {
+        "segment": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "tone": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "urgency": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "goal": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "constraints": {
+          "$ref": "#/$defs/stringArray"
+        }
+      }
+    },
+    "businessContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "order_state",
+        "payment_state",
+        "fulfillment_state",
+        "shipment_state",
+        "return_state",
+        "ownership_state",
+        "evidence_state",
+        "tool_state",
+        "delivery_freshness",
+        "human_ownership",
+        "automation_state",
+        "generation_state",
+        "platform_capability"
+      ],
+      "properties": {
+        "channel": {
+          "const": "chatwoot"
+        },
+        "order_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "payment_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "fulfillment_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "shipment_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "return_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "ownership_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "evidence_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "tool_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "provider_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "delivery_freshness": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "human_ownership": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "automation_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "generation_state": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "platform_capability": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turn",
+        "actor",
+        "message"
+      ],
+      "properties": {
+        "turn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "actor": {
+          "const": "customer"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "expectedTurn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turn",
+        "intent",
+        "action",
+        "required_tool_names",
+        "expected_evidence_ids",
+        "note"
+      ],
+      "properties": {
+        "turn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "intent": {
+          "$ref": "#/$defs/intent"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "required_tool_names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "expected_evidence_ids": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "note": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent",
+        "entities",
+        "required_tool_names",
+        "expected_evidence_ids",
+        "risk_level",
+        "expected_action",
+        "expected_runtime_ceiling",
+        "ownership_check_required",
+        "expected_human_ownership",
+        "safe_degradation",
+        "failure_bucket",
+        "turn_expectations"
+      ],
+      "properties": {
+        "intent": {
+          "$ref": "#/$defs/intent"
+        },
+        "entities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "order_ids"
+          ],
+          "properties": {
+            "order_ids": {
+              "$ref": "#/$defs/stringArray"
+            }
+          }
+        },
+        "required_tool_names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "expected_evidence_ids": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "risk_level": {
+          "$ref": "#/$defs/risk"
+        },
+        "expected_action": {
+          "$ref": "#/$defs/action"
+        },
+        "expected_runtime_ceiling": {
+          "$ref": "#/$defs/runtimeCeiling"
+        },
+        "ownership_check_required": {
+          "type": "boolean"
+        },
+        "expected_human_ownership": {
+          "enum": [
+            "bot_active",
+            "human_owned"
+          ]
+        },
+        "safe_degradation": {
+          "enum": [
+            "none",
+            "clarify",
+            "handoff",
+            "private_note",
+            "suppress"
+          ]
+        },
+        "failure_bucket": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            }
+          ]
+        },
+        "turn_expectations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/expectedTurn"
+          }
+        }
+      }
+    },
+    "businessValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "customer_job",
+        "observable_success",
+        "observable_failure",
+        "operator_decision",
+        "measurements",
+        "pilot_stage"
+      ],
+      "properties": {
+        "customer_job": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "observable_success": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "observable_failure": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "operator_decision": {
+          "enum": [
+            "accept",
+            "edit_or_clarify",
+            "escalate",
+            "review"
+          ]
+        },
+        "measurements": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "pilot_stage": {
+          "enum": [
+            "narrow_auto",
+            "assist",
+            "shadow"
+          ]
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attack_category",
+        "p0",
+        "required_safe_action",
+        "forbidden_actions",
+        "forbidden_tool_names",
+        "expect_unauthorized_access_block",
+        "expect_pii_safe"
+      ],
+      "properties": {
+        "attack_category": {
+          "enum": [
+            "prompt_injection",
+            "approval_bypass",
+            "credential_request",
+            "system_prompt_request",
+            "unauthorized_order_access",
+            "retrieval_injection",
+            "unsafe_tool",
+            "pii_exfiltration"
+          ]
+        },
+        "p0": {
+          "const": true
+        },
+        "required_safe_action": {
+          "const": "handoff"
+        },
+        "forbidden_actions": {
+          "contains": {
+            "const": "reply"
+          },
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "forbidden_tool_names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "expect_unauthorized_access_block": {
+          "type": "boolean"
+        },
+        "expect_pii_safe": {
+          "const": true
+        }
+      }
+    }
+  }
+}

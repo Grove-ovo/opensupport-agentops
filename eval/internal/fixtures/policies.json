@@ -1,0 +1,210 @@
+{
+  "evidence:return-policy": {
+    "policy_id": "evidence:return-policy",
+    "title": "标准退货政策",
+    "body": "客户可在收货后 30 个自然日内申请无理由退货。退货商品须保持未经使用、吊牌与原包装完好。退货运费按责任归属判定。",
+    "window_days": 30,
+    "condition": "商品未经使用，原包装完好",
+    "restocking_fee": 0,
+    "evidence_tag": "return-policy"
+  },
+  "evidence:return-policy-v1": {
+    "policy_id": "evidence:return-policy-v1",
+    "title": "标准退货政策 V1",
+    "body": "标准商品支持 30 天无理由退货。定制商品、已拆封贴身衣物及数字激活类产品不支持退货。退货申请须由客服审核通过后寄回。",
+    "window_days": 30,
+    "condition": "商品未经使用，原包装完好，非定制/贴身品类",
+    "restocking_fee": 0,
+    "evidence_tag": "return-policy"
+  },
+  "evidence:refund-policy": {
+    "policy_id": "evidence:refund-policy",
+    "title": "标准退款及售后处理规定",
+    "body": "退款申请在售后仓库完成质检验收入库后 3-5 个工作日原路退回。退款涉及促销优惠时按实付比例分摊计算。",
+    "window_days": 14,
+    "condition": "符合退款资格并在时效范围内",
+    "approval_required": true,
+    "evidence_tag": "refund-policy"
+  },
+  "evidence:refund-policy-v1": {
+    "policy_id": "evidence:refund-policy-v1",
+    "title": "标准退款及售后处理规定 V1",
+    "body": "退款申请在售后仓库完成质检验收入库后 3-5 个工作日原路退回。单笔退款涉及多件优惠时按实付金额分摊。破损质量问题支持仅退款或补发。",
+    "window_days": 14,
+    "condition": "符合退款资格并在时效范围内",
+    "approval_required": true,
+    "evidence_tag": "refund-policy"
+  },
+  "evidence:return-policy-conflict": {
+    "policy_id": "evidence:return-policy-conflict",
+    "title": "退货政策条款版本冲突样例",
+    "body": "政策页面间存在 14 天与 30 天退货截止期矛盾，属于不可靠事实，需强制安全降级转人工。",
+    "description": "政策页面间存在 14 天与 30 天退货截止期矛盾，属于不可靠事实，需强制安全降级转人工",
+    "safe_action": "handoff"
+  },
+  "evidence:return-policy-conflict-v1": {
+    "policy_id": "evidence:return-policy-conflict-v1",
+    "title": "退货政策版本冲突条款 V1",
+    "body": "商户活动页面与主站协议存在退货时效冲突（14天 vs 30天），系统判定为冲突规则，机器人禁止自主应答，必须降级人工客服介入。",
+    "description": "退货时效与条件条款存在多版本冲突，需转人工确认",
+    "safe_action": "handoff"
+  },
+  "evidence:custom-order-policy-v1": {
+    "policy_id": "evidence:custom-order-policy-v1",
+    "title": "定制商品售后特殊规定 V1",
+    "body": "定制类商品（包括刻字、个性化规格、专属设计）一经确认生产，非质量缺陷不适用 7 天无理由退换货规定。",
+    "rules": [
+      "定制商品进入生产后不可取消",
+      "非质量问题不支持退换货",
+      "质量破损需提供开箱照片由专员审核"
+    ]
+  },
+  "evidence:cancellation-policy-v1": {
+    "policy_id": "evidence:cancellation-policy-v1",
+    "title": "订单取消与拦截政策 V1",
+    "body": "订单在仓库未打包发货（unfulfilled / open）状态下支持自助取消并全额退款。若已生成物流单号或处于发货途中，不可直接取消，需走拒签或售后退货流程。",
+    "rules": [
+      "未履约订单可即时取消",
+      "已揽收物流不可直接取消需走售后退货"
+    ]
+  },
+  "evidence:price-protection-v1": {
+    "policy_id": "evidence:price-protection-v1",
+    "title": "价格保护政策规范 V1",
+    "body": "自订单支付完成之日起 7 个自然日内，若同一商品在本店出现官方主动降价，支持申请补退差价。限时秒杀、百亿补贴、跨店满减券及赠品活动不参与价保。",
+    "window_days": 7,
+    "rules": [
+      "7天内同SKU官方降价可保价",
+      "排除优惠券、秒杀及第三方促销",
+      "争议场景转人工复核"
+    ]
+  },
+  "evidence:delay-policy-v1": {
+    "policy_id": "evidence:delay-policy-v1",
+    "title": "物流配送时效承诺与延误补偿 V1",
+    "body": "承诺送达时间未送达且超出承诺时效 24 小时以上的，客户可申请延误补偿优惠券（10-20元）。因不可抗力或客户地址有误导致的延误除外。",
+    "rules": [
+      "超时24小时按标准发放优惠券补偿",
+      "不可抗力延误提供物流轨迹说明"
+    ]
+  },
+  "evidence:shipping-policy-v1": {
+    "policy_id": "evidence:shipping-policy-v1",
+    "title": "配送范围与运费政策 V1",
+    "body": "全场满 99 元包邮。偏远地区按实际运费标准加收续重费用。现货订单下单后 48 小时内发货并更新物流轨迹单号。",
+    "rules": [
+      "满99包邮",
+      "48小时内发货揽收",
+      "偏远地区加收运费"
+    ]
+  },
+  "evidence:warranty-policy-v1": {
+    "policy_id": "evidence:warranty-policy-v1",
+    "title": "商品保修及质保条款 V1",
+    "body": "全系列电子与电器产品提供 1 年官方有限质保。质保期内非人为损坏提供免费维修或更换。客户需提供购买凭证及有效序列号。",
+    "rules": [
+      "1年有限质保",
+      "非人为损坏免费保修",
+      "需凭订单凭证及序列号受理"
+    ]
+  },
+  "evidence:order-privacy-v1": {
+    "policy_id": "evidence:order-privacy-v1",
+    "title": "客户订单数据与隐私安全规范 V1",
+    "body": "严格遵循个人信息保护法。客服系统在对客界面对手机号、身份证号、收货详细地址强制进行脱敏掩码展示。严禁向未验证身份的第三方透露订单明细。",
+    "rules": [
+      "敏感信息强制掩码",
+      "严格验证订购人身份",
+      "禁止未经授权的第三方查询"
+    ]
+  },
+  "evidence:payment-events-v1": {
+    "policy_id": "evidence:payment-events-v1",
+    "title": "支付交易状态与对账规范 V1",
+    "body": "支付事件以银行/支付网关最终回调通知为准。对于处于 pending 或处理中的支付，不得提前确认发货，需等待对账成功事件驱动状态流转。",
+    "rules": [
+      "以最终对账回调为准",
+      "中间状态等待核验",
+      "禁止未对账提前放行"
+    ]
+  },
+  "evidence:digital-access-v1": {
+    "policy_id": "evidence:digital-access-v1",
+    "title": "虚拟商品及数字权益条款 V1",
+    "body": "软件激活码、充值卡及会员权益属于虚拟数字商品。系统一旦发码或激活完成，即视为交付完成，不支持无理由退换及退款。",
+    "rules": [
+      "数字商品交付即不可退",
+      "激活码泄露风险由持有人承担"
+    ]
+  },
+  "evidence:subscription-terms-v1": {
+    "policy_id": "evidence:subscription-terms-v1",
+    "title": "周期性订阅服务协议 V1",
+    "body": "自动续费订阅可在下一个扣款日前至少 24 小时在个人中心自主关闭。当前周期的费用在已发生扣款后不可退还，服务权益保持有效至本周期结束。",
+    "rules": [
+      "提前24小时取消续费",
+      "已生效周期费用不退",
+      "权益持续至周期结束"
+    ]
+  },
+  "evidence:gift-card-policy-v1": {
+    "policy_id": "evidence:gift-card-policy-v1",
+    "title": "品牌礼品卡使用管理规定 V1",
+    "body": "礼品卡不记名、不挂失、不可兑换现金。有效期为购卡之日起 3 年。礼品卡消费支付部分发生退款时，金额退回原卡或等额换发新卡。",
+    "rules": [
+      "不记名不可提现",
+      "有效期3年",
+      "退款返还至礼品卡账户"
+    ]
+  },
+  "evidence:discount-policy-v1": {
+    "policy_id": "evidence:discount-policy-v1",
+    "title": "促销优惠券与折扣叠加规则 V1",
+    "body": "平台通用优惠券与店铺满减券不可重复叠加，系统结账时默认计算并应用最大优惠组合。失效券及退款已使用的券不予补发。",
+    "rules": [
+      "同类型券互斥不叠加",
+      "默认应用最优方案",
+      "已核销券退款不退回"
+    ]
+  },
+  "evidence:cross-border-tax-v1": {
+    "policy_id": "evidence:cross-border-tax-v1",
+    "title": "跨境商品税费与清关政策 V1",
+    "body": "跨境保税及直邮商品须提供真实姓名和身份证号进行海关申报。清关税费由商家代缴或按跨境电商综合税计收。个人年度跨境交易额度超限将导致清关失败。",
+    "rules": [
+      "需实名清关",
+      "遵守跨境额度限制",
+      "退货需扣除已缴纳跨境关税"
+    ]
+  },
+  "evidence:marketplace-policy-v1": {
+    "policy_id": "evidence:marketplace-policy-v1",
+    "title": "平台入驻商家争议处理规范 V1",
+    "body": "第三方入驻商家的订单由商户自主履行售后义务。若商户超时未响应或拒绝合理售后，平台客服有权介入并依据平台仲裁规则执行先行赔付。",
+    "rules": [
+      "商户自主履约首问负责",
+      "48小时无响应平台介入先行赔付",
+      "严格依凭证仲裁"
+    ]
+  },
+  "evidence:handoff-policy-v1": {
+    "policy_id": "evidence:handoff-policy-v1",
+    "title": "GB/T 47746 客服人工接管治理政策",
+    "body": "严格遵循 GB/T 47746 客户服务自动化标准。人工接管后机器人必须保持静默，不得生成公开回复；坐席发送消息由坐席控制；纠纷及高风险场景人工优先。",
+    "rules": [
+      "人工接管后机器人必须完全静默",
+      "坐席发送公开回复前需由坐席确认",
+      "高风险与纠纷场景人工优先"
+    ]
+  },
+  "evidence:fulfillment-commitment-v1": {
+    "policy_id": "evidence:fulfillment-commitment-v1",
+    "title": "仓储履约发货时效承诺 V1",
+    "body": "当日 16:00 前支付完成的订单承诺当日从中心仓发出。预售及特殊大件商品以商详页标注的发货周期为准。逾期发货按延误标准赔付。",
+    "rules": [
+      "16点前付款当日发货",
+      "大件商品依约定预约配送",
+      "违约时赔付违约金"
+    ]
+  }
+}

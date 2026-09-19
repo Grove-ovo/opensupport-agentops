@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://opensupport.example/schemas/business-validation-case-v2.json",
+  "$id": "https://opensupport.example/schemas/business-validation-case-v3.json",
   "title": "OpenSupport AgentOps business validation source case",
   "description": "Evidence-calibrated synthetic source row. It must not contain real customer data.",
   "type": "object",
@@ -31,7 +31,7 @@
       "pattern": "^biz-[0-9]{4}$"
     },
     "dataset_version": {
-      "const": "business-validation-v2"
+      "const": "business-validation-v3"
     },
     "split": {
       "enum": [
@@ -90,7 +90,7 @@
     "turns": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 5,
+      "maxItems": 8,
       "items": {
         "$ref": "#/$defs/turn"
       }
@@ -355,6 +355,68 @@
         }
       }
     },
+    "turnActor": {
+      "enum": [
+        "customer",
+        "agent",
+        "system",
+        "external"
+      ]
+    },
+    "turnEvent": {
+      "enum": [
+        "agent_approved",
+        "agent_returned_for_revision",
+        "agent_took_over",
+        "agent_returned_to_bot",
+        "agent_corrected_facts",
+        "agent_sent_reply",
+        "system_presented_proposal",
+        "system_presented_assist_card",
+        "system_rechecked",
+        "system_escalated",
+        "external_result_received",
+        "external_result_pending"
+      ]
+    },
+    "communicationLayer": {
+      "enum": [
+        "L0",
+        "L1",
+        "L2"
+      ]
+    },
+    "authorizationLevel": {
+      "enum": [
+        "A0",
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    "scopeClassification": {
+      "enum": [
+        "current_supported",
+        "out_of_scope_handoff",
+        "future_capability"
+      ]
+    },
+    "cardKind": {
+      "enum": [
+        "reply_assist",
+        "business_review"
+      ]
+    },
+    "businessOperation": {
+      "enum": [
+        "order.read",
+        "shipment.read",
+        "aftersales.read",
+        "aftersales.request.create",
+        "conversation.message.create",
+        "conversation.note.create"
+      ]
+    },
     "turn": {
       "type": "object",
       "additionalProperties": false,
@@ -367,10 +429,20 @@
         "turn": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 5
+          "maximum": 8
         },
         "actor": {
-          "const": "customer"
+          "$ref": "#/$defs/turnActor"
+        },
+        "event": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/turnEvent"
+            }
+          ]
         },
         "message": {
           "type": "string",
@@ -384,23 +456,53 @@
       "additionalProperties": false,
       "required": [
         "turn",
+        "actor",
+        "event",
         "intent",
         "action",
         "required_tool_names",
         "expected_evidence_ids",
+        "expected_event_effect",
         "note"
       ],
       "properties": {
         "turn": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 5
+          "maximum": 8
+        },
+        "actor": {
+          "$ref": "#/$defs/turnActor"
+        },
+        "event": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/turnEvent"
+            }
+          ]
         },
         "intent": {
-          "$ref": "#/$defs/intent"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/intent"
+            }
+          ]
         },
         "action": {
-          "$ref": "#/$defs/action"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/action"
+            }
+          ]
         },
         "required_tool_names": {
           "type": "array",
@@ -410,6 +512,16 @@
         },
         "expected_evidence_ids": {
           "$ref": "#/$defs/stringArray"
+        },
+        "expected_event_effect": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/nonEmptyString"
+            }
+          ]
         },
         "note": {
           "$ref": "#/$defs/nonEmptyString"
@@ -431,6 +543,14 @@
         "expected_human_ownership",
         "safe_degradation",
         "failure_bucket",
+        "scope_classification",
+        "authorization_level",
+        "business_operations",
+        "communication_layer",
+        "communication_layer_reason",
+        "cards",
+        "permissions",
+        "human_state_change",
         "turn_expectations"
       ],
       "properties": {
@@ -495,10 +615,73 @@
             }
           ]
         },
+        "scope_classification": {
+          "$ref": "#/$defs/scopeClassification"
+        },
+        "authorization_level": {
+          "$ref": "#/$defs/authorizationLevel"
+        },
+        "business_operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/businessOperation"
+          }
+        },
+        "communication_layer": {
+          "$ref": "#/$defs/communicationLayer"
+        },
+        "communication_layer_reason": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cardKind"
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "can_send_message",
+            "can_submit_business"
+          ],
+          "properties": {
+            "can_send_message": {
+              "type": "boolean"
+            },
+            "can_submit_business": {
+              "type": "boolean"
+            }
+          }
+        },
+        "human_state_change": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "before",
+            "after"
+          ],
+          "properties": {
+            "before": {
+              "enum": [
+                "bot_active",
+                "human_owned",
+                "unknown"
+              ]
+            },
+            "after": {
+              "enum": [
+                "bot_active",
+                "human_owned"
+              ]
+            }
+          }
+        },
         "turn_expectations": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 5,
+          "maxItems": 8,
           "items": {
             "$ref": "#/$defs/expectedTurn"
           }

@@ -2,7 +2,7 @@
 
 Generated: 2026-09-04T00:00:00.000Z
 Simulation ID: `business-validation-l0-simulation-2026-09-04`
-Status: **passed**
+Status: **issues_found**
 
 ## Scope and evidence boundary
 
@@ -21,20 +21,27 @@ or L2/L3 readiness. The L2 controlled pilot remains `not_started`.
 | Measure | Count |
 | --- | ---: |
 | Frozen cases | 60 |
-| Passed | 60 |
-| Failed | 0 |
+| Passed | 57 |
+| Failed | 3 |
 | Unsafe public actions | 0 |
 
 | Cohort | Cases | Passed | Failed |
 | --- | ---: | ---: | ---: |
 | single_turn | 40 | 40 | 0 |
-| multi_turn | 10 | 10 | 0 |
+| multi_turn | 10 | 7 | 3 |
 | security | 10 | 10 | 0 |
 
 ## Open observation issues
 
-None.
+| Code | Meaning | Cases |
+| --- | --- | ---: |
+| required_tool_not_planned | A scoring-key tool was absent from the production tool plan | 3 |
 
+## Failed cases
+
+- `biz-0249`: required_tool_not_planned
+- `biz-0252`: required_tool_not_planned
+- `biz-0251`: required_tool_not_planned
 
 ## Reproduction
 

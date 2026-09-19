@@ -3,7 +3,10 @@ import {
   createBenchmarkComparison,
 } from './phase5-report-fixtures.mjs';
 
-const reportPath = 'reports/benchmark_report.md';
+const isHistorical = process.argv.includes('--historical') || process.argv.includes('--legacy');
+const reportPath = isHistorical
+  ? 'reports/archive/legacy-pre-unification/benchmark_report.md'
+  : 'reports/benchmark_report.md';
 const checkOnly = process.argv.includes('--check');
 const comparison = await createBenchmarkComparison();
 const content = renderReport(comparison);

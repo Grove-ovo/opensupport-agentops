@@ -9,13 +9,19 @@ const required = [
   'infra/migrations/0010_eval_foundation.sql',
   'infra/verification/phase4a_eval_foundation.sql',
   'docs/eval_framework.md',
-  '.trellis/spec/agent/phase-4a-eval-contracts-datasets.md',
 ];
+function resolve(path) {
+  if (existsSync(path)) return path;
+  const archived = path.replace(/^eval\//, 'eval/archive/legacy-pre-unification/');
+  if (existsSync(archived)) return archived;
+  return path;
+}
+
 const failures = required
-  .filter((path) => !existsSync(path))
+  .filter((path) => !existsSync(resolve(path)))
   .map((path) => `missing Phase 4A artifact: ${path}`);
-const replay = rows('eval/eval_cases.jsonl');
-const security = rows('eval/security_eval_cases.jsonl');
+const replay = rows(resolve('eval/eval_cases.jsonl'));
+const security = rows(resolve('eval/security_eval_cases.jsonl'));
 if (replay.length !== 150) {
   failures.push(`replay dataset must contain 150 rows, found ${replay.length}`);
 }

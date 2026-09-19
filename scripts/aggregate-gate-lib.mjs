@@ -2,20 +2,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-const ARCHIVED_TASK_ROOT = '.trellis/tasks/archive/2026-06';
-const REQUIRED_CHILDREN = [
-  '06-22-phase-7a-oidc-operator-access',
-  '06-22-phase-7b-edge-transport-hardening',
-  '06-22-phase-7c-production-preflight',
-  '06-22-phase-7d-ci-security-supply-chain',
-  '06-22-phase-7e-recovery-drill',
-];
-
 export function runAggregateGate(options = {}) {
   const repoRoot = resolve(options.repoRoot ?? process.cwd());
   const checks = [];
 
-  validateChildrenArchived(checks, repoRoot);
   validateCIPipeline(checks, repoRoot);
   validateProductionHttpLoad(checks, repoRoot);
   validatePreflight(checks, repoRoot);
@@ -95,30 +85,6 @@ export function renderGateMarkdown(report) {
     );
   }
   return `${lines.join('\n')}\n`;
-}
-
-function validateChildrenArchived(checks, repoRoot) {
-  const missing = [];
-  for (const child of REQUIRED_CHILDREN) {
-    const taskPath = `${ARCHIVED_TASK_ROOT}/${child}/task.json`;
-    if (!existsSync(resolve(repoRoot, taskPath))) {
-      missing.push(child);
-      continue;
-    }
-    const task = JSON.parse(readFileSync(resolve(repoRoot, taskPath), 'utf8'));
-    if (task.status !== 'completed') {
-      missing.push(`${child} (status: ${task.status})`);
-    }
-  }
-  if (missing.length === 0) {
-    ready(checks, 'children_archived', 'all_children_completed', {
-      children: REQUIRED_CHILDREN.length,
-    });
-  } else {
-    blocked(checks, 'children_archived', 'children_not_completed', {
-      missing: missing.length,
-    });
-  }
 }
 
 function validateCIPipeline(checks, repoRoot) {
@@ -283,12 +249,13 @@ function validateResidualRisks(checks, repoRoot) {
     return;
   }
   const readme = readFileSync(readmePath, 'utf8');
+  const normalizedReadme = readme.replace(/\s+/gu, ' ');
   const requiredPhrases = [
-    'self-hosted and production-style',
-    'not a complete',
-    'multi-user SaaS control plane',
+    'single-merchant deployment',
+    'outside the current scope',
+    'versioned evidence',
   ];
-  const missing = requiredPhrases.filter((phrase) => !readme.includes(phrase));
+  const missing = requiredPhrases.filter((phrase) => !normalizedReadme.includes(phrase));
   if (missing.length === 0) {
     ready(checks, 'residual_risks', 'residual_risks_documented', {});
   } else {

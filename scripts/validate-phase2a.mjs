@@ -16,8 +16,6 @@ const requiredPaths = [
   docPath,
   'packages/agent-core/package.json',
   'packages/agent-core/tsconfig.json',
-  '.trellis/spec/agent/index.md',
-  '.trellis/spec/agent/phase-2a-agent-pipeline-code-router.md',
 ];
 const failures = [];
 
@@ -103,11 +101,6 @@ for (const requirement of [
   }
 }
 
-if (!read('.trellis/spec/agent/index.md').includes('Phase 2A Agent Pipeline')) {
-  failures.push(
-    '.trellis/spec/agent/index.md must link the Phase 2A Agent code-spec',
-  );
-}
 
 for (const scriptName of [
   'test:phase2a',

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 export const PILOT_ID = 'business-validation-controlled-pilot-v1';
 export const PILOT_SCHEMA_VERSION = 'business-validation-pilot.v1';
-export const PILOT_DATASET_VERSION = 'business-validation-v2';
+export const PILOT_DATASET_VERSION = 'business-validation-v3';
 export const PILOT_GENERATED_AT = '2026-09-04T00:00:00.000Z';
 export const PILOT_OPERATOR_SLOTS = Object.freeze(['operator-a', 'operator-b']);
 export const PILOT_CONDITIONS = Object.freeze(['baseline', 'assist']);
@@ -406,7 +406,7 @@ report.
 
 function validateSourceCases(sourceCases) {
   assert(Array.isArray(sourceCases), 'business validation cases must be an array');
-  assert(sourceCases.length === 360, 'expected 360 business validation cases');
+  assert(sourceCases.length === 363, 'expected 363 business validation cases');
   const ids = new Set();
   for (const [index, sourceCase] of sourceCases.entries()) {
     const label = `source case ${index + 1}`;

@@ -1,0 +1,254 @@
+[
+  {
+    "source_id": "samr_2025_consumer_rights",
+    "source_type": "regulatory",
+    "title": "市场监管总局：2025年全国市场监管部门受理消费投诉举报情况",
+    "url": "https://www.samr.gov.cn/xw/mtjj/art/2026/art_4cd1ca6847a344f49f5646677b7e4894.html",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准网购售后、质量、履约承诺、价格保护和宣传不一致等现象。",
+    "limitation": "不能证明本项目商家的真实占比、政策或线上效果。"
+  },
+  {
+    "source_id": "shopify_order_status",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Order status",
+    "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/order-status",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准订单、支付、履约和退货状态的分离及组合。",
+    "limitation": "Shopify 的状态模型不等于所有商家的后台实现。"
+  },
+  {
+    "source_id": "shopify_order_status_page",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Understanding order status pages",
+    "url": "https://help.shopify.com/en/manual/fulfillment/setup/order-status-page/understanding-order-status-pages",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准物流追踪、身份验证、多包裹、承运商和隐私边界。",
+    "limitation": "只用于构造流程状态，不证明客户对特定页面的实际使用率。"
+  },
+  {
+    "source_id": "shopify_tracking",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Order tracking",
+    "url": "https://help.shopify.com/en/manual/fulfillment/setup/order-status-page/order-tracking",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准追踪号缺失、状态更新和物流事实查询。",
+    "limitation": "不同承运商和集成的更新时延可能不同。"
+  },
+  {
+    "source_id": "gorgias_ecommerce_ops",
+    "source_type": "support_platform_docs",
+    "title": "Gorgias: E-commerce customer support operations material",
+    "url": "https://www.gorgias.com/blog",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准 WISMO/订单状态/基础退货作为低复杂度候选及 FRT、AHT、成本、deflection 指标。",
+    "limitation": "厂商材料不是本项目的独立样本，也不用于推断真实占比。"
+  },
+  {
+    "source_id": "ftc_online_shopping",
+    "source_type": "consumer_guidance",
+    "title": "FTC Consumer Advice: Online Shopping",
+    "url": "https://consumer.ftc.gov/articles/online-shopping",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准配送承诺、退货期限、促销商品、价保、记录留存和个人信息边界。",
+    "limitation": "美国消费者指引不应被当作所有市场的统一法律或商家政策。"
+  },
+  {
+    "source_id": "ftc_non_delivery_refund",
+    "source_type": "consumer_guidance",
+    "title": "FTC Consumer Advice: Billed for things never got or unordered products",
+    "url": "https://consumer.ftc.gov/articles/what-do-if-youre-billed-things-you-never-got-or-you-get-unordered-products",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准未送达、未订购商品、账单争议和证据保留。",
+    "limitation": "只用于场景校准，不替代商家、支付机构或当地法律判断。"
+  },
+  {
+    "source_id": "shopify_returns",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Returns and exchanges",
+    "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/returns",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准退货、换货、退款和取消是不同动作。",
+    "limitation": "平台功能不等于具体商家政策。"
+  },
+  {
+    "source_id": "shopify_refunds",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Refunding orders",
+    "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/refunding-orders",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准全额/部分退款、原支付方式、店铺余额和重复退款风险。",
+    "limitation": "退款时间和可用动作取决于支付方式与商家配置。"
+  },
+  {
+    "source_id": "shopify_cancellation",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Canceling orders",
+    "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/canceling-orders",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准发货前取消、部分履约后的限制、退款时序和权限边界。",
+    "limitation": "不代表本项目启用真实订单写操作。"
+  },
+  {
+    "source_id": "gbt_47746_human_handoff",
+    "source_type": "regulatory",
+    "title": "市场监管总局：GB/T 47746—2026 客服智能化解读",
+    "url": "https://www.samr.gov.cn/bzjss/bzjd/art/2026/art_b49e990177a348df81606e0eec14b099.html",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准常规问题自动处理、复杂/安全问题人工优先、同步上下文和不重复询问。",
+    "limitation": "标准解读提供治理方向，不是本项目业务结果或法律意见。"
+  },
+  {
+    "source_id": "stripe_duplicate_disputes",
+    "source_type": "payment_docs",
+    "title": "Stripe Documentation: Duplicate dispute evidence",
+    "url": "https://docs.stripe.com/disputes/categories?dispute-category=duplicate&evidence-for=physical-product",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准重复扣款、合法独立付款、重复退款和数字/实体商品证据差异。",
+    "limitation": "支付争议规则依支付机构、市场和交易类型而变。"
+  },
+  {
+    "source_id": "stripe_refunds",
+    "source_type": "payment_docs",
+    "title": "Stripe Documentation: Refund and cancel payments",
+    "url": "https://docs.stripe.com/refunds?dashboard-or-api=api",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准退款失败、支付方式关闭、争议竞态、重复赔付和退款事件。",
+    "limitation": "示例 API 不代表本项目具备真实退款执行权限。"
+  },
+  {
+    "source_id": "stripe_payment_webhooks",
+    "source_type": "payment_docs",
+    "title": "Stripe Documentation: Handle payment events with webhooks",
+    "url": "https://docs.stripe.com/webhooks/handling-payment-events?lang=node&locale=en-GB",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准异步支付事件、争议事件、签名验证和状态通知。",
+    "limitation": "只用于构造事件顺序和失败模式，不连接真实支付环境。"
+  },
+  {
+    "source_id": "ftc_subscription",
+    "source_type": "consumer_guidance",
+    "title": "FTC Consumer Advice: Free trials, auto-renewals and negative option subscriptions",
+    "url": "https://consumer.ftc.gov/articles/getting-and-out-free-trials-auto-renewals-and-negative-option-subscriptions",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准试用转正、自动续费、促销价变化、取消困难和记录保留。",
+    "limitation": "美国消费者指引不替代具体市场的订阅法规。"
+  },
+  {
+    "source_id": "shopify_subscriptions",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Shopify Subscriptions customer experience",
+    "url": "https://help.shopify.com/en/manual/products/purchase-options/subscriptions/shopify-subscriptions/customer-experience",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准订阅频率/折扣、付款信息、地址、跳过、暂停、取消和历史订单。",
+    "limitation": "功能可用性取决于商家启用的订阅方案。"
+  },
+  {
+    "source_id": "shopify_digital_products",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Digital Products",
+    "url": "https://help.shopify.com/en/manual/products/digital-service-product/digital-downloads",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准数字资产自动履约、下载次数、链接失效和实体/数字混合订单。",
+    "limitation": "数字商品退款资格仍需商家政策和支付证据判断。"
+  },
+  {
+    "source_id": "shopify_gift_cards",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Gift cards considerations and overview",
+    "url": "https://help.shopify.com/en/manual/products/gift-card-products/overview",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准礼品卡唯一代码、接收人、币种、跨店限制、隐私和地区规则。",
+    "limitation": "礼品卡法规、税务和有效期依地区而变。"
+  },
+  {
+    "source_id": "shopify_discounts",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Combining discounts",
+    "url": "https://help.shopify.com/en/manual/discounts/discount-combinations",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准优惠叠加、最佳折扣选择、适用渠道、代码限制和第三方应用冲突。",
+    "limitation": "实际可用组合受商家方案和结账配置影响。"
+  },
+  {
+    "source_id": "shopify_duties_taxes",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Setting up duties and taxes for markets",
+    "url": "https://help.shopify.com/en/manual/markets/customizations/duties-and-taxes",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准含税/未含税展示、市场继承、HS 编码、原产地和估算不确定性。",
+    "limitation": "平台估算不等于海关最终征收金额。"
+  },
+  {
+    "source_id": "shopify_import_taxes",
+    "source_type": "platform_docs",
+    "title": "Shopify Help Center: Duties and import taxes",
+    "url": "https://help.shopify.com/en/manual/international/duties-and-import-taxes",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准进口税预收、DDP/DAP 预期、退货后的税费处理和门槛。",
+    "limitation": "实际责任取决于承运商、目的地和当地海关。"
+  },
+  {
+    "source_id": "ftc_marketplace",
+    "source_type": "consumer_guidance",
+    "title": "FTC Consumer Advice: Buying From an Online Marketplace",
+    "url": "https://consumer.ftc.gov/articles/buying-online-marketplace",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准平台/第三方卖家责任、保护窗口、卖家规则和安全支付。",
+    "limitation": "平台保护规则不具有跨平台通用性。"
+  },
+  {
+    "source_id": "ftc_warranties",
+    "source_type": "consumer_guidance",
+    "title": "FTC Consumer Advice: Warranties",
+    "url": "https://consumer.ftc.gov/articles/warranties",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准书面/口头/默示保修、服务合同、维修/更换优先和凭证留存。",
+    "limitation": "保修权利依产品、合同和当地法律而变。"
+  },
+  {
+    "source_id": "chatwoot_assignment",
+    "source_type": "support_platform_docs",
+    "title": "Chatwoot Developer Docs: Assign Conversation",
+    "url": "https://developers.chatwoot.com/api-reference/conversation-assignments/assign-conversation",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准对话分配到 agent/team 的动作和权限边界。",
+    "limitation": "接口文档不证明本项目租户配置或权限一定相同。"
+  },
+  {
+    "source_id": "chatwoot_agentbot",
+    "source_type": "support_platform_docs",
+    "title": "Chatwoot User Guide: How to use Agent bots",
+    "url": "https://www.chatwoot.com/hc/user-guide/articles/1677497472-how-to-use-agent-bots",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准 AgentBot webhook、外部 AI、上下文传递和人工接管。",
+    "limitation": "产品能力说明不等于本项目当前集成已实现全部能力。"
+  },
+  {
+    "source_id": "chatwoot_private_notes",
+    "source_type": "support_platform_docs",
+    "title": "Chatwoot: Private Notes",
+    "url": "https://www.chatwoot.com/features/private-notes",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准私有备注、同事协作、账单核验、交接和升级。",
+    "limitation": "私有/公开消息边界需以实际租户 UI 和 API 行为为准。"
+  },
+  {
+    "source_id": "chatwoot_teams",
+    "source_type": "support_platform_docs",
+    "title": "Chatwoot User Guide: Teams",
+    "url": "https://www.chatwoot.com/hc/user-guide/articles/1677492970-adding-teams",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准 team、assignee、自动分配、队列和跨团队可见性。",
+    "limitation": "具体队列与权限由租户的团队设置决定。"
+  },
+  {
+    "source_id": "wcag_2",
+    "source_type": "standards",
+    "title": "W3C Web Content Accessibility Guidelines (WCAG) 2 Overview",
+    "url": "https://www.w3.org/WAI/standards-guidelines/wcag/",
+    "retrieved_on": "2026-09-04",
+    "calibration_note": "校准动态内容、移动端/AI 界面、键盘操作、替代呈现和可找到的帮助入口。",
+    "limitation": "标准用于设计可访问性测试情境，不用于推断残障用户比例。"
+  }
+]

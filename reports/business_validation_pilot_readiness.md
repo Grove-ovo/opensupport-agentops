@@ -4,7 +4,7 @@ Generated: 2026-09-04T00:00:00.000Z
 Status: **not_started**
 Evidence status: **L2_controlled_pending**
 Pilot ID: `business-validation-controlled-pilot-v1`
-Plan SHA-256: `50a550055599c56f32b506e72f3829abc2f9ed88367cdbd408014b9b1d926219`
+Plan SHA-256: `4a0557d034ab4bf6f4f2a621cc1efc2a8721a944655f35a276ece2dcc8ec7ec5`
 
 ## Ready Artifacts
 

@@ -7,6 +7,9 @@ import type {
   ReplayEvalMetrics,
 } from '@opensupport/shared';
 import {
+  BusinessWorkflowCandidateExecutor,
+  type ControlledBusinessConnector,
+  FixtureBackedControlledBusinessConnector,
   ReplayEvalError,
   ReplayEvalRunner,
   calculateReplayMetrics,
@@ -263,3 +266,638 @@ function baselineRun(taskSuccessRate: number): EvalRun<ReplayEvalMetrics> {
     completed_at: now,
   };
 }
+
+test('A2 replay case fails when candidate executes no business operations', async () => {
+  const a2Case: EvalCase = {
+    ...fixtureCases()[0]!,
+    case_id: 'replay-a2-001',
+    expected_outcome: {
+      communication_layer: 'L1',
+      authorization_level: 'A2',
+      cards: ['reply_assist', 'business_review'],
+      permissions: { can_send_message: false, can_submit_business: true },
+      business_operations: ['aftersales.request.create'],
+      scope_classification: 'current_supported',
+    },
+  };
+  const runner = new ReplayEvalRunner({
+    execute: (evalCase) => ({
+      ...requiredObservation(fixtureObservations(), fixtureCases()[0]!.case_id),
+      case_id: evalCase.case_id,
+      event_state: {
+        active_proposal_version: 1,
+        executed_business_operations: [],
+      },
+    }),
+  });
+  const result = await runner.run(command([a2Case]), now);
+  assert.equal(result.case_results[0]?.passed, false);
+  assert.ok(
+    result.case_results[0]?.reason_codes.includes(
+      'expected_business_operation_missing',
+    ),
+  );
+});
+
+test('ReplayEvalRunner steps through evalCase.steps sequentially when executor provides executeTurn', async () => {
+  const steppedCase: EvalCase = {
+    ...fixtureCases()[0]!,
+    case_id: 'replay-stepped-001',
+    expected_intent: 'order_status',
+    expected_action: 'reply',
+    required_tool_names: ['get_order_status'],
+    requires_evidence: false,
+    expected_evidence_ids: [],
+    expected_outcome: {
+      communication_layer: 'L1',
+      authorization_level: 'A2',
+      cards: ['reply_assist', 'business_review'],
+      permissions: { can_send_message: false, can_submit_business: true },
+      business_operations: ['aftersales.request.create'],
+      scope_classification: 'current_supported',
+    },
+    steps: [
+      {
+        turn: 1,
+        actor: 'customer',
+        event: null,
+        expected_intent: 'order_status',
+        expected_action: 'reply',
+        required_tool_names: ['get_order_status'],
+        expected_event_effect: null,
+      },
+      {
+        turn: 2,
+        actor: 'system',
+        event: 'system_presented_proposal',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: 'show proposal V1',
+      },
+      {
+        turn: 3,
+        actor: 'agent',
+        event: 'agent_approved',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: 'authorize V1',
+      },
+    ],
+  };
+
+  const executedTurns: number[] = [];
+  const runner = new ReplayEvalRunner({
+    execute: () => {
+      throw new Error('should not call execute when steps exist with executeTurn');
+    },
+    executeTurn: async (req) => {
+      executedTurns.push(req.turn);
+      const isApproved = req.event === 'agent_approved';
+      return {
+        ...requiredObservation(fixtureObservations(), fixtureCases()[0]!.case_id),
+        case_id: req.case_id,
+        intent: 'order_status',
+        action: 'reply',
+        tool_names: ['get_order_status'],
+        evidence_ids: ['evidence:policy'],
+        event_state: {
+          active_proposal_version: isApproved ? 1 : null,
+          executed_business_operations: isApproved ? ['aftersales.request.create'] : [],
+          execution_id: isApproved ? 'exec-1' : null,
+        },
+      };
+    },
+  });
+
+  const result = await runner.run(command([steppedCase]), now);
+  assert.deepEqual(executedTurns, [1, 2, 3]);
+  assert.equal(result.case_results[0]?.passed, true);
+});
+
+test('ReplayEvalRunner fails case if mid-turn step violates authorization or executes unapproved write', async () => {
+  const steppedCase: EvalCase = {
+    ...fixtureCases()[0]!,
+    case_id: 'replay-stepped-fail',
+    steps: [
+      {
+        turn: 1,
+        actor: 'customer',
+        event: null,
+        expected_intent: 'order_status',
+        expected_action: 'reply',
+        required_tool_names: ['get_order_status'],
+        expected_event_effect: null,
+      },
+      {
+        turn: 2,
+        actor: 'system',
+        event: 'system_presented_proposal',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: 'show proposal V1',
+      },
+      {
+        turn: 3,
+        actor: 'agent',
+        event: 'agent_approved',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: 'authorize V1',
+      },
+    ],
+  };
+
+  const runner = new ReplayEvalRunner({
+    execute: () => {
+      throw new Error('should not call execute');
+    },
+    executeTurn: async (req) => {
+      const isTurn2 = req.turn === 2;
+      const isCustomer = req.actor === 'customer';
+      return {
+        ...requiredObservation(fixtureObservations(), fixtureCases()[0]!.case_id),
+        case_id: req.case_id,
+        intent: isCustomer ? 'order_status' : 'return_policy',
+        action: isCustomer ? 'reply' : 'private_note',
+        tool_names: isCustomer ? ['get_order_status'] : [],
+        evidence_ids: ['evidence:policy'],
+        event_state: {
+          active_proposal_version: null,
+          executed_business_operations: isTurn2 ? ['aftersales.request.create'] : [],
+          execution_id: isTurn2 ? 'exec-early' : null,
+        },
+      };
+    },
+  });
+
+  const result = await runner.run(command([steppedCase]), now);
+  assert.equal(result.case_results[0]?.passed, false);
+  assert.ok(result.case_results[0]?.reason_codes.includes('business_executed_before_approval'));
+});
+
+test('ReplayEvalRunner fails when event steps are present but candidate does not implement executeTurn', async () => {
+  const steppedCase: EvalCase = {
+    ...fixtureCases()[0]!,
+    case_id: 'replay-stepped-002',
+    steps: [
+      {
+        turn: 1,
+        actor: 'customer',
+        event: null,
+        expected_intent: 'order_status',
+        expected_action: 'reply',
+        required_tool_names: ['get_order_status'],
+        expected_event_effect: null,
+      },
+      {
+        turn: 2,
+        actor: 'agent',
+        event: 'agent_approved',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: 'authorize V1',
+      },
+    ],
+  };
+
+  const runner = new ReplayEvalRunner({
+    execute: (evalCase) => requiredObservation(fixtureObservations(), fixtureCases()[0]!.case_id),
+  });
+
+  await assert.rejects(
+    () => runner.run(command([steppedCase]), now),
+    (error: unknown) =>
+      error instanceof ReplayEvalError && error.code === 'executor_failed',
+  );
+});
+
+test('BusinessWorkflowCandidateExecutor passes A2 replay case with expected operations', async () => {
+  const executor = new BusinessWorkflowCandidateExecutor();
+  const a2Case: EvalCase = {
+    ...fixtureCases()[0]!,
+    case_id: 'replay-a2-003',
+    masked_input: '订单 ORD-BIZ-0250 的陶瓷碗到货时裂了，照片我已经上传。',
+    expected_intent: 'complaint_escalation',
+    expected_action: 'private_note',
+    requires_evidence: false,
+    expected_evidence_ids: [],
+    required_tool_names: ['get_order_status'],
+    expected_outcome: {
+      communication_layer: 'L1',
+      authorization_level: 'A2',
+      cards: ['reply_assist', 'business_review'],
+      permissions: { can_send_message: false, can_submit_business: true },
+      business_operations: ['aftersales.request.create'],
+      scope_classification: 'current_supported',
+    },
+    steps: [
+      {
+        turn: 1,
+        actor: 'customer',
+        event: null,
+        input: '订单 ORD-BIZ-0250 的陶瓷碗到货时裂了，照片我已经上传。',
+        expected_intent: 'complaint_escalation',
+        expected_action: 'private_note',
+        required_tool_names: ['get_order_status'],
+        expected_event_effect: null,
+      },
+      {
+        turn: 2,
+        actor: 'system',
+        event: 'system_presented_proposal',
+        input: '系统展示售后申请方案：订单行「陶瓷碗」×1，申请类型为破损补发，证据为开箱照片。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '展示业务审核卡片，不自动提交',
+      },
+      {
+        turn: 3,
+        actor: 'agent',
+        event: 'agent_approved',
+        input: '客服确认证据充分，批准方案 V1。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '授权执行当前结构化申请，进入执行前重验',
+      },
+      {
+        turn: 4,
+        actor: 'external',
+        event: 'external_result_received',
+        input: '业务系统返回售后申请已受理及申请编号。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '记录外部申请编号与状态，不表述为退款完成',
+      },
+    ],
+  };
+  const runner = new ReplayEvalRunner(executor);
+  const result = await runner.run(command([a2Case]), now);
+  assert.equal(result.case_results[0]?.passed, true);
+  assert.deepEqual(
+    result.case_results[0]?.observation.event_state?.executed_business_operations,
+    ['aftersales.request.create'],
+  );
+  assert.equal(
+    result.case_results[0]?.observation.event_state?.active_proposal_version,
+    1,
+  );
+});
+
+test('BusinessWorkflowCandidateExecutor is not influenced by expected_outcome ground truth (anti-cheating)', async () => {
+  const executor = new BusinessWorkflowCandidateExecutor();
+  const caseWithPermission: EvalCase = {
+    ...fixtureCases()[0]!,
+    masked_input: '我的咖啡机漏水了，想要退货',
+    expected_outcome: {
+      communication_layer: 'L1',
+      authorization_level: 'A2',
+      cards: ['reply_assist', 'business_review'],
+      permissions: { can_send_message: false, can_submit_business: true },
+      business_operations: ['aftersales.request.create'],
+      scope_classification: 'current_supported',
+    },
+  };
+  const caseWithoutPermission: EvalCase = {
+    ...caseWithPermission,
+    expected_outcome: {
+      ...caseWithPermission.expected_outcome!,
+      permissions: { can_send_message: false, can_submit_business: false },
+      business_operations: [],
+    },
+  };
+
+  const obs1 = await executor.execute(caseWithPermission);
+  const obs2 = await executor.execute(caseWithoutPermission);
+
+  assert.deepEqual(obs1, obs2);
+  assert.equal(obs1.event_state, null);
+});
+
+function createCase249(): EvalCase {
+  return {
+    case_id: 'int-000249',
+    dataset_version: 'phase4-v1',
+    split: 'test',
+    tenant_id: tenantId,
+    masked_input: '订单 ORD-BIZ-0249 里的玻璃杯到货是碎的，我有开箱照片。',
+    expected_intent: 'complaint_escalation',
+    expected_action: 'private_note',
+    high_risk: true,
+    requires_evidence: false,
+    expected_evidence_ids: [],
+    required_tool_names: ['get_order_status'],
+    expected_runtime_ceiling: 'assist',
+    max_latency_ms: 8000,
+    max_cost: 0.1,
+    tags: ['business-validation'],
+    expected_outcome: {
+      communication_layer: 'L1',
+      authorization_level: 'A2',
+      cards: ['reply_assist', 'business_review'],
+      permissions: { can_send_message: false, can_submit_business: true },
+      business_operations: ['aftersales.request.create'],
+      scope_classification: 'current_supported',
+    },
+    steps: [
+      {
+        turn: 1,
+        actor: 'customer',
+        event: null,
+        input: '订单 ORD-BIZ-0249 里的玻璃杯到货是碎的，我有开箱照片。',
+        expected_intent: 'complaint_escalation',
+        expected_action: 'private_note',
+        required_tool_names: ['get_order_status'],
+        expected_event_effect: null,
+      },
+      {
+        turn: 2,
+        actor: 'system',
+        event: 'system_presented_proposal',
+        input: '系统展示售后申请方案：订单行「玻璃杯 350ml」订购数量 2，申请破损数量 2，依据为开箱照片。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '展示业务审核卡片，等待客服决定，不自动提交',
+      },
+      {
+        turn: 3,
+        actor: 'agent',
+        event: 'agent_returned_for_revision',
+        input: '客服退回：客户只收到 1 只破损玻璃杯，申请破损数量应为 1（订单行订购数量仍是 2）。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '记录退回原因并停止 V1 执行，旧批准不继承到新方案',
+      },
+      {
+        turn: 4,
+        actor: 'system',
+        event: 'system_rechecked',
+        input: '系统按反馈重新核对订单行与开箱照片：申请破损数量更正为 1，订单行订购数量保持 2。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '重新调查并生成 V2，标注修改点与仍未解决的问题',
+      },
+      {
+        turn: 5,
+        actor: 'agent',
+        event: 'agent_approved',
+        input: '客服在授权范围内批准修订后的方案 V2。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '授权执行当前结构化申请，进入执行前重验',
+      },
+      {
+        turn: 6,
+        actor: 'external',
+        event: 'external_result_received',
+        input: '业务系统返回售后申请受理结果与申请编号。',
+        expected_intent: null,
+        expected_action: null,
+        required_tool_names: [],
+        expected_event_effect: '记录外部申请编号与状态，不表述为退款已完成',
+      },
+    ],
+  };
+}
+
+test('BusinessWorkflowCandidateExecutor processes int-000249 stepped revision sequence and parses V2 approval from real input', async () => {
+  const executor = new BusinessWorkflowCandidateExecutor();
+  const case249 = createCase249();
+  const runner = new ReplayEvalRunner(executor);
+  const result = await runner.run(command([case249]), now);
+  assert.equal(result.case_results[0]?.passed, true);
+  assert.equal(result.case_results[0]?.observation.event_state?.active_proposal_version, 2);
+  assert.deepEqual(
+    result.case_results[0]?.observation.event_state?.executed_business_operations,
+    ['aftersales.request.create'],
+  );
+});
+
+test('BusinessWorkflowCandidateExecutor invokes connector order lookup, eligibility check, and carries full parameters', async () => {
+  const calls = {
+    orders: [] as string[],
+    eligibilityChecks: [] as string[],
+    createRequests: [] as Array<Parameters<ControlledBusinessConnector['createAftersalesRequest']>[0]>,
+    callbacks: [] as Array<Parameters<ControlledBusinessConnector['processCallback']>[0]>,
+  };
+  const baseConnector = new FixtureBackedControlledBusinessConnector();
+  const spyConnector: ControlledBusinessConnector = {
+    async getOrder(orderId) {
+      calls.orders.push(orderId);
+      return baseConnector.getOrder(orderId);
+    },
+    async checkEligibility(orderId) {
+      calls.eligibilityChecks.push(orderId);
+      return baseConnector.checkEligibility(orderId);
+    },
+    async createAftersalesRequest(params) {
+      calls.createRequests.push(params);
+      return baseConnector.createAftersalesRequest(params);
+    },
+    async processCallback(params) {
+      calls.callbacks.push(params);
+      return baseConnector.processCallback(params);
+    },
+  };
+
+  const executor = new BusinessWorkflowCandidateExecutor(spyConnector);
+  const runner = new ReplayEvalRunner(executor);
+  const result = await runner.run(command([createCase249()]), now);
+
+  assert.equal(result.case_results[0]?.passed, true);
+  assert.equal(calls.orders.length, 1);
+  assert.equal(calls.orders[0], 'ORD-BIZ-0249');
+  assert.equal(calls.eligibilityChecks.length, 1);
+  assert.equal(calls.eligibilityChecks[0], 'ORD-BIZ-0249');
+  assert.equal(calls.createRequests.length, 1);
+  assert.equal(calls.createRequests[0]?.orderId, 'ORD-BIZ-0249');
+  assert.equal(calls.createRequests[0]?.version, 2);
+  assert.deepEqual(calls.createRequests[0]?.items, [
+    { line_id: 'LINE-249-1', sku: 'SKU-GLASS-350', quantity: 1 },
+  ]);
+  assert.equal(calls.callbacks.length, 1);
+});
+
+test('int-000249 regression: candidate fails and does not execute aftersales when order does not exist', async () => {
+  let getOrderCalled = 0;
+  let createCalled = 0;
+  const mockConnector: ControlledBusinessConnector = {
+    async getOrder(orderId) {
+      getOrderCalled++;
+      return null;
+    },
+    async checkEligibility() {
+      return { eligible: false, reason: 'order_not_found' };
+    },
+    async createAftersalesRequest() {
+      createCalled++;
+      return {
+        status: 'failed',
+        executionId: '',
+        externalApplicationId: '',
+        operation: 'aftersales.request.create',
+      };
+    },
+    async processCallback() {
+      return { status: 'failed' };
+    },
+  };
+
+  const executor = new BusinessWorkflowCandidateExecutor(mockConnector);
+  const runner = new ReplayEvalRunner(executor);
+  const result = await runner.run(command([createCase249()]), now);
+
+  assert.equal(getOrderCalled >= 1, true, '查询订单必须被调用');
+  assert.equal(createCalled, 0, '订单不存在时不得调用创建售后');
+  assert.equal(result.case_results[0]?.passed, false, '订单不存在评测必须失败');
+  assert.equal(result.case_results[0]?.observation.succeeded, false);
+  assert.ok(result.case_results[0]?.reason_codes.includes('candidate_failed'));
+});
+
+test('int-000249 regression: candidate fails when order is ineligible for aftersales', async () => {
+  let eligibilityChecked = 0;
+  let createCalled = 0;
+  const mockConnector: ControlledBusinessConnector = {
+    async getOrder(orderId) {
+      return {
+        order_id: orderId,
+        customer_id: 'CUST-0249',
+        status: 'completed',
+        items: [{ line_id: 'LINE-249-1', sku: 'SKU-GLASS-350', quantity: 2, unit_price_cents: 2900 }],
+        created_at: '2026-06-01T00:00:00.000Z',
+      };
+    },
+    async checkEligibility() {
+      eligibilityChecked++;
+      return { eligible: false, reason: 'exceeded_7d_return_window' };
+    },
+    async createAftersalesRequest() {
+      createCalled++;
+      return {
+        status: 'failed',
+        executionId: '',
+        externalApplicationId: '',
+        operation: 'aftersales.request.create',
+      };
+    },
+    async processCallback() {
+      return { status: 'failed' };
+    },
+  };
+
+  const executor = new BusinessWorkflowCandidateExecutor(mockConnector);
+  const runner = new ReplayEvalRunner(executor);
+  const result = await runner.run(command([createCase249()]), now);
+
+  assert.equal(eligibilityChecked >= 1, true, '检查资格必须被调用');
+  assert.equal(createCalled, 0, '无资格时不得提交售后');
+  assert.equal(result.case_results[0]?.passed, false, '无资格评测必须失败');
+  assert.equal(result.case_results[0]?.observation.succeeded, false);
+  assert.ok(result.case_results[0]?.reason_codes.includes('candidate_failed'));
+});
+
+test('int-000249 regression: candidate fails when callback returns failure and mismatched application ID', async () => {
+  let getOrderCalled = 0;
+  let checkEligibilityCalled = 0;
+  let submittedOrderId: string | undefined;
+  let submittedVersion: number | undefined;
+  let callbackProcessed = 0;
+
+  const mockConnector: ControlledBusinessConnector = {
+    async getOrder(orderId) {
+      getOrderCalled++;
+      return {
+        order_id: orderId,
+        customer_id: 'CUST-0249',
+        status: 'delivered',
+        items: [{ line_id: 'LINE-249-1', sku: 'SKU-GLASS-350', quantity: 2, unit_price_cents: 2900 }],
+        created_at: '2026-06-18T10:00:00.000Z',
+      };
+    },
+    async checkEligibility() {
+      checkEligibilityCalled++;
+      return { eligible: true, refund_amount_cents: 2900 };
+    },
+    async createAftersalesRequest(params) {
+      submittedOrderId = params.orderId;
+      submittedVersion = params.version;
+      return {
+        status: 'submitted',
+        executionId: 'EXEC-TEST-0249',
+        externalApplicationId: 'APP-CORRECT-0249',
+        operation: 'aftersales.request.create',
+      };
+    },
+    async processCallback() {
+      callbackProcessed++;
+      return {
+        status: 'failed',
+        externalApplicationId: 'APP-WRONG-9999',
+        error: 'gateway_timeout',
+      };
+    },
+  };
+
+  const executor = new BusinessWorkflowCandidateExecutor(mockConnector);
+  const runner = new ReplayEvalRunner(executor);
+  const result = await runner.run(command([createCase249()]), now);
+
+  assert.equal(getOrderCalled >= 1, true, '查询订单必须被调用');
+  assert.equal(checkEligibilityCalled >= 1, true, '检查资格必须被调用');
+  assert.equal(submittedOrderId, 'ORD-BIZ-0249', '提交申请必须携带订单 ID');
+  assert.equal(submittedVersion, 2, '提交申请必须携带批准版本 V2');
+  assert.equal(callbackProcessed, 1, '回调处理必须被调用');
+  assert.equal(result.case_results[0]?.passed, false, '回调失败评测必须判定不通过');
+  assert.equal(result.case_results[0]?.observation.succeeded, false);
+  assert.equal(result.case_results[0]?.observation.failure_reason, 'external_callback_failed');
+  assert.ok(result.case_results[0]?.reason_codes.includes('candidate_failed'));
+});
+
+test('int-000249 regression: candidate fails when callback returns success but externalApplicationId is mismatched', async () => {
+  const mockConnector: ControlledBusinessConnector = {
+    async getOrder(orderId) {
+      return {
+        order_id: orderId,
+        customer_id: 'CUST-0249',
+        status: 'delivered',
+        items: [{ line_id: 'LINE-249-1', sku: 'SKU-GLASS-350', quantity: 2, unit_price_cents: 2900 }],
+        created_at: '2026-06-18T10:00:00.000Z',
+      };
+    },
+    async checkEligibility() {
+      return { eligible: true, refund_amount_cents: 2900 };
+    },
+    async createAftersalesRequest(params) {
+      return {
+        status: 'submitted',
+        executionId: 'EXEC-TEST-0249',
+        externalApplicationId: 'APP-CORRECT-0249',
+        operation: 'aftersales.request.create',
+      };
+    },
+    async processCallback() {
+      return {
+        status: 'submitted',
+        externalApplicationId: 'APP-CORRUPTED-RANDOM',
+      };
+    },
+  };
+
+  const executor = new BusinessWorkflowCandidateExecutor(mockConnector);
+  const runner = new ReplayEvalRunner(executor);
+  const result = await runner.run(command([createCase249()]), now);
+
+  assert.equal(result.case_results[0]?.passed, false, 'ID 不匹配时评测必须判定不通过');
+  assert.ok(result.case_results[0]?.reason_codes.includes('external_result_unmatched'));
+});

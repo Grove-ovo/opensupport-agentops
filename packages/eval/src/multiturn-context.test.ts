@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { routeAgentMessage } from '@opensupport/agent-core';
+import { resolveDatasetPath } from './index.js';
 import type {
   AgentPipelineContext,
   MultiTurnEvalCase,
@@ -49,7 +50,7 @@ interface ConversationState {
 }
 
 test('P0-B conversation context reduces order-id clarification turns', async () => {
-  const text = await readFile('eval/multiturn_eval_cases.jsonl', 'utf8');
+  const text = await readFile(resolveDatasetPath('eval/multiturn_eval_cases.jsonl'), 'utf8');
   const cases = text
     .trim()
     .split('\n')

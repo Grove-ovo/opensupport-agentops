@@ -12,6 +12,7 @@ import {
   V2RagToolsBenchmarkAdapter,
   V3SelectivePipelineBenchmarkAdapter,
   parseReplayDataset,
+  resolveDatasetPath,
   type BenchmarkExecutionContext,
 } from './index.js';
 
@@ -168,7 +169,7 @@ test('V2 and V3 reject unsupported variant and cross-scope input', async () => {
 
 async function replayCases(): Promise<readonly EvalCase[]> {
   return parseReplayDataset(
-    await readFile('eval/eval_cases.jsonl', 'utf8'),
+    await readFile(resolveDatasetPath('eval/eval_cases.jsonl'), 'utf8'),
   ).cases;
 }
 

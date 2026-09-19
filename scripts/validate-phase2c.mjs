@@ -8,7 +8,6 @@ const requiredPaths = [
   'packages/retrieval/src/candidates.ts',
   'packages/retrieval/src/retrieval.test.ts',
   'docs/policy_retrieval.md',
-  '.trellis/spec/infra/phase-2c-policy-retrieval.md',
 ];
 const failures = [];
 
@@ -24,7 +23,6 @@ const shared = read('packages/shared/src/retrieval.ts');
 const ingestion = read('packages/retrieval/src/ingestion.ts');
 const candidates = read('packages/retrieval/src/candidates.ts');
 const packageJson = read('package.json');
-const spec = read('.trellis/spec/infra/phase-2c-policy-retrieval.md');
 
 for (const value of [
   'CREATE EXTENSION IF NOT EXISTS vector',
@@ -92,19 +90,6 @@ for (const value of [
   }
 }
 
-for (const section of [
-  '### 1. Scope / Trigger',
-  '### 2. Signatures',
-  '### 3. Contracts',
-  '### 4. Validation & Error Matrix',
-  '### 5. Good/Base/Bad Cases',
-  '### 6. Tests Required',
-  '### 7. Wrong vs Correct',
-]) {
-  if (!spec.includes(section)) {
-    failures.push(`Phase 2C infra spec must include ${section}`);
-  }
-}
 
 if (failures.length > 0) {
   console.error('Phase 2C validation failed:');

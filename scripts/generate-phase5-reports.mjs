@@ -7,11 +7,13 @@ import {
 } from './phase5-report-fixtures.mjs';
 
 const checkOnly = process.argv.includes('--check');
+const isHistorical = process.argv.includes('--historical') || process.argv.includes('--legacy');
+const outputDir = isHistorical ? 'reports/archive/legacy-pre-unification' : 'reports';
 const comparison = await createBenchmarkComparison();
 const loadResults = await createLoadScenarioResults();
 const outputs = new Map([
-  ['reports/load_test_report.md', renderLoadReport()],
-  ['reports/cost_report.md', renderCostReport()],
+  [`${outputDir}/load_test_report.md`, renderLoadReport()],
+  [`${outputDir}/cost_report.md`, renderCostReport()],
 ]);
 
 let mismatch = false;

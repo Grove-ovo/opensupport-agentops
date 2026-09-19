@@ -3,7 +3,7 @@
 Status: **ready for participant execution**
 Evidence status: **L2_controlled_pending**
 Pilot ID: `business-validation-controlled-pilot-v1`
-Dataset version: `business-validation-v2`
+Dataset version: `business-validation-v3`
 
 ## Purpose
 

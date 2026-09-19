@@ -23,14 +23,14 @@ test('aggregate gate reports ready when all checks pass against the real repo', 
   assert.ok(report.rollback_triggers.length >= 5);
 });
 
-test('aggregate gate blocks when children are not archived', () => {
+test('aggregate gate blocks when actual deployment evidence is absent', () => {
   const directory = mkdtempSync(join(tmpdir(), 'agentops-gate-'));
   try {
     const report = runAggregateGate({ repoRoot: directory });
     assert.equal(report.status, 'blocked');
     assert.ok(
       report.checks.some(
-        (check) => check.id === 'children_archived' && check.status === 'blocked',
+        (check) => check.id === 'ci_pipeline' && check.status === 'blocked',
       ),
     );
   } finally {
@@ -52,6 +52,31 @@ test('aggregate gate blocks when production HTTP load evidence is missing', () =
       loadCheck?.reason_code,
       'production_load_evidence_missing',
     );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('aggregate gate can pass without workflow metadata or historical task archives', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentops-gate-independent-'));
+  try {
+    createMinimalReadyGateFixture(directory);
+    const ciPath = join(directory, '.github/workflows/ci.yml');
+    writeFileSync(ciPath, readFileSync(ciPath, 'utf8') + [
+      'Run production HTTP load gate', 'npm run perf:production',
+      'production-load.json', 'production-load.md',
+    ].join('\n'));
+    writeFixtureFile(directory, 'package.json', JSON.stringify({ scripts: {
+      'perf:production': 'node scripts/production-load.mjs',
+      'test:load': 'node --test scripts/production-load.test.mjs',
+    }}));
+    for (const file of ['production-load.mjs', 'production-load-lib.mjs', 'production-load.test.mjs']) {
+      writeFixtureFile(directory, `scripts/${file}`, '');
+    }
+    const report = runAggregateGate({ repoRoot: directory });
+    assert.equal(report.status, 'ready', JSON.stringify(report.checks));
+    assert.equal(report.checks.some((check) => check.id === 'children_archived'), false);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -84,19 +109,6 @@ test('writeAggregateReports writes JSON and Markdown with mode 0600', () => {
 });
 
 function createMinimalReadyGateFixture(directory) {
-  for (const child of [
-    '06-22-phase-7a-oidc-operator-access',
-    '06-22-phase-7b-edge-transport-hardening',
-    '06-22-phase-7c-production-preflight',
-    '06-22-phase-7d-ci-security-supply-chain',
-    '06-22-phase-7e-recovery-drill',
-  ]) {
-    writeFixtureFile(
-      directory,
-      `.trellis/tasks/archive/2026-06/${child}/task.json`,
-      JSON.stringify({ status: 'completed' }),
-    );
-  }
   writeFixtureFile(
     directory,
     '.github/workflows/ci.yml',
@@ -127,7 +139,7 @@ function createMinimalReadyGateFixture(directory) {
   writeFixtureFile(
     directory,
     'README.md',
-    'self-hosted and production-style, not a complete multi-user SaaS control plane',
+    'single-merchant deployment; SaaS outside the current scope; requires versioned evidence',
   );
 }
 

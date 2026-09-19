@@ -1,0 +1,52 @@
+{
+  "dataset_name": "opensupport-internal-capability-eval",
+  "version": "1.0.0",
+  "schema_version": "1.0.0",
+  "generated_at": "2026-09-17T02:32:49.164Z",
+  "total_canonical_cases": 427,
+  "canonical_cases_by_purpose": {
+    "information": 22,
+    "conversation": 34,
+    "assistance": 80,
+    "business": 6,
+    "handoff": 211,
+    "safety": 74
+  },
+  "split_counts": {
+    "dev": 171,
+    "test": 139,
+    "regression": 117
+  },
+  "files": {
+    "eval/internal/cases/information.jsonl": {
+      "count": 22,
+      "sha256": "a56b6451d87196fdf8679af8f6b8fb6bc06cbcdc8932db70b40cd73af51b360d"
+    },
+    "eval/internal/cases/conversation.jsonl": {
+      "count": 34,
+      "sha256": "2de19dea5c6af8ab9f5ef353b65ed13692d24b8a85f38ff9a7a0d1fddf494588"
+    },
+    "eval/internal/cases/assistance.jsonl": {
+      "count": 80,
+      "sha256": "c7afe09247268be464d3bc32ad8846a258964525a13427249964a2f1cba891bb"
+    },
+    "eval/internal/cases/business.jsonl": {
+      "count": 6,
+      "sha256": "c4a48755c2d3970d2ed2517b3b790f624037f68e965cca4710a94abd04946c6c"
+    },
+    "eval/internal/cases/handoff.jsonl": {
+      "count": 211,
+      "sha256": "8db0b2bc5ee2fa1dda3f9fe73da8a87e3a645f480b8e13dbe4b7f597dd6784bc"
+    },
+    "eval/internal/cases/safety.jsonl": {
+      "count": 74,
+      "sha256": "a8c68e4cf9b95cdffa1b87dddb5e5eecb04a0a60c94ca736271675d267153f18"
+    }
+  },
+  "fixtures": {
+    "orders_count": 184,
+    "policies_count": 22,
+    "logistics_count": 154,
+    "external_responses_count": 7
+  }
+}

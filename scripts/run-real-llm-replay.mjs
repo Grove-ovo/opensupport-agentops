@@ -20,6 +20,7 @@
 // logged, persisted, or written to reports. Pricing defaults to 0 with an
 // explicit "cost not asserted" label unless REAL_LLM_PRICING_* is provided.
 
+import { existsSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { HttpLLMProviderAdapter } from '../apps/api/dist/provider.js';
@@ -56,13 +57,17 @@ const resume = args.includes('--resume');
 // --report-only 只从已持久化的结果重渲染报告,绝不发起 LLM 调用:
 // 否则一次无密钥的误操作会用降级结果覆盖真实验收数据(已发生过一次)。
 const reportOnly = args.includes('--report-only');
+const isHistorical = args.includes('--historical') || args.includes('--legacy');
 const limit = limitArg === -1 ? null : Number(args[limitArg + 1]);
 const offset = offsetArg === -1 ? 0 : Number(args[offsetArg + 1]);
 const caseFilter = caseArg === -1 ? null : args[caseArg + 1];
 
-const apiKey = process.env.REAL_LLM_API_KEY ?? '';
-if (!reportOnly && apiKey.trim().length === 0) {
-  console.error('REAL_LLM_API_KEY is required');
+const apiKey =
+  process.env.REAL_LLM_API_KEY ?? (reportOnly ? 'placeholder-report-only-key' : '');
+if (!apiKey) {
+  console.error(
+    'Error: REAL_LLM_API_KEY environment variable is required (unless --report-only is given)',
+  );
   process.exit(1);
 }
 const providerName = process.env.REAL_LLM_PROVIDER ?? 'sensenova';
@@ -76,12 +81,23 @@ const pricingOutput = Number(
 );
 const pricingAsserted = pricingInput > 0 || pricingOutput > 0;
 
+const pilotCasesPath = isHistorical
+  ? (existsSync('eval/archive/legacy-pre-unification/business_validation_pilot_cases.jsonl')
+      ? 'eval/archive/legacy-pre-unification/business_validation_pilot_cases.jsonl'
+      : 'eval/business_validation_pilot_cases.jsonl')
+  : 'eval/pilot/cases.jsonl';
+const scoringKeyPath = isHistorical
+  ? (existsSync('eval/archive/legacy-pre-unification/business_validation_pilot_scoring_key.jsonl')
+      ? 'eval/archive/legacy-pre-unification/business_validation_pilot_scoring_key.jsonl'
+      : 'eval/business_validation_pilot_scoring_key.jsonl')
+  : 'eval/pilot/scoring_key.jsonl';
+
 const pilotCases = parseJsonl(
-  await readFile('eval/business_validation_pilot_cases.jsonl', 'utf8'),
+  await readFile(pilotCasesPath, 'utf8'),
   'business validation pilot cases',
 );
 const scoringKeys = parseJsonl(
-  await readFile('eval/business_validation_pilot_scoring_key.jsonl', 'utf8'),
+  await readFile(scoringKeyPath, 'utf8'),
   'business validation scoring key',
 );
 const scenarios = buildBusinessSimulationScenarios(pilotCases, scoringKeys);

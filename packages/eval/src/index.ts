@@ -3,11 +3,19 @@ export {
   loadReplayDatasetFile,
   loadSecurityDatasetFile,
   loadMultiTurnDatasetFile,
+  loadInternalDatasetFile,
+  loadInternalCasesByCategory,
   parseReplayDataset,
   parseSecurityDataset,
   parseMultiTurnDataset,
+  parseCanonicalDataset,
+  validateCanonicalCase,
+  resolveDatasetPath,
 } from './dataset.js';
 export type {
+  CanonicalEvalCase,
+  CanonicalEvalStep,
+  CanonicalTurnExpectation,
   EvalDatasetErrorCode,
   ParsedEvalDataset,
 } from './dataset.js';
@@ -15,9 +23,11 @@ export {
   MultiTurnEvalError,
   MultiTurnEvalRunner,
   calculateMultiTurnMetrics,
+  createMultiTurnCaseContext,
   evaluateTurnBehavior,
 } from './multi-turn.js';
 export type {
+  MultiTurnCaseContext,
   MultiTurnEvalErrorCode,
   RunMultiTurnEvalCommand,
 } from './multi-turn.js';
@@ -89,6 +99,14 @@ export type {
   ReplayEvalResult,
   RunReplayEvalCommand,
 } from './replay.js';
+export {
+  BusinessWorkflowCandidateExecutor,
+  FixtureBackedControlledBusinessConnector,
+} from './business-executor.js';
+export type {
+  AftersalesItemParam,
+  ControlledBusinessConnector,
+} from './business-executor.js';
 export {
   MemoryReleaseCandidateStateMachine,
   ReleaseCandidateError,

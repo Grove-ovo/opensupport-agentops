@@ -19,12 +19,13 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { routeAgentMessage } from '../packages/agent-core/dist/index.js';
+import { resolveDatasetPath } from '../packages/eval/dist/index.js';
 
 const checkOnly = process.argv.includes('--check');
 const generatedAt = '2026-09-04T00:00:00.000Z';
 const tenantId = '018f7f4a-7c1d-7b22-8d41-1234567890aa';
 
-const text = await readFile('eval/multiturn_eval_cases.jsonl', 'utf8');
+const text = await readFile(resolveDatasetPath('eval/multiturn_eval_cases.jsonl'), 'utf8');
 const cases = text
   .trim()
   .split('\n')

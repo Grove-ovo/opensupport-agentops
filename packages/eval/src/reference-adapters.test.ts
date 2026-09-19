@@ -12,6 +12,7 @@ import {
   V0SuperAgentBenchmarkAdapter,
   V1RagOnlyBenchmarkAdapter,
   parseReplayDataset,
+  resolveDatasetPath,
   type BenchmarkExecutionContext,
 } from './index.js';
 
@@ -69,7 +70,7 @@ test('V1 grounds policy replies and degrades tool-required replies', () => {
 
 test('V1 never reports a tool call across the committed replay dataset', async () => {
   const dataset = parseReplayDataset(
-    await readFile('eval/eval_cases.jsonl', 'utf8'),
+    await readFile(resolveDatasetPath('eval/eval_cases.jsonl'), 'utf8'),
   );
   const adapter = new V1RagOnlyBenchmarkAdapter();
   const observations = dataset.cases.map((evalCase) =>

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * Phase 7F pre-deployment aggregate gate. Validates that all Phase 7
- * children (7A-7E) are archived completed, CI/supply-chain/preflight/drill
+ * Phase 7F pre-deployment aggregate gate. Validates that CI/supply-chain/preflight/drill
  * evidence exists, migration floor is met, production docs are present, and
  * residual risks are documented. Produces JSON + Markdown readiness reports.
  *

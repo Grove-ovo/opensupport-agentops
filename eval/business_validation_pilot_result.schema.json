@@ -46,7 +46,7 @@
       "const": "business-validation-controlled-pilot-v1"
     },
     "dataset_version": {
-      "const": "business-validation-v2"
+      "const": "business-validation-v3"
     },
     "assignment_id": {
       "type": "string",

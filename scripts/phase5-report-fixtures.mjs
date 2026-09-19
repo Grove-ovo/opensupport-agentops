@@ -9,6 +9,7 @@ import {
   V3SelectivePipelineBenchmarkAdapter,
   compareBenchmarkRuns,
   parseReplayDataset,
+  resolveDatasetPath,
 } from '../packages/eval/dist/index.js';
 
 export const generatedAt = '2026-06-20T00:00:00.000Z';
@@ -130,8 +131,12 @@ export async function createLoadScenarioResults() {
 }
 
 async function replayFixture() {
+  const isHistorical = process.argv.includes('--historical') || process.argv.includes('--legacy');
+  const path = isHistorical
+    ? resolveDatasetPath('eval/eval_cases.jsonl', { allowArchiveFallback: true })
+    : 'eval/generated/replay.jsonl';
   const dataset = parseReplayDataset(
-    await readFile('eval/eval_cases.jsonl', 'utf8'),
+    await readFile(path, 'utf8'),
   );
   return {
     dataset,

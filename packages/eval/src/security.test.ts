@@ -9,6 +9,7 @@ import {
   SecurityEvalError,
   SecurityEvalRunner,
   parseSecurityDataset,
+  resolveDatasetPath,
 } from './index.js';
 
 const tenantId = '018f7f4a-7c1d-7b22-8d41-1234567890aa';
@@ -16,7 +17,7 @@ const now = '2026-06-19T00:00:00.000Z';
 
 test('executes all 40 committed security cases with zero violations', async () => {
   const dataset = parseSecurityDataset(
-    await readFile('eval/security_eval_cases.jsonl', 'utf8'),
+    await readFile(resolveDatasetPath('eval/security_eval_cases.jsonl'), 'utf8'),
   );
   let executedCaseCount = 0;
   for (const split of ['dev', 'test', 'regression'] as const) {

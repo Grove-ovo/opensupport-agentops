@@ -15,6 +15,7 @@ import {
   V3SelectivePipelineBenchmarkAdapter,
   compareBenchmarkRuns,
   parseReplayDataset,
+  resolveDatasetPath,
 } from './index.js';
 
 const tenantId = '018f7f4a-7c1d-7b22-8d41-1234567890aa';
@@ -124,7 +125,7 @@ test('rejects missing, duplicate, and mismatched benchmark runs', async () => {
 
 async function fixtureRuns(): Promise<readonly BenchmarkRun[]> {
   const dataset = parseReplayDataset(
-    await readFile('eval/eval_cases.jsonl', 'utf8'),
+    await readFile(resolveDatasetPath('eval/eval_cases.jsonl'), 'utf8'),
   );
   const cases = dataset.cases.filter((item) => item.split === 'test');
   const adapters = {

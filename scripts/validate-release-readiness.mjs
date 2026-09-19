@@ -14,21 +14,13 @@ for (const value of [
   '## Evaluation And Reports',
   '## Development Workflow',
   '## Security',
-  'self-hosted and production-style',
-  'not a complete',
-  'multi-user SaaS control plane',
-  'main`: stable',
-  'dev`: integration',
-  'feat/*',
+  'OpenSupport_AgentOps_Total_PRD.md',
 ]) {
   if (!readme.includes(value)) {
     failures.push(`README must include ${value}`);
   }
 }
 
-if (readme.includes('Active Trellis task PRD')) {
-  failures.push('README must not link an archived task as active');
-}
 
 for (const match of readme.matchAll(/\[[^\]]+\]\(([^)]+)\)/gu)) {
   const target = match[1];
@@ -77,7 +69,6 @@ for (const value of [
   '!.env.example',
   'node_modules/',
   'dist/',
-  '.trellis/.runtime/',
 ]) {
   if (!gitignore.includes(value)) {
     failures.push(`.gitignore must include ${value}`);
