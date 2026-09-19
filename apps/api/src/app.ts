@@ -181,12 +181,12 @@ export function buildApp(
       { schema: { querystring: pageQuerySchema } },
       async (request) => {
         const principal = dependencies.operatorAccess.principal(request);
-        return principal.admin
-          ? dependencies.store.listTenants(pageQuery(request))
-          : dependencies.store.listTenantsByIds(
-              principal.tenant_ids,
-              pageQuery(request),
-            );
+        // 显式租户范围是唯一依据:Admin 身份不再自动列出全部租户(指令 §3.3、§3.4)。
+        // 否则管理面会看到无法访问的租户,既泄漏租户存在性又造成界面误导。
+        return dependencies.store.listTenantsByIds(
+          principal.tenant_ids,
+          pageQuery(request),
+        );
       },
     );
 

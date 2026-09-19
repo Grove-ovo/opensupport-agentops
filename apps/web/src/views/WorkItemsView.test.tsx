@@ -32,21 +32,57 @@ const response = (body: unknown, status = 200) =>
     status,
     headers: { 'content-type': 'application/json' },
   });
-it('renders policy observations and retains the prepared reply draft', async () => {
+// 回复路径(指令 §4.1):辅助卡片是读模型,草稿独立于业务方案。
+const assistCard = {
+  work_item_id: businessWorkId,
+  version: 1,
+  customer: { contact_id: 'contact', display: null },
+  request: { summary: 'Damaged product', kind: 'damage_request' },
+  materials: [
+    {
+      label: 'order',
+      value: 'O-1',
+      certainty: 'confirmed',
+      source_ref: 'observation:1',
+      observed_at: '2026-09-10T00:00:00.000Z',
+    },
+  ],
+  to_verify: ['quantity'],
+  sources: [
+    { ref: 'observation:1', kind: 'live', fetched_at: '2026-09-10T00:00:00.000Z' },
+  ],
+  updated_at: '2026-09-10T00:00:00.000Z',
+};
+const replyRoutes = (url: string): Response | null => {
+  if (url.includes('/assist-card')) return response(assistCard);
+  if (url.includes('/requeries')) return response([]);
+  if (url.includes('/reply-drafts')) return response({ active: null, drafts: [] });
+  return null;
+};
+it('renders the reply assist card and an independent draft area without approval controls', async () => {
   const detail = structuredClone(businessDetail);
   detail.work.facts.query_result = { policy_version: 'published-policy-7', sources: ['policy:chunk-3'] };
   detail.work.facts.reply_draft = 'A grounded policy answer';
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    const reply = replyRoutes(url);
+    if (reply) return reply;
     if (url.includes(`/plans/${businessPlanId}`)) return response(businessPlan);
     if (url.includes(`/work-items/${businessWorkId}`)) return response(detail);
     return response([detail.work]);
   }));
   const user = userEvent.setup();
-  render(<LocaleProvider><WorkItemsView tenantId={tenant} principal={{ ...businessPrincipal, roles: [...businessPrincipal.roles, 'conversation.reply.approve'] }} /></LocaleProvider>);
+  render(<LocaleProvider><WorkItemsView tenantId={tenant} principal={businessPrincipal} /></LocaleProvider>);
   await user.click(await screen.findByRole('button', { name: /Damaged item/ }));
   expect(await screen.findByText(/published-policy-7/)).toBeInTheDocument();
-  expect(screen.getByRole('textbox', { name: 'Public reply draft' })).toHaveValue('A grounded policy answer');
+  // 辅助卡片展示已确认事实与来源,且不对客发送。
+  expect(await screen.findByText('Reply assist card')).toBeInTheDocument();
+  expect(screen.getByText(/not sent to the customer/)).toBeInTheDocument();
+  expect(screen.getByText('Confirmed fact')).toBeInTheDocument();
+  // 草稿是独立编辑区,初始为空(不复用辅助卡片内容)。
+  expect(screen.getByRole('textbox', { name: 'Your reply to the customer' })).toHaveValue('');
+  // 回复路径没有通过/不通过环节。
+  expect(screen.queryByRole('button', { name: 'Prepare reply for review' })).not.toBeInTheDocument();
 });
 
 it('allows a confirmed tracking decision after submission is closed without another business approval', async () => {
@@ -56,6 +92,8 @@ it('allows a confirmed tracking decision after submission is closed without anot
     owner_queue: 'aftersales', due_at: '2026-09-10T00:00:00.000Z', version_hash: 'b'.repeat(64) }];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    const reply = replyRoutes(url);
+    if (reply) return reply;
     if (url.endsWith('/auth/session')) return response({ csrf_token: 'csrf' });
     if (url.includes('/tracking') && init?.method === 'POST') { writes.push(init); return response({ state: 'tracking' }); }
     if (url.includes(`/plans/${businessPlanId}`)) return response(businessPlan);
@@ -83,6 +121,8 @@ it('requires confirmation before a bounded customer question and sends explicit 
   detail.work.facts.reply_draft = 'How many items are damaged?';
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    const reply = replyRoutes(url);
+    if (reply) return reply;
     if (url.endsWith('/auth/session')) return response({ csrf_token: 'csrf' });
     if (url.includes('/instructions') && init?.method === 'POST') { writes.push(init); return response({ error: { code: 'version_conflict' } }, 409); }
     if (url.includes(`/plans/${businessPlanId}`)) return response(businessPlan);
@@ -91,7 +131,7 @@ it('requires confirmation before a bounded customer question and sends explicit 
   }));
   await api.session();
   const user = userEvent.setup();
-  render(<LocaleProvider><WorkItemsView tenantId={tenant} principal={{ ...businessPrincipal, roles: [...businessPrincipal.roles, 'conversation.reply.approve'] }} /></LocaleProvider>);
+  render(<LocaleProvider><WorkItemsView tenantId={tenant} principal={businessPrincipal} /></LocaleProvider>);
   await user.click(await screen.findByRole('button', { name: /Damaged item/ }));
   await user.type(await screen.findByRole('textbox', { name: 'Reason for this action' }), 'Collect quantity');
   await user.click(screen.getByRole('button', { name: 'Approve this question' }));
@@ -106,6 +146,8 @@ it('reviews immutable content and retries failed confirmation with the same key 
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const reply = replyRoutes(url);
+      if (reply) return reply;
       if (url.endsWith('/auth/session'))
         return response({ csrf_token: 'csrf' });
       if (url.includes('/decision')) {
@@ -170,6 +212,8 @@ it('hides approval controls from readers and blocks stale detail actions', async
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
+      const reply = replyRoutes(String(input));
+      if (reply) return reply;
       if (String(input).includes(`/plans/${businessPlanId}`))
         return response(businessPlan);
       if (String(input).includes(`/work-items/${businessWorkId}`))
@@ -184,7 +228,7 @@ it('hides approval controls from readers and blocks stale detail actions', async
     <LocaleProvider>
       <WorkItemsView
         tenantId={tenant}
-        principal={{ ...businessPrincipal, roles: ['work_items.read'] }}
+        principal={{ ...businessPrincipal, permissions: ['work_items.read'] }}
       />
     </LocaleProvider>,
   );

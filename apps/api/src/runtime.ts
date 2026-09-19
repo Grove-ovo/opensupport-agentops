@@ -14,6 +14,7 @@ import { PostgresOperationsService } from "./operations.js";
 import { createStructuredLog } from "./structured-log.js";
 import { OidcOperatorAccess } from "./operator-auth.js";
 import { createBusinessWorkflow } from "@opensupport/business-runtime";
+import { createBusinessPolicyAnswerer } from "./business-policy.js";
 import { parseMasterKey } from "@opensupport/model-config";
 import { createBusinessClassifier } from "./business-classifier.js";
 import { registerBusinessIngress } from "./business-ingress.js";
@@ -46,6 +47,7 @@ export async function createRuntimeApp(
       keyId: config.masterKeyId,
       urlPolicy: config.chatwootUrlPolicy,
       resolveSecret: (ref, tenant) => secrets.resolve(ref, tenant),
+      answerPolicy: createBusinessPolicyAnswerer(pool),
       classify: createBusinessClassifier({
         pool,
         masterKey: config.masterKey,

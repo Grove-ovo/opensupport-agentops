@@ -1,3 +1,11 @@
+import type {
+  OperatorPermission,
+  OperatorRole,
+  WorkbenchEntry,
+} from '@opensupport/shared';
+
+export type { OperatorPermission, OperatorRole, WorkbenchEntry };
+
 export type ViewName =
   | 'overview'
   | 'traces'
@@ -27,6 +35,29 @@ export interface BusinessPlan {
     execution_origin:string;evidence_hashes:Record<string,string>;
     draft:null|{order_id:string;customer_id:string;request_kind:string;description:string;resolution_preference:string;
       items:{order_line_id:string;quantity:number}[];evidence:{attachment_id:string;sha256:string}[]}};
+}
+// 回复辅助卡片(指令 §4.1):资料读模型,不对客发送,没有审批操作。
+export interface AssistCard {
+  work_item_id:string;version:number;
+  customer:{contact_id:string|null;display:string|null};
+  request:{summary:string;kind:string};
+  materials:{label:string;value:string;certainty:'confirmed'|'customer_stated'|'unverified';
+    source_ref:string|null;observed_at:string|null}[];
+  to_verify:string[];
+  sources:{ref:string;kind:'live'|'cache';fetched_at:string}[];
+  updated_at:string;
+}
+// 回复草稿:唯一被发送的内容。发送的是草稿文字,不是辅助卡片内容。
+export interface ReplyDraft {
+  id:string;work_item_id:string;connection_id:string;version:number;body:string;body_hash:string;
+  state:'editing'|'sending'|'sent'|'send_failed'|'send_outcome_unknown'|'discarded';
+  author_id:string;command_id:string|null;sent_at:string|null;created_at:string;updated_at:string;
+}
+// 重新核实请求:辅助卡纠错入口的输入,是给 AI 的调查反馈。
+export interface RequeryRequest {
+  id:string;work_item_id:string;author_id:string;note:string;focus:string|null;
+  state:'queued'|'running'|'completed'|'failed';outcome:string|null;
+  created_at:string;completed_at:string|null;
 }
 export interface BusinessDetail {
   work:BusinessWork;
@@ -189,7 +220,19 @@ export interface OperatorPrincipal {
   subject: string;
   display_name: string | null;
   email: string | null;
-  roles: string[];
+  /** 已授予的产品角色(operator / supervisor / admin)。 */
+  roles: OperatorRole[];
+  /**
+   * 生效权限 = 角色派生 ∪ 显式授予。前端只用它来**呈现**入口;
+   * 服务端仍会独立校验(指令 §3、§3.4)。
+   */
+  permissions: OperatorPermission[];
+  /** 可进入的工作区,按默认优先级排序。 */
+  workbenches: WorkbenchEntry[];
+  default_workbench: WorkbenchEntry | null;
+  /** 声明中既不是角色也不是权限的值,保留以便排障。 */
+  unrecognized_roles: string[];
+  /** 显式授权的租户范围。Admin 身份不再自动获得通配范围。 */
   tenant_ids: string[];
   admin: boolean;
 }
@@ -201,6 +244,7 @@ export interface AuthSession {
 }
 
 export interface PolicyVersion {
+  store_scope_ids?: readonly string[];
   id: string;
   tenant_id: string;
   version: number;

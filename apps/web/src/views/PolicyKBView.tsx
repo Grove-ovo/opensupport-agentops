@@ -21,6 +21,7 @@ export function PolicyKBView({ tenantId }: PolicyKBViewProps) {
   );
 
   const [name, setName] = useState('');
+  const [storeScopes, setStoreScopes] = useState('');
   const [sourceKey, setSourceKey] = useState('');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -46,10 +47,11 @@ export function PolicyKBView({ tenantId }: PolicyKBViewProps) {
       }
       const created = await api.createPolicyVersion(tenantId, {
         name: name.trim(),
+        store_scope_ids: storeScopes.split(',').map(scope => scope.trim()).filter(Boolean),
         documents: [{ source_key: sourceKey.trim(), title: title.trim(), content }],
       });
       setUploadMessage(t('kb.created', { version: created.version }));
-      setName(''); setSourceKey(''); setTitle(''); setContent('');
+      setName(''); setStoreScopes(''); setSourceKey(''); setTitle(''); setContent('');
       versions.reload();
       setSelectedId(created.id);
     } catch (error) {
@@ -117,6 +119,7 @@ export function PolicyKBView({ tenantId }: PolicyKBViewProps) {
         {uploadMessage ? <div className="save-message" role="status">{uploadMessage}</div> : null}
         <div className="kb-form">
           <label className="field">{t('kb.field.name')}<input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('kb.placeholder.name')} /></label>
+          <label className="field">{t('kb.field.scopes')}<input value={storeScopes} onChange={e => setStoreScopes(e.target.value)} /><small>{t('kb.scopes.help')}</small></label>
           <label className="field">{t('kb.field.sourcekey')}<input value={sourceKey} onChange={(e) => setSourceKey(e.target.value)} placeholder={t('kb.placeholder.sourcekey')} /></label>
           <label className="field">{t('kb.field.title')}<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('kb.placeholder.title')} /></label>
           <label className="field kb-content-field">{t('kb.field.content')}<textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} placeholder={t('kb.placeholder.content')} /></label>
@@ -127,6 +130,7 @@ export function PolicyKBView({ tenantId }: PolicyKBViewProps) {
       {selectedVersion ? (
         <section className="panel table-panel">
           <header className="panel-header"><div><span className="eyebrow">{t('kb.docs')}</span><h2>v{selectedVersion.version} · {selectedVersion.name}</h2></div></header>
+          <p>{t('kb.field.scopes')}: {selectedVersion.store_scope_ids?.join(', ') || t('kb.scopes.unassigned')}</p>
           {documents.loading && !documents.data ? <StatePanel kind="loading" title={t('kb.docs.loading')} /> : null}
           {documents.error ? <StatePanel kind="error" title={t('kb.docs.unavailable')} detail={documents.error} onRetry={documents.reload} /> : null}
           {documents.data && documents.data.length === 0 ? <StatePanel kind="empty" title={t('kb.docs.empty')} /> : null}

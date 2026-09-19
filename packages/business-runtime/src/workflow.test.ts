@@ -9,10 +9,12 @@ import type {
   PlatformConversationContext,
   SubmissionReceipt,
 } from '@opensupport/shared';
+import { resolveOperatorGrants } from '@opensupport/shared';
 import { createBusinessWorkflow } from './composition.js';
 import { WorkflowStorage } from './storage.js';
 import { WorkflowService, isNonMaterialThanks } from './service.js';
 import { WorkflowOperatorService } from './operator-service.js';
+import { ReplyService } from './reply-service.js';
 import { WorkflowExecutor } from './executor.js';
 import { WorkflowInstructionService } from './instructions.js';
 import { BusinessWorkflowWorker } from './worker.js';
@@ -66,21 +68,50 @@ test('autonomous damage planning resumes a persisted event and never authorizes 
   assert.equal((await f.executor.get(f.tenant, approved.command_id!)).state, 'succeeded');
 });
 
-test('readonly order reply retains business identity and revoked binding prevents sending', { skip: !integration }, async t => {
+test('readonly reply is not an approvable plan: assist card plus operator draft', { skip: !integration }, async t => {
   const f = await fixture(t), event = await planEvent(f, {}, 'order_lookup');
   await new WorkflowPlanner(f.operator).processEvent(f.tenant, event);
-  const detail = await f.flow.detail(f.tenant, f.workId), plan = detail.plans[0]!;
-  const snapshot = await f.operator.getPlan(f.tenant, f.workId, plan.id);
-  assert.equal(snapshot.snapshot.kind, 'public_reply');
-  assert.equal(snapshot.snapshot.readonly_context?.connection_id, f.erp);
-  assert.match(snapshot.snapshot.reply_text!, /O-1/);
-  const decision = await f.operator.decide(f.actor(), plan.id, {
-    expected_plan_version: plan.version, expected_snapshot_hash: plan.snapshot_hash, decision: 'approve', reason: 'Review facts',
+  const detail = await f.flow.detail(f.tenant, f.workId);
+  // 回复不再产生方案、不进入审批(指令 §4.1)。
+  assert.equal(detail.plans.length, 0);
+  assert.equal(detail.commands.length, 0);
+  assert.equal(detail.work.state, 'waiting_reply');
+  // 辅助卡片是读模型:区分已确认事实并保留来源,不对客发送。
+  const card = await f.reply.assistCard(f.tenant, f.workId);
+  assert.ok(card.materials.some(m => m.label === 'order' && m.certainty === 'confirmed'));
+  assert.ok(card.sources.length > 0);
+  // 待回复占用:L1 暂停同会话其他 Case 的自动发送。
+  assert.equal(await f.reply.occupancy(f.tenant, f.chat, 'conversation'), 'reply_pending');
+  // 客服编辑草稿并发送:发送的是草稿文字,不是辅助卡片内容。
+  const saved = await f.reply.saveDraft(f.actor(), f.workId, { body: 'Order O-1 is on its way.' });
+  const sent = await f.reply.sendDraft(f.actor(), f.workId, {
+    expected_draft_version: saved.draft.version, expected_draft_hash: saved.draft.body_hash,
   });
-  await f.pool.query('UPDATE integration_identity_bindings SET revoked_at=now() WHERE tenant_id=$1', [f.tenant]);
-  await f.executor.run(f.tenant, decision.command_id!);
-  assert.equal(f.messages, 0);
+  assert.equal(sent.advances, 'reply_only');
+  await f.executor.run(f.tenant, sent.command_id);
+  assert.equal(f.messages, 1);
   assert.equal(f.creates, 0);
+  // 发送回复只推进回复状态:不关闭任务,也不推进业务执行状态(指令 §4.3)。
+  const after = await f.flow.detail(f.tenant, f.workId);
+  assert.notEqual(after.work.state, 'closed');
+  assert.equal((await f.pool.query('SELECT state FROM business_reply_drafts WHERE tenant_id=$1', [f.tenant])).rows[0].state, 'sent');
+  assert.equal(await f.reply.occupancy(f.tenant, f.chat, 'conversation'), 'none');
+});
+
+test('stale draft send and overwriting another operator draft are rejected', { skip: !integration }, async t => {
+  const f = await fixture(t);
+  const saved = await f.reply.saveDraft(f.actor(), f.workId, { body: 'First draft' });
+  // 陈旧版本被拒绝,不静默覆盖(指令 §11.4)。
+  await assert.rejects(
+    f.reply.saveDraft(f.actor(), f.workId, { body: 'Other text', expected_draft_version: saved.draft.version + 1 }),
+    { code: 'version_conflict' },
+  );
+  const updated = await f.reply.saveDraft(f.actor(), f.workId, { body: 'Second draft', expected_draft_version: saved.draft.version });
+  await assert.rejects(
+    f.reply.sendDraft(f.actor(), f.workId, { expected_draft_version: saved.draft.version, expected_draft_hash: saved.draft.body_hash }),
+    { code: 'version_conflict' },
+  );
+  assert.equal(updated.draft.body, 'Second draft');
 });
 
 test('shadow reads and records observations without executable approvals or questions', { skip: !integration }, async t => {
@@ -521,6 +552,7 @@ async function fixture(t: { after(fn: () => Promise<void>): void }) {
   });
   executor = new WorkflowExecutor(flow);
   const operator = new WorkflowOperatorService(flow),
+    reply = new ReplyService(flow),
     instructions = new WorkflowInstructionService(operator, executor),
     worker = new BusinessWorkflowWorker(executor, (tenant, id) =>
       instructions.run(tenant, id),
@@ -528,7 +560,9 @@ async function fixture(t: { after(fn: () => Promise<void>): void }) {
   const actor = (): OperatorContext => ({
     tenant_id: tenant,
     actor_id: 'operator',
-    roles: ['admin'],
+    // 业务运行时只接收**权限**,不接收角色名。Admin 身份不构成业务授权,
+    // 因此这里用客服 + 主管的派生权限,而不是 ['admin'](指令 §3.3、§5.3)。
+    roles: resolveOperatorGrants(['operator', 'supervisor']).permissions,
     idempotency_key: randomUUID(),
     authority_expires_at: new Date(Date.now() + 3600000).toISOString(),
   });
@@ -554,6 +588,7 @@ async function fixture(t: { after(fn: () => Promise<void>): void }) {
     db,
     flow,
     operator,
+    reply,
     executor,
     worker,
     instructions,

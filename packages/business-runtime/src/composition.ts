@@ -11,6 +11,7 @@ import { WorkflowService, type WorkflowDependencies } from './service.js';
 import { WorkflowStorage } from './storage.js';
 import { WorkflowExecutor } from './executor.js';
 import { WorkflowOperatorService } from './operator-service.js';
+import { ReplyService } from './reply-service.js';
 import { WorkflowInstructionService } from './instructions.js';
 import { BusinessWorkflowWorker } from './worker.js';
 import { BusinessError, stableHash } from './validation.js';
@@ -247,6 +248,7 @@ export function createBusinessWorkflow(options: WorkflowCompositionOptions) {
   });
   executor = new WorkflowExecutor(flow);
   const operator = new WorkflowOperatorService(flow),
+    reply = new ReplyService(flow),
     instructions = new WorkflowInstructionService(operator, executor),
     worker = new BusinessWorkflowWorker(executor, (tenant, id) =>
       instructions.run(tenant, id),
@@ -254,6 +256,7 @@ export function createBusinessWorkflow(options: WorkflowCompositionOptions) {
   return {
     flow,
     operator,
+    reply,
     instructions,
     executor,
     worker,

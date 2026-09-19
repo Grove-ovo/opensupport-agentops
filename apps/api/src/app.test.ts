@@ -14,7 +14,7 @@ import type {
 } from './contracts.js';
 import { buildApp } from './app.js';
 import { ConfigError, loadApiConfig } from './config.js';
-import { TestOperatorAccess } from './test-operator-access.js';
+import { TestOperatorAccess, testPrincipal } from './test-operator-access.js';
 
 const TENANT_ID = '00000000-0000-4000-8000-000000000001';
 const CONFIG_DIRECTORY = mkdtempSync(join(tmpdir(), 'agentops-auth-config-'));
@@ -128,7 +128,10 @@ test('liveness, readiness, metrics, and tenant routes expose stable contracts', 
     requiredMigration: 14,
     dedupeTtlSeconds: 86_400,
     buildVersion: 'test',
-    operatorAccess: new TestOperatorAccess(),
+    // 显式租户范围:Admin 身份不再自动列出全部租户(指令 §3.3、§3.4)。
+    operatorAccess: new TestOperatorAccess(
+      testPrincipal(['operator', 'supervisor', 'admin'], [TENANT_ID]),
+    ),
     closeDependencies: false,
   });
   test.after(() => app.close());
@@ -152,6 +155,24 @@ test('liveness, readiness, metrics, and tenant routes expose stable contracts', 
   });
   assert.equal(tenants.statusCode, 200);
   assert.equal(tenants.json().items[0].id, TENANT_ID);
+
+  // Admin 身份不构成通配范围:没有显式授权就列不出任何租户(指令 §3.3、§3.4)。
+  const unscoped = buildApp({
+    store,
+    redis,
+    requiredMigration: 14,
+    dedupeTtlSeconds: 86_400,
+    buildVersion: 'test',
+    operatorAccess: new TestOperatorAccess(testPrincipal(['admin'])),
+    closeDependencies: false,
+  });
+  test.after(() => unscoped.close());
+  const scoped = await unscoped.inject({
+    method: 'GET',
+    url: '/api/v1/tenants?limit=10&offset=0',
+  });
+  assert.equal(scoped.statusCode, 200);
+  assert.deepEqual(scoped.json().items, []);
 
   const missing = await app.inject({
     method: 'GET',

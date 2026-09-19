@@ -890,7 +890,7 @@ export class PostgresOperationsService implements OperationsService {
   ): Promise<readonly PolicyVersionSummaryRecord[]> {
     const result = await this.pool.query<QueryResultRow>(
       `SELECT pv.id, pv.tenant_id, pv.version, pv.name, pv.status,
-              pv.content_hash, pv.published_at, pv.created_at,
+              pv.content_hash, pv.published_at, pv.created_at, pv.metadata,
               COALESCE(pd.doc_count, 0) AS document_count,
               COALESCE(pc.chunk_count, 0) AS chunk_count
        FROM policy_versions pv
@@ -938,6 +938,7 @@ export class PostgresOperationsService implements OperationsService {
     tenantId: string,
     input: {
       name: string;
+      store_scope_ids?: readonly string[];
       documents: ReadonlyArray<{
         source_key: string;
         title: string;
@@ -949,6 +950,10 @@ export class PostgresOperationsService implements OperationsService {
     if (input.documents.length === 0) {
       throw new OperationsError('policy_documents_required', 400);
     }
+    const scopes = input.store_scope_ids ?? [];
+    if (!Array.isArray(scopes) || scopes.length > 100 || new Set(scopes).size !== scopes.length ||
+        scopes.some(scope => typeof scope !== 'string' || !scope.trim() || scope !== scope.trim() || scope.length > 256 || /[\u0000-\u001f\u007f]/u.test(scope)))
+      throw new OperationsError('invalid_store_scope', 400);
     const nextVersionRow = await this.pool.query<QueryResultRow>(
       `SELECT COALESCE(MAX(version), 0) + 1 AS next_version
        FROM policy_versions WHERE tenant_id = $1`,
@@ -973,8 +978,8 @@ export class PostgresOperationsService implements OperationsService {
         `INSERT INTO policy_versions (
            id, tenant_id, version, name, status, content_hash, metadata
          )
-         VALUES ($1, $2, $3, $4, 'draft', $5, '{}'::jsonb)`,
-        [plan.policy_version_id, tenantId, nextVersion, input.name, plan.content_hash],
+         VALUES ($1, $2, $3, $4, 'draft', $5, $6::jsonb)`,
+        [plan.policy_version_id, tenantId, nextVersion, input.name, plan.content_hash, JSON.stringify({ store_scope_ids: scopes })],
       );
       for (const doc of plan.documents) {
         await client.query(
@@ -1023,11 +1028,11 @@ export class PostgresOperationsService implements OperationsService {
         input.actorId,
         'policy_version_created',
         plan.policy_version_id,
-        hashJson({ name: input.name, documentCount: input.documents.length }),
+        hashJson({ name: input.name, documentCount: input.documents.length, store_scope_ids: scopes }),
       );
       const created = await this.pool.query<QueryResultRow>(
         `SELECT pv.id, pv.tenant_id, pv.version, pv.name, pv.status,
-                pv.content_hash, pv.published_at, pv.created_at,
+                pv.content_hash, pv.published_at, pv.created_at, pv.metadata,
                 (SELECT COUNT(*)::int FROM policy_documents
                   WHERE tenant_id = pv.tenant_id AND policy_version_id = pv.id) AS document_count,
                 (SELECT COUNT(*)::int FROM policy_chunks
@@ -1077,7 +1082,7 @@ export class PostgresOperationsService implements OperationsService {
     );
     const reloaded = await this.pool.query<QueryResultRow>(
       `SELECT pv.id, pv.tenant_id, pv.version, pv.name, pv.status,
-              pv.content_hash, pv.published_at, pv.created_at,
+              pv.content_hash, pv.published_at, pv.created_at, pv.metadata,
               (SELECT COUNT(*)::int FROM policy_documents
                 WHERE tenant_id = pv.tenant_id AND policy_version_id = pv.id) AS document_count,
               (SELECT COUNT(*)::int FROM policy_chunks
@@ -1389,7 +1394,9 @@ function required<T>(value: T | null | undefined, name: string): T {
 }
 
 function mapPolicyVersionRow(row: QueryResultRow): PolicyVersionSummaryRecord {
+  const scopes = asRecord(row.metadata)?.store_scope_ids;
   return {
+    store_scope_ids: Array.isArray(scopes) ? scopes.filter((scope): scope is string => typeof scope === 'string') : [],
     id: String(row.id),
     tenant_id: String(row.tenant_id),
     version: Number(row.version),

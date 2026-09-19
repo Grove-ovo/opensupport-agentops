@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import Fastify from 'fastify';
 import { registerConnectionRoutes, type ConnectionManagement } from './connection-routes.js';
 import { ConnectionError, type ConnectionView, type NewConnection } from './connection-service.js';
-import { TestOperatorAccess } from './test-operator-access.js';
+import { TestOperatorAccess, testPrincipal } from './test-operator-access.js';
 
 const tenant = '11111111-1111-4111-8111-111111111111';
 const connection = '22222222-2222-4222-8222-222222222222';
@@ -28,12 +28,16 @@ async function setup(service: ConnectionManagement, access = new TestOperatorAcc
 }
 
 test('connection API rejects anonymous, foreign tenant, missing role and CSRF before storage', async (t) => {
-  const identity = { subject:'operator',display_name:null,email:null,roles:['connections.manage'],tenant_ids:[tenant],admin:false };
+  // 平台接入属于 Admin:只有持有 connections.manage 权限的账号可访问(指令 §3.3、§3.4)。
+  const admin = testPrincipal(['admin'], [tenant]);
+  const withoutTenant = testPrincipal(['admin'], []);
+  // 客服与主管没有配置入口 —— 即使显式声明权限串也不构成角色。
+  const operatorOnly = testPrincipal(['operator'], [tenant]);
   for (const [access, target, hdrs, expected] of [
     [new TestOperatorAccess(undefined,false),url,headers,401],
-    [new TestOperatorAccess({...identity,tenant_ids:[]}),url,headers,403],
-    [new TestOperatorAccess({...identity,roles:['viewer']}),url,headers,403],
-    [new TestOperatorAccess(identity),url,{'idempotency-key':'key'},403],
+    [new TestOperatorAccess(withoutTenant),url,headers,403],
+    [new TestOperatorAccess(operatorOnly),url,headers,403],
+    [new TestOperatorAccess(admin),url,{'idempotency-key':'key'},403],
   ] as const) {
     const app = await setup(stub(),access); t.after(()=>app.close());
     const response = await app.inject({method:'POST',url:target,headers:hdrs,payload:input});

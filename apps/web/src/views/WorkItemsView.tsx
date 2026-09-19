@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { api } from '../api.js';
 import { ConfirmDialog } from '../components/ConfirmDialog.js';
+import { ReplyPanel } from '../components/ReplyPanel.js';
 import { StatePanel } from '../components/StatePanel.js';
 import { StatusBadge } from '../components/StatusBadge.js';
 import { useResource } from '../hooks/useResource.js';
 import { useLocale } from '../locales/index.js';
+import type { OperatorPermission } from '@opensupport/shared';
 import type {
   BusinessDetail,
   BusinessPlan,
@@ -206,8 +208,9 @@ function TaskEditor({
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string | null>(null);
   const running = useRef(false);
-  const can = (role: string) =>
-    principal.admin || principal.roles.includes(role);
+  // 只按**权限**判断,不再看 admin 标志:管理员身份不构成业务授权(指令 §3.3、§3.4)。
+  const can = (permission: OperatorPermission) =>
+    principal.permissions.includes(permission);
   const closed = w.state === 'closed',
     blocked = disabled || busy;
   const act = (
@@ -536,39 +539,54 @@ function TaskEditor({
             {t('work.propose.business')}
           </button>
         ) : null}
-        {can('conversation.reply.approve') ? (
+        {can('conversation.reply.send') ? (
           <>
             <label>
-              {t('work.reply')}
-              <textarea
+              {t('work.ask.question')}
+              <input
                 value={reply}
                 maxLength={20000}
                 onChange={(e) => setReply(e.target.value)}
               />
             </label>
+            <label>
+              {t('work.ask.fields')}
+              <input
+                value={missingFields}
+                onChange={(e) => setMissingFields(e.target.value)}
+              />
+            </label>
             <button
               className="button button-secondary"
-              disabled={!reply.trim()}
+              disabled={!reason.trim() || !reply.trim() || !missingFields.trim()}
               onClick={() =>
-                act(
-                  t('work.propose.reply'),
-                  'plans',
-                  { reply_text: reply },
-                  t('work.propose.detail'),
-                )
+                act(t('work.ask'), 'instructions', {
+                  action: 'ask_customer',
+                  parameters: {
+                    text: reply,
+                    missing_fields: missingFields
+                      .split(',')
+                      .map((v) => v.trim())
+                      .filter(Boolean),
+                  },
+                  reason,
+                })
               }
             >
-              {t('work.propose.reply')}
+              {t('work.ask')}
             </button>
-            <label>{t('work.ask.fields')}<input value={missingFields} onChange={e => setMissingFields(e.target.value)} /></label>
-            <button className="button button-secondary" disabled={!reason.trim() || !reply.trim() || !missingFields.trim()}
-              onClick={() => act(t('work.ask'), 'instructions', { action: 'ask_customer', parameters: { text: reply,
-                missing_fields: missingFields.split(',').map(v => v.trim()).filter(Boolean) }, reason })}>{t('work.ask')}</button>
-            {data.conversation.control === 'human_owned' ? <button className="button button-secondary" disabled={!reason.trim() || !reply.trim()}
-              onClick={() => act(t('work.send.once'), 'instructions', { action: 'send_reply_once', parameters: { text: reply }, reason })}>{t('work.send.once')}</button> : null}
           </>
         ) : null}
       </fieldset>
+      <ReplyPanel
+        tenantId={tenantId}
+        workId={w.id}
+        disabled={closed}
+        canReply={
+          can('conversation.reply.send')
+        }
+        onChanged={onChanged}
+      />
       <section>
         <h3>{t('work.plans')}</h3>
         {data.plans.length ? (
@@ -601,10 +619,7 @@ function TaskEditor({
                   label: t(
                     decision === 'approve' ? 'work.approve' : 'work.reject',
                   ),
-                  detail:
-                    plan.kind === 'public_reply'
-                      ? t('work.confirm.reply')
-                      : t('work.confirm.business'),
+                  detail: t('work.confirm.business'),
                   run: () =>
                     api.businessDecision(
                       tenantId,
@@ -642,7 +657,7 @@ function TaskEditor({
                   '—'}
               </p>
               {command.preview_text ? <blockquote>{command.preview_text}</blockquote> : null}
-              {command.preview_hash && !command.sent_at && ['failed', 'blocked', 'suppressed'].includes(command.state) && can('conversation.reply.approve') ? (
+              {command.preview_hash && !command.sent_at && ['failed', 'blocked', 'suppressed'].includes(command.state) && can('conversation.reply.send') ? (
                 <button className="button button-secondary" disabled={blocked || closed || !reason.trim()}
                   onClick={() => act(t('work.retry.notification'), 'instructions', { action: 'retry_notification', parameters: {
                     command_id: command.id, expected_text_hash: command.preview_hash }, reason }, t('work.retry.detail'))}>{t('work.retry.notification')}</button>
@@ -769,13 +784,8 @@ function PlanReview({
     );
   if (!plan) return <StatePanel kind="loading" title={t('work.loading')} />;
   const draft = plan.snapshot.draft;
-  const can =
-    principal.admin ||
-    principal.roles.includes(
-      plan.kind === 'public_reply'
-        ? 'conversation.reply.approve'
-        : 'aftersales.approve',
-    );
+  // 只有业务动作方案可批准;回复不再产生可审批方案(指令 §4.1)。
+  const can = principal.permissions.includes('aftersales.approve');
   return (
     <div className="business-plan">
       <StatusBadge value={plan.state} />

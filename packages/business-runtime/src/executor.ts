@@ -27,6 +27,11 @@ export interface CommandPayload {
   origin_ref: string;
   question_id?: string;
   notification_kind?: 'internal' | 'public';
+  /**
+   * 客服草稿发送的标识(指令 §4.1)。存在时表示该命令发送的是客服草稿文字,
+   * 完成后只推进回复状态,不推进业务执行状态。
+   */
+  reply_draft_id?: string;
 }
 export class WorkflowExecutor implements ConversationExecutionCoordinator {
   constructor(readonly flow: WorkflowService) {}
@@ -412,6 +417,13 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
           business.config_version !== expected.config_version || identity.id !== expected.identity_binding_id ||
           identity.customer_id !== expected.customer_id)
         throw new BusinessError('identity_changed');
+    }
+    if (snapshot.policy_context) {
+      const policy = await tx.query(
+        "SELECT id FROM policy_versions WHERE tenant_id=$1 AND id=$2 AND status='published' AND jsonb_typeof(metadata->'store_scope_ids')='array' AND metadata->'store_scope_ids' @> $3::jsonb FOR SHARE",
+        [c.tenant_id, snapshot.policy_context.policy_version, JSON.stringify([snapshot.store_scope_id])],
+      );
+      if (policy.rows.length !== 1) throw new BusinessError('policy_changed');
     }
     if (c.operation.startsWith('conversation.')) {
       const busy = (
@@ -864,6 +876,33 @@ export class WorkflowExecutor implements ConversationExecutionCoordinator {
     work: WorkItem,
     receipt: SubmissionReceipt,
   ) {
+    // 客服草稿发送(指令 §4.1、§4.3):发送的是草稿文字,只推进回复状态。
+    // 不关闭任务、不推进业务执行状态、不生成"业务完成"结论。
+    const draftId = this.payload(c).reply_draft_id;
+    if (draftId) {
+      await tx.query(
+        "UPDATE business_reply_drafts SET state='sent',sent_at=now(),updated_at=now() WHERE tenant_id=$1 AND id=$2 AND state='sending'",
+        [c.tenant_id, draftId],
+      );
+      if (work.state === 'waiting_reply') {
+        const pendingPlan = (
+          await tx.query(
+            "SELECT 1 FROM business_plans WHERE tenant_id=$1 AND work_item_id=$2 AND state='pending' LIMIT 1",
+            [c.tenant_id, work.id],
+          )
+        ).rows.length;
+        await tx.query(
+          "UPDATE business_work_items SET state=$3,next_action=$4,revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND state='waiting_reply'",
+          [
+            c.tenant_id,
+            work.id,
+            pendingPlan ? 'waiting_approval' : 'collecting',
+            pendingPlan ? 'approve_or_revise' : 'review_current_context',
+          ],
+        );
+      }
+      return;
+    }
     const question = (
       await tx.query(
         'SELECT * FROM business_questions WHERE tenant_id=$1 AND command_id=$2 FOR UPDATE',

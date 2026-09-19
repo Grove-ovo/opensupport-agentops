@@ -247,6 +247,7 @@ export interface OperationsService {
     tenantId: string,
     input: {
       name: string;
+      store_scope_ids?: readonly string[];
       documents: ReadonlyArray<{
         source_key: string;
         title: string;
@@ -307,6 +308,7 @@ export interface ToolDryRunResult {
 }
 
 export interface PolicyVersionSummaryRecord {
+  store_scope_ids?: readonly string[];
   id: string;
   tenant_id: string;
   version: number;
@@ -428,9 +430,31 @@ export interface OperatorPrincipal {
   subject: string;
   display_name: string | null;
   email: string | null;
-  roles: readonly string[];
-  tenant_ids: readonly string[];
+  /**
+   * 已授予的产品角色(operator / supervisor / admin)。
+   * 角色是身份;权限是操作能力,见 `permissions`。
+   */
+  roles: import('@opensupport/shared').OperatorRole[];
+  /**
+   * 生效权限 = 角色派生 ∪ 显式授予。
+   * 服务端鉴权一律以此为准,不能只看 `admin` 标志(指令 §3、§5.3)。
+   */
+  permissions: import('@opensupport/shared').OperatorPermission[];
+  /** 可进入的工作区,按默认优先级排序;切换入口不扩大权限(§3.4)。 */
+  workbenches: import('@opensupport/shared').WorkbenchEntry[];
+  default_workbench: import('@opensupport/shared').WorkbenchEntry | null;
+  /** 声明中既不是角色也不是权限的值,保留以便排障。 */
+  unrecognized_roles: string[];
+  /**
+   * 账号是否持有 admin 角色。仅用于界面呈现与排障;
+   * **不得**作为绕过权限检查的依据。
+   */
   admin: boolean;
+  /**
+   * 显式授权的租户范围。Admin 身份不再自动获得通配范围:
+   * 额外业务数据访问需要单独授权并留痕(§3.3、§3.4)。
+   */
+  tenant_ids: readonly string[];
 }
 
 export interface OperatorAccess {
@@ -447,6 +471,13 @@ export interface OperatorAccess {
   assertTenant(
     request: import('fastify').FastifyRequest,
     tenantId: string,
+  ): OperatorPrincipal;
+  /**
+   * 要求账号持有指定权限之一。服务端强制,不能仅隐藏前端入口(指令 §3、§3.4)。
+   */
+  requirePermission(
+    request: import('fastify').FastifyRequest,
+    required: import('@opensupport/shared').OperatorPermission,
   ): OperatorPrincipal;
 }
 

@@ -6,6 +6,14 @@ import type {
   FastifyReply,
   FastifyRequest,
 } from 'fastify';
+import {
+  resolveOperatorGrants,
+  type OperatorPermission,
+  type OperatorRole,
+  type WorkbenchEntry,
+  defaultWorkbench,
+  workbenchesForRoles,
+} from '@opensupport/shared';
 import type { OperatorAccess, OperatorPrincipal } from './contracts.js';
 
 const SESSION_KEY = 'operator';
@@ -19,6 +27,7 @@ export interface OidcOperatorAccessConfig {
   roleClaim: string;
   tenantClaim: string;
   operatorRole: string;
+  supervisorRole: string;
   adminRole: string;
   sessionKeys: readonly Buffer[];
   sessionTtlSeconds: number;
@@ -163,7 +172,19 @@ export class OidcOperatorAccess implements OperatorAccess {
     tenantId: string,
   ): OperatorPrincipal {
     const principal = this.principal(request);
-    if (!principal.admin && !principal.tenant_ids.includes(tenantId)) {
+    // Admin 身份不再自动获得通配租户范围:额外业务数据访问需要单独授权(§3.3、§3.4)。
+    if (!principal.tenant_ids.includes(tenantId)) {
+      throw new OperatorAccessError('forbidden', 403);
+    }
+    return principal;
+  }
+
+  requirePermission(
+    request: FastifyRequest,
+    required: OperatorPermission,
+  ): OperatorPrincipal {
+    const principal = this.principal(request);
+    if (!principal.permissions.includes(required)) {
       throw new OperatorAccessError('forbidden', 403);
     }
     return principal;
@@ -174,28 +195,45 @@ export function mapOperatorClaims(
   claims: object,
   config: Pick<
     OidcOperatorAccessConfig,
-    'roleClaim' | 'tenantClaim' | 'operatorRole' | 'adminRole'
+    'roleClaim' | 'tenantClaim' | 'operatorRole' | 'supervisorRole' | 'adminRole'
   >,
 ): OperatorPrincipal {
   const subject = stringClaim(claims, 'sub');
-  const roles = stringListClaim(claims, config.roleClaim);
+  const claimed = stringListClaim(claims, config.roleClaim);
+  // 声明的角色名可能被部署方改名,先映射回产品角色再解析权限。
+  const aliases: Readonly<Record<string, OperatorRole>> = {
+    [config.operatorRole]: 'operator',
+    [config.supervisorRole]: 'supervisor',
+    [config.adminRole]: 'admin',
+  };
+  const grants = resolveOperatorGrants(
+    claimed.map((value) => aliases[value] ?? value),
+  );
   const tenantIds = stringListClaim(claims, config.tenantClaim);
-  const admin = roles.includes(config.adminRole);
-  if (
-    subject === null ||
-    (!admin && !roles.includes(config.operatorRole)) ||
-    (!admin && tenantIds.length === 0)
-  ) {
+  // 必须显式授予角色(§3.4);只有未知声明值时不构成任何身份。
+  if (subject === null || grants.roles.length === 0) {
     throw new OperatorAccessError('forbidden', 403);
   }
+  // 业务角色需要显式租户范围;Admin 只在系统管理面工作,不因身份获得业务数据访问。
+  const needsTenantScope = grants.roles.some(
+    (role) => role === 'operator' || role === 'supervisor',
+  );
+  if (needsTenantScope && tenantIds.length === 0) {
+    throw new OperatorAccessError('forbidden', 403);
+  }
+  const workbenches: WorkbenchEntry[] = workbenchesForRoles(grants.roles);
   return {
     subject,
     display_name:
       stringClaim(claims, 'name') ?? stringClaim(claims, 'preferred_username'),
     email: stringClaim(claims, 'email'),
-    roles,
-    tenant_ids: admin ? ['*'] : tenantIds,
-    admin,
+    roles: grants.roles,
+    permissions: grants.permissions,
+    workbenches,
+    default_workbench: defaultWorkbench(grants.roles),
+    unrecognized_roles: grants.unrecognized,
+    admin: grants.roles.includes('admin'),
+    tenant_ids: tenantIds,
   };
 }
 

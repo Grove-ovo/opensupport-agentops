@@ -7,6 +7,10 @@ import {
   type BusinessManagement,
 } from './business-routes.js';
 import type { OperatorAccess } from './contracts.js';
+import {
+  principalWithExplicitPermissions,
+  testPrincipal,
+} from './test-operator-access.js';
 const tenant = '10000000-0000-4000-8000-000000000001',
   work = '10000000-0000-4000-8000-000000000002';
 async function fixture(t: { after(fn: () => Promise<void>): void }) {
@@ -25,17 +29,19 @@ async function fixture(t: { after(fn: () => Promise<void>): void }) {
         throw new BusinessError('csrf_required', 403);
     },
     principal(r) {
-      return {
-        subject: 'server-user',
-        roles:
-          r.headers['x-test-role'] === 'reader'
-            ? ['work_items.read']
-            : r.headers['x-test-role'] === 'none' ? [] : ['admin'],
-        tenant_ids: [tenant],
-        admin: !['reader', 'none'].includes(String(r.headers['x-test-role'])),
-        display_name: null,
-        email: null,
-      };
+      const header = String(r.headers['x-test-role'] ?? '');
+      // 'reader' 只持有读权限;'none' 无任何权限;默认是客服 + 主管(可批准业务方案)。
+      // 注意:默认**不含 admin** —— 管理员身份不构成业务授权(指令 §3.3、§5.3)。
+      if (header === 'reader')
+        return principalWithExplicitPermissions(['work_items.read'], [tenant]);
+      if (header === 'none') return principalWithExplicitPermissions([], [tenant]);
+      return testPrincipal(['operator', 'supervisor'], [tenant]);
+    },
+    requirePermission(r, required) {
+      const principal = this.principal(r);
+      if (!principal.permissions.includes(required))
+        throw new BusinessError('forbidden', 403);
+      return principal;
     },
     assertTenant(r, id) {
       if (id !== tenant) throw new BusinessError('forbidden', 403);
@@ -62,6 +68,11 @@ async function fixture(t: { after(fn: () => Promise<void>): void }) {
         calls++;
         seen = ctx;
         return {};
+      },
+      transition: async (ctx: unknown, id: string, input: unknown) => {
+        calls++;
+        seen = { ctx, id, input };
+        return { id, revision: 2 };
       },
     },
   } as unknown as BusinessManagement;
@@ -153,7 +164,12 @@ test('operator actor and authority are derived from verified session', async (t)
   });
   assert.equal(response.statusCode, 200);
   assert.equal(f.calls, 1);
-  assert.equal((f.seen as { actor_id: string }).actor_id, 'server-user');
+  // 操作人取自已验证会话,而不是请求体(§5.3)。
+  // 会话主体的取值由 TestOperatorAccess 的 principal 决定,避免硬编码漂移。
+  assert.equal(
+    (f.seen as { actor_id: string }).actor_id,
+    testPrincipal(['operator', 'supervisor'], [tenant]).subject,
+  );
 });
 
 test('tracking decisions use their own reviewed version and reject forged state or actor', async t => {
@@ -166,4 +182,59 @@ test('tracking decisions use their own reviewed version and reject forged state 
   assert.equal((await f.app.inject({ method: 'POST', url, headers, payload })).statusCode, 200);
   assert.equal(f.calls, 1);
   assert.deepEqual((f.seen as { input: unknown }).input, payload);
+});
+
+test('reassign is exposed for supervisors and rejects unknown actions or fields', async t => {
+  const f = await fixture(t),
+    url = `/api/v1/work-items/${work}/transition?tenant_id=${tenant}`,
+    headers = {
+      authorization: 'session',
+      'x-csrf-token': 'csrf',
+      'idempotency-key': 'reassign-1',
+    };
+  // 未登记的字段与动作一律拒绝。
+  for (const payload of [
+    { expected_revision: 1, action: 'reassign', reason: 'Rebalance', target_owner: 'op-2', forged: true },
+    { expected_revision: 1, action: 'transfer', reason: 'Rebalance' },
+  ])
+    assert.equal(
+      (await f.app.inject({ method: 'POST', url, headers, payload })).statusCode,
+      400,
+    );
+  assert.equal(f.calls, 0);
+
+  const payload = {
+    expected_revision: 1,
+    action: 'reassign',
+    reason: 'Rebalance the queue',
+    target_owner: 'op-2',
+  };
+  assert.equal(
+    (await f.app.inject({ method: 'POST', url, headers, payload })).statusCode,
+    200,
+  );
+  assert.equal(f.calls, 1);
+  assert.deepEqual((f.seen as { input: unknown }).input, payload);
+});
+
+test('reassign to null returns the item to the unassigned queue', async t => {
+  const f = await fixture(t),
+    url = `/api/v1/work-items/${work}/transition?tenant_id=${tenant}`;
+  const response = await f.app.inject({
+    method: 'POST',
+    url,
+    headers: {
+      authorization: 'session',
+      'x-csrf-token': 'csrf',
+      'idempotency-key': 'reassign-2',
+    },
+    payload: {
+      expected_revision: 1,
+      action: 'reassign',
+      reason: 'Return to queue',
+      target_owner: null,
+    },
+  });
+  assert.equal(response.statusCode, 200);
+  assert.equal((f.seen as { input: { target_owner: string | null } }).input.target_owner, null);
 });

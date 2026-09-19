@@ -10,6 +10,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import type { OperatorPrincipal, Tenant, ViewName } from '../types.js';
+import { allowedViews, navLabelKey } from '../navigation.js';
 import { useLocale } from '../locales/index.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 
@@ -25,16 +26,22 @@ interface AppShellProps {
   onLogout(): void;
 }
 
-const NAV_ITEMS = [
-  { id: 'overview', labelKey: 'nav.overview', icon: Gauge },
-  { id: 'traces', labelKey: 'nav.traces', icon: Activity },
-  { id: 'approvals', labelKey: 'nav.approvals', icon: CheckSquare },
-  { id: 'work-items', labelKey: 'nav.work-items', icon: CheckSquare },
-  { id: 'releases', labelKey: 'nav.releases', icon: Rocket },
-  { id: 'knowledge', labelKey: 'nav.knowledge', icon: BookOpen },
-  { id: 'tools', labelKey: 'nav.tools', icon: ShieldQuestion },
-  { id: 'settings', labelKey: 'nav.settings', icon: Settings },
-] as const;
+const NAV_ICONS: Readonly<Record<ViewName, typeof Gauge>> = Object.freeze({
+  'work-items': CheckSquare,
+  approvals: CheckSquare,
+  traces: Activity,
+  overview: Gauge,
+  releases: Rocket,
+  knowledge: BookOpen,
+  tools: ShieldQuestion,
+  settings: Settings,
+});
+
+const ROLE_LABEL_KEYS = {
+  operator: 'shell.role.operator',
+  supervisor: 'shell.role.supervisor',
+  admin: 'shell.role.admin',
+} as const;
 
 export function AppShell({
   view,
@@ -48,7 +55,11 @@ export function AppShell({
   onLogout,
 }: AppShellProps) {
   const { t } = useLocale();
-  const activeLabelKey = NAV_ITEMS.find((item) => item.id === view)?.labelKey;
+  // 入口由**权限**决定,而不是由角色名或 admin 标志决定(指令 §3.4)。
+  const items = allowedViews(principal.permissions);
+  const workbench = principal.default_workbench;
+  const activeItem = items.find((item) => item.id === view);
+  const activeLabel = activeItem ? t(navLabelKey(activeItem, workbench)) : '';
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -57,17 +68,20 @@ export function AppShell({
           <span>{t('brand.name')}</span>
         </div>
         <nav aria-label={t('shell.operations.aria')}>
-          {NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className={view === id ? 'nav-item active' : 'nav-item'}
-              onClick={() => onViewChange(id)}
-            >
-              <Icon size={18} />
-              <span>{t(labelKey)}</span>
-            </button>
-          ))}
+          {items.map((item) => {
+            const Icon = NAV_ICONS[item.id];
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={view === item.id ? 'nav-item active' : 'nav-item'}
+                onClick={() => onViewChange(item.id)}
+              >
+                <Icon size={18} />
+                <span>{t(navLabelKey(item, workbench))}</span>
+              </button>
+            );
+          })}
         </nav>
         <div className="service-state">
           <span className={`health-dot ${ready === false ? 'down' : ready === null ? 'unknown' : ''}`} />
@@ -78,21 +92,27 @@ export function AppShell({
         <header className="topbar">
           <div>
             <span className="eyebrow">{t('shell.eyebrow')}</span>
-            <h1>{activeLabelKey ? t(activeLabelKey) : ''}</h1>
+            <h1>{activeLabel}</h1>
           </div>
           <div className="operator-tools">
-            <label className="tenant-picker">
-              <span>{t('shell.tenant')}</span>
-              <select value={tenantId} onChange={(event) => onTenantChange(event.target.value)}>
-                {tenants.map((tenant) => (
-                  <option key={tenant.id} value={tenant.id}>{tenant.display_name}</option>
-                ))}
-              </select>
-            </label>
+            {tenants.length ? (
+              <label className="tenant-picker">
+                <span>{t('shell.tenant')}</span>
+                <select value={tenantId} onChange={(event) => onTenantChange(event.target.value)}>
+                  {tenants.map((tenant) => (
+                    <option key={tenant.id} value={tenant.id}>{tenant.display_name}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <LanguageSwitcher />
             <div className="operator-identity">
               <strong>{principal.display_name ?? principal.email ?? principal.subject}</strong>
-              <span>{principal.admin ? t('shell.admin') : t('shell.operator')}</span>
+              <span>
+                {principal.roles
+                  .map((role) => t(ROLE_LABEL_KEYS[role]))
+                  .join(' · ')}
+              </span>
             </div>
             <button className="icon-button" type="button" onClick={onLogout} aria-label={t('shell.signout')} title={t('shell.signout')}>
               <LogOut size={17} />
@@ -100,18 +120,22 @@ export function AppShell({
           </div>
         </header>
         <nav className="mobile-nav" aria-label={t('shell.operations.aria')}>
-          {NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className={view === id ? 'active' : ''}
-              onClick={() => onViewChange(id)}
-              aria-label={t(labelKey)}
-              title={t(labelKey)}
-            >
-              <Icon size={18} />
-            </button>
-          ))}
+          {items.map((item) => {
+            const Icon = NAV_ICONS[item.id];
+            const label = t(navLabelKey(item, workbench));
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={view === item.id ? 'active' : ''}
+                onClick={() => onViewChange(item.id)}
+                aria-label={label}
+                title={label}
+              >
+                <Icon size={18} />
+              </button>
+            );
+          })}
         </nav>
         <main>{children}</main>
       </div>

@@ -1,54 +1,42 @@
 # OpenSupport AgentOps
 
-Tenant-ready ecommerce customer support AgentOps application
-built around Chatwoot, deterministic safety gates, immutable execution
-snapshots, replay evaluation, and controlled runtime modes.
+AI-assisted ecommerce after-sales collaboration and controlled execution,
+connecting a merchant's existing Chatwoot conversations and Shopify business
+records through platform adapters.
 
 ## Product Requirements
 
-- [Canonical total PRD](./OpenSupport_AgentOps_Total_PRD.md): unified product
-  scope, verified implementation baseline, L0-L3 evidence policy, and the
-  P0/P1/P2 business-productization roadmap.
-- [Original engineering MVP PRD](./OpenSupport_AgentOps_PRD.md): historical
-  engineering contract and acceptance thresholds.
-- [Business landing roadmap](./.trellis/tasks/09-01-agent-runtime-business-productization/prd.md):
-  detailed discovery, pilot, adapter, and productization research.
+**[OpenSupport Total PRD](./OpenSupport_AgentOps_Total_PRD.md)** is the single
+maintained product requirements baseline (v2.4). It contains scope, three roles,
+L0/L1/L2 communication, business approvals, integrations, API providers,
+module-level flows, customer memory, traceability, and acceptance criteria.
+
+- [Delivery status and evidence](./OpenSupport_AgentOps_Total_PRD.md#sec-18-1)
+- [Module-level business flows](./OpenSupport_AgentOps_Total_PRD.md#sec-15)
+- [Implementation handoff and validation](./OpenSupport_AgentOps_Total_PRD.md#sec-22)
+- [Historical PRD sources](./docs/archive/prd/2026-09-17/README.md) — archived,
+  not parallel product specifications.
+
+Historical task plans are archived as reference only. Technical contracts
+describe implementation details; product scope is maintained in the Total PRD.
 
 ## Project Status
 
-The repository implements the original PRD through production-oriented Phase 6
-and is ready for staging deployment through pre-deployment hardening Phase 7:
+The delivery target is a single-merchant deployment with multiple role-scoped
+accounts, using Chatwoot and Shopify for returns, exchanges, and refunds.
+Public signup, billing, and a shared multi-tenant SaaS control plane are outside
+the current scope. Real business execution is in scope and must be verified
+per action; creating an after-sales request alone does not complete the target.
 
-- Chatwoot Agent Bot/webhook normalization, signature verification, dedupe,
-  and outbound delivery contracts.
-- Tenant-scoped BYOK model configuration with local envelope encryption.
-- PII masking, trace/version snapshots, LLM call logging, and cost governance.
-- Code routing, conditional triage, PostgreSQL FTS + pgvector retrieval,
-  evidence gates, typed mock business tools, and rule-first risk guardrails.
-- Shadow, Assist, and Auto execution with guarded Chatwoot delivery,
-  immutable approval snapshots, approval actions, and human edit tracking.
-- Replay and security evaluation, release-candidate state machines, release
-  gates, failure buckets, and reproducible reports.
-- Deterministic V0-V3 architecture benchmarks and an in-process application
-  load harness with bounded concurrency.
-- Deployable Fastify API, real provider adapters, PostgreSQL/Redis persistence,
-  and Chatwoot end-to-end execution.
-- Responsive operator Dashboard for traces, approvals, releases, and safe
-  tenant/model configuration.
-- Redis Streams worker with outbox publication, durable leases, retries, dead
-  letters, eval materialization, and Dashboard aggregation.
-- Multi-stage images, production Compose, Nginx routing, Prometheus/Grafana,
-  structured logs, health probes, backup/restore, rollout, rollback, incident,
-  and credential-rotation procedures.
-- Pre-deployment hardening: OIDC operator access, edge transport security,
-  fail-closed deployment preflight, CI full-stack + supply-chain security
-  (Trivy + SPDX SBOM), backup/restore recovery drill, and an aggregate
-  go/no-go staging gate with residual-risk documentation.
-
-The deployment is self-hosted and production-style, but it is not a complete
-multi-user SaaS control plane. Billing, public signup, full RBAC, formal
-compliance certification, Kubernetes automation, and real commerce mutations
-remain out of scope.
+The repository includes Chatwoot integration, provider configuration and cost
+controls, RAG and safety gates, evaluation/release tooling, deployment tooling,
+and a business runtime with a Shopify adapter. The engineering baseline implements
+the core system through production-oriented Phase 6 and pre-deployment hardening
+Phase 7. New interaction requirements, object-level permissions, memory,
+traceability, and full business outcomes must be assessed against versioned
+evidence. Historical phase completion and a working end-to-end example do not
+imply every current requirement has passed. See the PRD delivery matrix for the
+maintained status and completion criteria.
 
 ## Architecture
 

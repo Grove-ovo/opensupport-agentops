@@ -323,7 +323,10 @@ export class WorkflowInstructionService {
     original?: CommandRow,
   ) {
     const work = await this.flow.db.work(i.tenant_id, i.work_item_id),
-      snapshot = await this.operator.replyPlan(work, content);
+      snapshot = await this.flow.replyDispatchSnapshot(work, content, {
+        execution_origin: 'operator_directed',
+        policy_version: 'operator-instruction-v1',
+      });
     const priorPayload = original ? this.executor.payload(original) : null;
     if (priorPayload?.snapshot.readonly_context) snapshot.readonly_context = priorPayload.snapshot.readonly_context;
     await this.flow.db.transaction(i.tenant_id, async (tx) => {

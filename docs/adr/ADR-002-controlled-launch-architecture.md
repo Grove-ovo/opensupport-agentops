@@ -129,4 +129,4 @@ The chosen design keeps Agent Bot primary and uses webhooks for audit and sync.
 - Source PRD: `../../OpenSupport_AgentOps_PRD.md`
 - Architecture: `../architecture.md`
 - ADR-001: `ADR-001-opensupport-agentops-mvp-architecture.md`
-- Task technical design: `../../.trellis/tasks/06-16-opensupport-agentops-architecture/info.md`
+- Task technical design: `../../docs/archive/trellis/tasks/06-16-opensupport-agentops-architecture/info.md`

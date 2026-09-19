@@ -10,12 +10,18 @@ export const businessPrincipal: OperatorPrincipal = {
   subject: 'fixture-operator',
   display_name: 'Operator',
   email: null,
-  roles: [
+  roles: ['operator'],
+  permissions: [
+    'work_items.read',
     'work_items.manage',
     'aftersales.approve',
     'aftersales.propose',
+    'conversation.reply.send',
     'conversation.control',
   ],
+  workbenches: ['my_work'],
+  default_workbench: 'my_work',
+  unrecognized_roles: [],
   tenant_ids: [businessTenant],
   admin: false,
 };

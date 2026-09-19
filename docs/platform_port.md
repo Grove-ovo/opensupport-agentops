@@ -1,7 +1,7 @@
 # Platform Port(平台契约冻结)
 
 > 状态:契约已冻结(2026-09-04)。本文定义平台无关层与平台 Adapter 的边界。
-> 对应规划:`.trellis/tasks/09-01-agent-runtime-business-productization/prd.md` P2-A。
+> 对应规划:`docs/archive/trellis/tasks/09-01-agent-runtime-business-productization/prd.md` P2-A。
 
 ## 目的
 

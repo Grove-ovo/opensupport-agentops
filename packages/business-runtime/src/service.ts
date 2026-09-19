@@ -742,6 +742,107 @@ export class WorkflowService {
       external_id: work.conversation_id,
     };
   }
+  /**
+   * 构造"回复派发"快照(指令 §4.1)。
+   *
+   * 该快照承载"发送这段文字"所需的会话上下文,**不是**业务方案:
+   * 不落 business_plans、不参与审批、不携带业务授权。
+   * 自动回复(L0)、澄清追问与客服草稿发送共用同一构造,避免三处漂移。
+   */
+  async replyDispatchSnapshot(
+    work: WorkItem,
+    reply: string,
+    options: {
+      execution_origin: 'autonomous' | 'operator_directed';
+      policy_version: string;
+    },
+  ): Promise<PlanSnapshot> {
+    const conv = await this.conversation(work);
+    const connection = await this.connection(work.tenant_id, work.connection_id);
+    const call = this.callContext(work, connection);
+    const current = unwrap(
+      await this.ports.conversation(call).loadContext(call, {
+        conversation_ref: this.conversationRef(work),
+        include_internal: false,
+        limit: 30,
+      }),
+    );
+    return {
+      work_item_id: work.id,
+      kind: 'reply_dispatch',
+      conversation_ref: this.conversationRef(work),
+      store_scope_id: work.store_scope_id ?? '',
+      target_connection_id: work.connection_id,
+      connection_version: connection.config_version,
+      conversation_connection_version: connection.config_version,
+      identity_binding_id: null,
+      identity_expires_at: null,
+      customer_id: work.contact_id,
+      generation: conv.generation,
+      ownership_epoch: conv.ownership_epoch,
+      external_snapshot: current.snapshot_ref,
+      ownership_fingerprint: ownershipFingerprint(current),
+      policy_version: options.policy_version,
+      profile: null,
+      draft: null,
+      facts_hash: stableHash(this.facts(work)),
+      facts_observations: [],
+      evidence_hashes: {},
+      reply_text: reply,
+      notification_template: null,
+      execution_origin: options.execution_origin,
+      created_at: new Date().toISOString(),
+    };
+  }
+  /**
+   * 派发回复(指令 §4)。
+   *
+   * L0:会话允许自动发送且未被接管/暂停时,创建对外消息命令直接发送。
+   * L1:否则不发送,把工作项置为"待回复",由客服阅读辅助资料后自行编辑草稿发送。
+   *
+   * 回复派发**不**创建业务方案、**不**进入审批,也**不**授予业务动作权限。
+   */
+  async dispatchReplyInTransaction(
+    tx: PoolClient,
+    work: WorkItem,
+    snapshot: PlanSnapshot,
+    conv: ConversationRow,
+  ): Promise<'dispatched' | 'awaiting_reply'> {
+    if (conv.mode !== 'auto' || conv.control !== 'bot_active') {
+      await tx.query(
+        "UPDATE business_work_items SET state='waiting_reply',pending_action_kind='reply',next_action='edit_and_send_reply',due_at=now()+interval '24 hours',revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND state<>'closed'",
+        [work.tenant_id, work.id],
+      );
+      return 'awaiting_reply';
+    }
+    const command = randomUUID();
+    const payload = {
+      snapshot,
+      plan_hash: stableHash(snapshot),
+      origin_ref: randomUUID().replaceAll('-', ''),
+    };
+    const inserted = await tx.query(
+      `INSERT INTO business_commands(id,tenant_id,work_item_id,connection_id,operation,logical_key,input_hash,payload_ciphertext,reconcile_deadline)
+       VALUES($1,$2,$3,$4,'conversation.message.create',$5,$6,$7,now()+interval '15 minutes')
+       ON CONFLICT(tenant_id,connection_id,operation,logical_key) DO NOTHING RETURNING id`,
+      [
+        command,
+        work.tenant_id,
+        work.id,
+        work.connection_id,
+        `reply:${work.id}:${snapshot.facts_hash}`,
+        stableHash(payload),
+        this.db.seal(work.tenant_id, `command:${command}`, payload),
+      ],
+    );
+    if (!inserted.rows.length) return 'dispatched';
+    await tx.query(
+      "UPDATE business_work_items SET state='executing',next_action='await_reply_delivery',revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND state<>'closed'",
+      [work.tenant_id, work.id],
+    );
+    await this.db.enqueue(tx, work.tenant_id, 'command', command, `command:${command}`);
+    return 'dispatched';
+  }
   async evidence(tenant: string, work: string, ids: readonly string[]) {
     if (ids.length > 5 || new Set(ids).size !== ids.length)
       throw new BusinessError('evidence_invalid', 422);
@@ -893,6 +994,23 @@ export function unwrap<T>(
   if (!result.ok) throw new BusinessError(result.error.code, 422);
   return result.data;
 }
+/**
+ * 发送或审批前校验当前负责人(指令 §11.4)。
+ *
+ * 同一待办有明确负责人。负责人之外的人操作时必须停止并提示刷新,
+ * 不能重复发送、重复批准或覆盖别人的草稿。持有改派权限的人(主管)可在其
+ * 团队范围内处理他人待办 —— 越权升级正是"客服转交、主管接手"的场景。
+ * 未分配的待办由队列承载,任何持相应权限的人都可以处理。
+ */
+export function requireWorkOwnership(
+  work: WorkItem,
+  ctx: OperatorContext,
+): void {
+  if (!work.owner_user || work.owner_user === ctx.actor_id) return;
+  if (ctx.roles.includes('work_items.reassign')) return;
+  throw new BusinessError('not_work_owner', 409);
+}
+
 export function businessFactsHash(
   order: OrderSnapshot,
   eligibility: EligibilitySnapshot,

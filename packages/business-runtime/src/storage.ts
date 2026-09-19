@@ -61,7 +61,7 @@ export class WorkflowStorage {
     role: string,
     fn: (tx: PoolClient) => Promise<T>,
   ): Promise<T> {
-    if (!ctx.roles.includes('admin') && !ctx.roles.includes(role))
+    if (!ctx.roles.includes(role))
       throw new BusinessError('forbidden', 403);
     if (
       !ctx.idempotency_key ||

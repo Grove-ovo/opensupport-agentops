@@ -8,6 +8,7 @@ import {
   type WorkflowService,
   type WorkflowOperatorService,
   type WorkflowInstructionService,
+  type ReplyService,
   type OperatorContext,
   type BusinessProfile,
 } from '@opensupport/business-runtime';
@@ -15,6 +16,7 @@ import type { OperatorAccess } from './contracts.js';
 export interface BusinessManagement {
   flow: WorkflowService;
   operator: WorkflowOperatorService;
+  reply: ReplyService;
   instructions: WorkflowInstructionService;
 }
 type Scoped = {
@@ -42,6 +44,7 @@ export async function registerBusinessRoutes(
       choice(q.state, [
         'collecting',
         'waiting_customer',
+        'waiting_reply',
         'waiting_approval',
         'executing',
         'waiting_external',
@@ -53,15 +56,14 @@ export async function registerBusinessRoutes(
     const principal = access.principal(r);
     if (
       r.method === 'GET' &&
-      !principal.admin &&
-      !principal.roles.some((role) =>
+      !principal.permissions.some((permission) =>
         [
           'work_items.read',
           'work_items.manage',
           'aftersales.propose',
           'aftersales.approve',
-          'conversation.reply.approve',
-        ].includes(role),
+          'conversation.reply.send',
+        ].includes(permission),
       )
     )
       throw new BusinessError('forbidden', 403);
@@ -103,7 +105,9 @@ export async function registerBusinessRoutes(
     return {
       tenant_id: (r.query as Scoped['Querystring']).tenant_id,
       actor_id: p.subject,
-      roles: p.admin ? [...p.roles, 'admin'] : p.roles,
+      // 只下发**权限**,不下发角色名。Admin 身份不构成业务授权:
+      // `aftersales.approve` 不在 Admin 的派生权限中,因此管理员无法批准业务方案(§3.3、§5.3)。
+      roles: p.permissions,
       idempotency_key: key,
       authority_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
     };
@@ -130,15 +134,11 @@ export async function registerBusinessRoutes(
   app.post<Scoped>('/api/v1/work-items/:id/plans', async (r) => {
     const b = body(r, [
       'expected_revision',
-      'reply_text',
       'notification_template',
       'expected_plan_version',
     ]);
     return services.operator.propose(context(r), r.params.id, {
       expected_revision: integer(b.expected_revision, 1),
-      ...(b.reply_text !== undefined
-        ? { reply_text: text(b.reply_text, 20000) }
-        : {}),
       ...(b.notification_template !== undefined
         ? {
             notification_template:
@@ -150,6 +150,58 @@ export async function registerBusinessRoutes(
       ...(b.expected_plan_version !== undefined
         ? { expected_plan_version: integer(b.expected_plan_version, 1) }
         : {}),
+    });
+  });
+  // ---------------------------------------------------------------------------
+  // 回复路径(指令 §4.1、§4.2):辅助卡片是读模型,草稿是唯一发送内容。
+  // 该路径没有审批与"退回拟案"。
+  // ---------------------------------------------------------------------------
+  app.get<Scoped>('/api/v1/work-items/:id/assist-card', async (r) =>
+    services.reply.assistCard(r.query.tenant_id, r.params.id),
+  );
+  app.get<Scoped>('/api/v1/work-items/:id/reply-drafts', async (r) => ({
+    active: await services.reply.activeDraft(r.query.tenant_id, r.params.id),
+    drafts: await services.reply.listDrafts(r.query.tenant_id, r.params.id),
+  }));
+  app.post<Scoped>('/api/v1/work-items/:id/reply-drafts', async (r) => {
+    const b = body(r, ['body', 'expected_draft_version']);
+    return services.reply.saveDraft(context(r), r.params.id, {
+      body: text(b.body, 20000),
+      ...(b.expected_draft_version !== undefined
+        ? { expected_draft_version: integer(b.expected_draft_version, 1) }
+        : {}),
+    });
+  });
+  app.post<Scoped>(
+    '/api/v1/work-items/:id/reply-drafts/:draft/send',
+    async (r) => {
+      const b = body(r, ['expected_draft_version', 'expected_draft_hash']);
+      return services.reply.sendDraft(context(r), r.params.id, {
+        expected_draft_version: integer(b.expected_draft_version, 1),
+        expected_draft_hash: text(b.expected_draft_hash, 64),
+      });
+    },
+  );
+  app.post<Scoped>(
+    '/api/v1/work-items/:id/reply-drafts/:draft/discard',
+    async (r) => {
+      const b = body(r, ['expected_draft_version']);
+      return services.reply.discardDraft(context(r), r.params.id, {
+        expected_draft_version: integer(b.expected_draft_version, 1),
+      });
+    },
+  );
+  // 辅助卡纠错入口:给 AI 的调查反馈,不是对客回复,也不直接改事实。
+  app.get<Scoped>('/api/v1/work-items/:id/requeries', async (r) =>
+    services.reply.listRequery(r.query.tenant_id, r.params.id),
+  );
+  app.post<Scoped>('/api/v1/work-items/:id/requeries', async (r) => {
+    const b = body(r, ['note', 'focus']);
+    return services.reply.requestRequery(context(r), r.params.id, {
+      note: text(b.note, 2000),
+      ...(b.focus === undefined || b.focus === null
+        ? {}
+        : { focus: text(b.focus, 200) }),
     });
   });
   app.post<Scoped>('/api/v1/work-items/:id/plans/:plan/decision', async (r) => {
@@ -191,11 +243,19 @@ export async function registerBusinessRoutes(
       'reason',
       'resolution_code',
       'target_work_item_id',
+      'target_owner',
       'evidence_ref',
     ]);
     return services.operator.transition(context(r), r.params.id, {
       expected_revision: integer(b.expected_revision, 1),
-      action: choice(b.action, ['close', 'reopen', 'merge', 'claim']),
+      // 主管在权限内改派负责人(指令 §3.2、§11.4);权限在服务层校验。
+      action: choice(b.action, [
+        'close',
+        'reopen',
+        'merge',
+        'claim',
+        'reassign',
+      ]),
       reason: text(b.reason, 1000),
       ...(b.resolution_code
         ? { resolution_code: text(b.resolution_code) }
@@ -203,6 +263,10 @@ export async function registerBusinessRoutes(
       ...(b.target_work_item_id
         ? { target_work_item_id: uuid(b.target_work_item_id) }
         : {}),
+      // null 表示退回未分配,由队列继续承载。
+      ...(b.target_owner === undefined
+        ? {}
+        : { target_owner: b.target_owner === null ? null : text(b.target_owner, 256) }),
       ...(b.evidence_ref ? { evidence_ref: text(b.evidence_ref) } : {}),
     });
   });

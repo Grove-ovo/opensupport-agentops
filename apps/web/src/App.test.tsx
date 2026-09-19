@@ -21,8 +21,11 @@ describe('operations dashboard', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders overview metrics and runtime health', async () => {
+  it('lands an operator on the work queue and renders overview metrics after switching', async () => {
+    const user = userEvent.setup();
     render(<App />);
+    await ready();
+    await user.click(screen.getAllByRole('button', { name: 'Overview' })[0]!);
     expect(await screen.findByText('18')).toBeInTheDocument();
     expect(screen.getByText('64.0%')).toBeInTheDocument();
     expect(screen.getByText('Runtime ready')).toBeInTheDocument();
@@ -31,8 +34,8 @@ describe('operations dashboard', () => {
   it('requires confirmation before approving a public reply', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText('18');
-    await user.click(screen.getAllByRole('button', { name: 'Approvals' })[0]!);
+    await ready();
+    await user.click(screen.getAllByRole('button', { name: 'Business approval' })[0]!);
     expect(await screen.findByText('Order ORD-100 is shipped.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     const dialog = screen.getByRole('dialog');
@@ -86,7 +89,7 @@ describe('operations dashboard', () => {
   it('prefills dry-run tool samples and runs the selected tool', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText('18');
+    await ready();
     await user.click(screen.getAllByRole('button', { name: 'Tools' })[0]!);
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Tool' }), 'check_refund_eligibility');
     expect(screen.getByDisplayValue(/DRYRUN-100/)).toBeInTheDocument();
@@ -97,7 +100,7 @@ describe('operations dashboard', () => {
   it('switches the interface language between English and Simplified Chinese', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText('18');
+    await ready();
     expect(screen.getAllByRole('button', { name: 'Overview' }).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Language' }));
     await waitFor(() => {
@@ -116,7 +119,7 @@ describe('operations dashboard', () => {
   it('restores the persisted locale before the first operator interaction', async () => {
     localStorage.setItem('agentops-locale', 'zh');
     render(<App />);
-    await screen.findByText('18');
+    await ready();
     expect(screen.getAllByRole('button', { name: '概览' }).length).toBeGreaterThan(0);
     expect(document.documentElement.lang).toBe('zh-CN');
   });
@@ -124,13 +127,14 @@ describe('operations dashboard', () => {
   it('switches every operator workflow to Chinese and persists the locale', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText('18');
+    await ready();
 
     await user.click(screen.getByRole('button', { name: 'Language' }));
 
     expect(document.documentElement.lang).toBe('zh-CN');
     expect(localStorage.getItem('agentops-locale')).toBe('zh');
-    expect(screen.getByRole('heading', { name: '概览' })).toBeInTheDocument();
+    // 默认落地页是工作队列(客服/主管),标题随入口语言切换。
+    expect(screen.getByRole('heading', { name: '我的工作' })).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: '知识库' })[0]!);
     expect(await screen.findByRole('heading', { name: '新策略文档' })).toBeInTheDocument();
@@ -143,7 +147,7 @@ describe('operations dashboard', () => {
     expect(screen.getByText('中')).toBeInTheDocument();
     expect(screen.getByText('P0')).toBeInTheDocument();
 
-    await user.click(screen.getAllByRole('button', { name: '审批' })[0]!);
+    await user.click(screen.getAllByRole('button', { name: '业务审批' })[0]!);
     await screen.findByText('Order ORD-100 is shipped.');
     await user.click(screen.getByRole('button', { name: '通过' }));
     const dialog = screen.getByRole('dialog');
@@ -319,15 +323,45 @@ async function mockFetch(input: RequestInfo | URL, init?: RequestInit) {
   throw new Error(`Unhandled request: ${url}`);
 }
 
+// 多角色账号:每个角色都必须显式授予(指令 §3.4)。这里覆盖全部入口,
+// 以便逐页验证;角色与落地页的关系由 navigation.test.ts 单独覆盖。
+const ALL_PERMISSIONS = [
+  'work_items.read',
+  'work_items.manage',
+  'work_items.reassign',
+  'aftersales.propose',
+  'aftersales.approve',
+  'conversation.reply.send',
+  'conversation.control',
+  'connections.manage',
+  'system.settings.manage',
+  'policy.import',
+  'policy.publish',
+  'model.config.manage',
+  'releases.manage',
+  'tools.dry_run',
+  'overview.read',
+  'traces.read',
+];
+
+/** 等待外壳渲染完成。用品牌名作锚点,避免依赖当前语言或具体入口名称。 */
+async function ready() {
+  await screen.findAllByText('OpenSupport');
+}
+
 function authSession() {
   return json({
     principal: {
       subject: 'provider-user-1',
       display_name: 'Provider User',
       email: 'operator@example.test',
-      roles: ['operator'],
+      roles: ['operator', 'supervisor', 'admin'],
+      permissions: ALL_PERMISSIONS,
+      workbenches: ['my_work', 'team_queue', 'system_admin'],
+      default_workbench: 'my_work',
+      unrecognized_roles: [],
       tenant_ids: [TENANT_ID],
-      admin: false,
+      admin: true,
     },
     csrf_token: 'test-csrf',
     expires_at: 1_800_000_000,

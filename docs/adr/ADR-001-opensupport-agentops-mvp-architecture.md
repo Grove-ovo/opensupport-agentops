@@ -103,4 +103,4 @@ This centralizes all event handling but is less directly aligned with Chatwoot's
 
 - Source PRD: `OpenSupport_AgentOps_PRD.md`
 - Architecture: `docs/architecture.md`
-- Task PRD: `.trellis/tasks/06-16-opensupport-agentops-architecture/prd.md`
+- Task PRD: `docs/archive/trellis/tasks/06-16-opensupport-agentops-architecture/prd.md`

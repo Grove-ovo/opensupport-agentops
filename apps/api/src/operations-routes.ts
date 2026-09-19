@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { RuntimeMode } from '@opensupport/shared';
+import type { OperatorPermission, RuntimeMode } from '@opensupport/shared';
 import type {
   OperationsService,
   OperatorAccess,
@@ -17,6 +17,42 @@ const idParamsSchema = {
   properties: { tenantId: { type: 'string', pattern: UUID_PATTERN } },
 } as const;
 
+/**
+ * 路由 → 所需权限(指令 §3.4)。
+ *
+ * 服务端强制,不能只隐藏前端入口(§3)。**默认拒绝**:未登记的路由一律拒绝,
+ * 避免新增路由时忘记补权限。运维面属于 Admin;业务审批权不因 Admin 身份获得,
+ * 因此 `aftersales.approve` 不出现在任何 Admin 派生权限中。
+ */
+const ROUTE_PERMISSIONS: Readonly<Record<string, OperatorPermission>> =
+  Object.freeze({
+    'GET /api/v1/tenants/:tenantId/overview': 'overview.read',
+    'GET /api/v1/tenants/:tenantId/traces/:traceId': 'traces.read',
+    // 遗留:该路由属于旧 ticket 链路(审批 AI 回复),指令 §4.1 已移除回复审批。
+    // 现按"回复能力"鉴权,使 Admin 无法借此接触客户会话。旧链路退役时一并删除。
+    'POST /api/v1/tenants/:tenantId/approvals/:approvalId/actions':
+      'conversation.reply.send',
+    'GET /api/v1/tenants/:tenantId/releases/:candidateId': 'releases.manage',
+    'POST /api/v1/tenants/:tenantId/releases/:candidateId/transitions':
+      'releases.manage',
+    'GET /api/v1/tenants/:tenantId/settings': 'system.settings.manage',
+    'PUT /api/v1/tenants/:tenantId/settings/tenant': 'system.settings.manage',
+    'PUT /api/v1/tenants/:tenantId/settings/model-config':
+      'model.config.manage',
+    'PUT /api/v1/tenants/:tenantId/settings/chatwoot': 'connections.manage',
+    'GET /api/v1/tenants/:tenantId/policy-versions': 'policy.import',
+    'GET /api/v1/tenants/:tenantId/policy-versions/:policyVersionId/documents':
+      'policy.import',
+    'POST /api/v1/tenants/:tenantId/policy-versions': 'policy.import',
+    'PUT /api/v1/tenants/:tenantId/policy-versions/:policyVersionId/publish':
+      'policy.publish',
+    'POST /api/v1/tenants/:tenantId/policy-retrieval-smoke-test':
+      'policy.import',
+    'GET /api/v1/tenants/:tenantId/tool-manifest': 'tools.dry_run',
+    'GET /api/v1/tenants/:tenantId/risk-rules': 'tools.dry_run',
+    'POST /api/v1/tenants/:tenantId/tool-dry-run': 'tools.dry_run',
+  });
+
 export async function registerOperationsRoutes(
   app: FastifyInstance,
   operations: OperationsService,
@@ -27,6 +63,12 @@ export async function registerOperationsRoutes(
     if (tenantId !== undefined) {
       operatorAccess.assertTenant(request, tenantId);
     }
+    const key = `${request.method} ${request.routeOptions.url}`;
+    const required = ROUTE_PERMISSIONS[key];
+    if (required === undefined) {
+      throw new OperatorAccessError('forbidden', 403);
+    }
+    operatorAccess.requirePermission(request, required);
   });
 
   app.get<{ Params: { tenantId: string } }>(
@@ -378,6 +420,7 @@ export async function registerOperationsRoutes(
     Params: { tenantId: string };
     Body: {
       name: string;
+      store_scope_ids?: string[];
       documents: ReadonlyArray<{
         source_key: string;
         title: string;
@@ -396,6 +439,7 @@ export async function registerOperationsRoutes(
           required: ['name', 'documents'],
           properties: {
             name: { type: 'string', minLength: 1, maxLength: 256 },
+            store_scope_ids: { type: 'array', maxItems: 100, uniqueItems: true, items: { type: 'string', minLength: 1, maxLength: 256 } },
             documents: {
               type: 'array',
               minItems: 1,
@@ -420,6 +464,7 @@ export async function registerOperationsRoutes(
         operations.createPolicyVersion(request.params.tenantId, {
           name: request.body.name,
           documents: request.body.documents,
+          ...(request.body.store_scope_ids ? { store_scope_ids: request.body.store_scope_ids } : {}),
           actorId: operatorAccess.principal(request).subject,
         }),
       ),

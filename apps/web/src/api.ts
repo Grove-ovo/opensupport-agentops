@@ -1,5 +1,6 @@
 import type {
   ApiFailure,
+  AssistCard,
   AuthSession,
   Approval,
   Overview,
@@ -8,6 +9,8 @@ import type {
   PolicyVersion,
   ReleaseCandidate,
   ReleaseDetail,
+  ReplyDraft,
+  RequeryRequest,
   RetrievalSmokeTestResult,
   RiskRuleEntry,
   Settings,
@@ -46,6 +49,18 @@ export const api = {
     request<unknown>(businessPath(tenant,id,`/${action}`),{method:action==='facts'?'PATCH':'POST',body:JSON.stringify(body),headers:{'idempotency-key':key}}),
   businessDecision:(tenant:string,id:string,plan:string,input:{expected_plan_version:number;expected_snapshot_hash:string;decision:'approve'|'reject';reason:string},key:string)=>
     request<unknown>(businessPath(tenant,id,`/plans/${encodeURIComponent(plan)}/decision`),{method:'POST',body:JSON.stringify(input),headers:{'idempotency-key':key}}),
+  // 回复路径(指令 §4.1、§4.2):辅助卡片是读模型,草稿是唯一发送内容。
+  assistCard:(tenant:string,id:string)=>request<AssistCard>(businessPath(tenant,id,'/assist-card')),
+  replyDrafts:(tenant:string,id:string)=>request<{active:ReplyDraft|null;drafts:ReplyDraft[]}>(businessPath(tenant,id,'/reply-drafts')),
+  saveReplyDraft:(tenant:string,id:string,body:{body:string;expected_draft_version?:number},key:string)=>
+    request<{draft:ReplyDraft;work_state:string}>(businessPath(tenant,id,'/reply-drafts'),{method:'POST',body:JSON.stringify(body),headers:{'idempotency-key':key}}),
+  sendReplyDraft:(tenant:string,id:string,draft:string,body:{expected_draft_version:number;expected_draft_hash:string},key:string)=>
+    request<unknown>(businessPath(tenant,id,`/reply-drafts/${encodeURIComponent(draft)}/send`),{method:'POST',body:JSON.stringify(body),headers:{'idempotency-key':key}}),
+  discardReplyDraft:(tenant:string,id:string,draft:string,body:{expected_draft_version:number},key:string)=>
+    request<unknown>(businessPath(tenant,id,`/reply-drafts/${encodeURIComponent(draft)}/discard`),{method:'POST',body:JSON.stringify(body),headers:{'idempotency-key':key}}),
+  requeries:(tenant:string,id:string)=>request<RequeryRequest[]>(businessPath(tenant,id,'/requeries')),
+  requestRequery:(tenant:string,id:string,body:{note:string;focus?:string},key:string)=>
+    request<RequeryRequest>(businessPath(tenant,id,'/requeries'),{method:'POST',body:JSON.stringify(body),headers:{'idempotency-key':key}}),
   session: async () => {
     const session = await request<AuthSession>('/api/v1/auth/session');
     csrfToken = session.csrf_token;
@@ -146,6 +161,7 @@ export const api = {
     tenantId: string,
     input: {
       name: string;
+      store_scope_ids?: string[];
       documents: Array<{
         source_key: string;
         title: string;

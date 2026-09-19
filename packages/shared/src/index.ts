@@ -1,5 +1,7 @@
 export * from './conversation-platform.js';
 export * from './connectors.js';
+export * from './interaction-boundary.js';
+export * from './roles.js';
 export type {
   CanonicalInboundEvent,
   CanonicalInboundEventSource,
@@ -130,21 +132,31 @@ export type {
   ResponseProposal,
 } from './response.js';
 export type {
+  AuthorizationLevel,
+  CommunicationLayer,
+  EvalCandidateEventState,
   EvalCandidateObservation,
+  EvalCardKind,
   EvalCase,
   EvalCaseKind,
   EvalCaseResult,
   EvalDatasetSplit,
+  EvalExpectedOutcome,
   EvalRun,
   EvalRunStatus,
   EvalRunType,
+  EvalStep,
+  EvalTurnActor,
+  EvalTurnEvent,
   MultiTurnEvalCase,
   MultiTurnEvalCaseResult,
   MultiTurnEvalMetrics,
   MultiTurnEvalResult,
   MultiTurnEvalTurn,
   MultiTurnEvalTurnResult,
+  MultiTurnTurnRequest,
   ReplayEvalMetrics,
+  ScopeClassification,
   SecurityAttackCategory,
   SecurityEvalCase,
   SecurityEvalMetrics,

@@ -18,6 +18,7 @@ export type WorkKind =
 export type WorkState =
   | 'collecting'
   | 'waiting_customer'
+  | 'waiting_reply'
   | 'waiting_approval'
   | 'executing'
   | 'waiting_external'
@@ -314,6 +315,7 @@ export interface BusinessPort {
   ): Promise<ConnectorQueryResult<SubmissionObservation>>;
 }
 export interface PlanSnapshot {
+  policy_context?: { policy_version: string };
   readonly_context?: {
     connection_id: string;
     config_version: number;
@@ -322,7 +324,16 @@ export interface PlanSnapshot {
     order_id: string;
   };
   work_item_id: string;
-  kind: 'public_reply' | 'business_action_plan';
+  /**
+   * 快照类型。
+   *
+   * - `business_action_plan`:待审核的业务方案,落 business_plans,可批准执行。
+   * - `reply_dispatch`:客服草稿的发送快照,**不是**业务方案、不落 business_plans、
+   *   不参与审批,只承载"发送这段草稿文字"所需的上下文(指令 §4.1)。
+   *
+   * 历史行仍可能为 `public_reply`(回复审批时代的遗留),已全部作废,不再可执行。
+   */
+  kind: 'reply_dispatch' | 'business_action_plan';
   conversation_ref: ExternalRef;
   store_scope_id: string;
   target_connection_id: string;
@@ -346,6 +357,91 @@ export interface PlanSnapshot {
   execution_origin: 'autonomous' | 'operator_directed';
   created_at: string;
 }
+// ---------------------------------------------------------------------------
+// P0.2 回复路径:辅助卡片与草稿是两个独立实体(指令 §4.1、§4.2)。
+// 辅助卡片仅供客服判断,不对客发送;草稿是唯一被发送的内容。
+// ---------------------------------------------------------------------------
+
+export type ReplyDraftState =
+  | 'editing'
+  | 'sending'
+  | 'sent'
+  | 'send_failed'
+  | 'send_outcome_unknown'
+  | 'discarded';
+
+export interface ReplyDraft {
+  id: string;
+  work_item_id: string;
+  connection_id: string;
+  version: number;
+  /** 客服组织的对客文字。发送的就是这段文字,而不是辅助卡片内容。 */
+  body: string;
+  /** 草稿正文哈希。发送时必须原样回传,用于拒绝陈旧操作。 */
+  body_hash: string;
+  state: ReplyDraftState;
+  author_id: string;
+  command_id: string | null;
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * 资料确定性(指令 §4.2):必须区分已确认事实、客户陈述和待核实信息,
+ * 并保留资料来源与查询时间。未核实的结论不能作为业务执行依据。
+ */
+export type AssistMaterialCertainty = 'confirmed' | 'customer_stated' | 'unverified';
+
+export interface AssistMaterial {
+  label: string;
+  value: string;
+  certainty: AssistMaterialCertainty;
+  /** 资料来源引用;待核实项可为 null。 */
+  source_ref: string | null;
+  /** 查询时间;待核实项可为 null。 */
+  observed_at: string | null;
+}
+
+export interface AssistCardSource {
+  ref: string;
+  kind: 'live' | 'cache';
+  fetched_at: string;
+}
+
+/**
+ * 回复辅助卡片。展示客户信息、客户要求、查到的订单/物流/售后资料、
+ * 来源与待核实事项。**不是** AI 生成的待批准回复,内容不会直接发送给客户。
+ * 该模板不提供审批或"退回拟案"操作。
+ */
+export interface AssistCard {
+  work_item_id: string;
+  version: number;
+  customer: { contact_id: string | null; display: string | null };
+  request: { summary: string; kind: WorkKind };
+  materials: AssistMaterial[];
+  /** 待核实事项:客服需要补充或重新查询的内容。 */
+  to_verify: string[];
+  sources: AssistCardSource[];
+  updated_at: string;
+}
+
+/**
+ * 重新核实请求(辅助卡纠错入口)。这是给 AI 的调查反馈,不是对客回复,
+ * 也不直接修改已确认的订单数据。
+ */
+export interface RequeryRequest {
+  id: string;
+  work_item_id: string;
+  author_id: string;
+  note: string;
+  focus: string | null;
+  state: 'queued' | 'running' | 'completed' | 'failed';
+  outcome: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
 export interface CommandRow {
   id: string;
   tenant_id: string;

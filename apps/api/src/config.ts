@@ -33,6 +33,7 @@ export interface ApiConfig {
     roleClaim: string;
     tenantClaim: string;
     operatorRole: string;
+    supervisorRole: string;
     adminRole: string;
     sessionKeys: readonly Buffer[];
     sessionTtlSeconds: number;
@@ -242,6 +243,8 @@ export function loadApiConfig(
       tenantClaim:
         env.AGENTOPS_OIDC_TENANT_CLAIM?.trim() || 'agentops_tenants',
       operatorRole: env.AGENTOPS_OIDC_OPERATOR_ROLE?.trim() || 'operator',
+      supervisorRole:
+        env.AGENTOPS_OIDC_SUPERVISOR_ROLE?.trim() || 'supervisor',
       adminRole: env.AGENTOPS_OIDC_ADMIN_ROLE?.trim() || 'admin',
       sessionKeys: operatorSessionKeys,
       sessionTtlSeconds: operatorSessionTtlSeconds,

@@ -534,7 +534,7 @@ keeps the candidate in `failed`, `shadow`, or `assist` according to severity.
 5. Benchmark + Load Test
 6. Productization + Real E2E + Production Operations
 
-Each milestone should become its own Trellis task before implementation.
+Implement milestones as scoped changes against the Total PRD; no task-management template is required.
 
 ## Operator Access Boundary
 

@@ -4,6 +4,7 @@ export * from './storage.js';
 export * from './bridge.js';
 export * from './service.js';
 export * from './operator-service.js';
+export * from './reply-service.js';
 export * from './executor.js';
 
 export * from './worker.js';

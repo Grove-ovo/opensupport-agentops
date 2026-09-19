@@ -110,23 +110,34 @@ export class WorkflowPlanner {
     if (facts.missing_fields?.length) facts.reply_draft = `请补充：${facts.missing_fields.map(field => fieldLabels[field] ?? field).join('、')}。`;
     if (reply) {
       facts.reply_draft = reply;
-      snapshot = await this.operator.replyPlan(work, reply);
-      snapshot.execution_origin = 'autonomous';
-      snapshot.policy_version = work.kind === 'policy_answer'
-        ? (facts.query_result as { policy_version: string }).policy_version : 'verified-facts-v1';
+      // 自动回复走"回复派发"快照:不是业务方案,不进入审批(指令 §4.1)。
+      snapshot = await this.flow.replyDispatchSnapshot(work, reply, {
+        execution_origin: 'autonomous',
+        policy_version: work.kind === 'policy_answer'
+          ? (facts.query_result as { policy_version: string }).policy_version
+          : 'verified-facts-v1',
+      });
       snapshot.facts_hash = stableHash(facts);
       snapshot.facts_observations = facts.source_refs ?? [];
       if (readonlyContext) snapshot.readonly_context = readonlyContext;
+      if (work.kind === 'policy_answer') snapshot.policy_context = { policy_version: snapshot.policy_version };
     }
     await this.flow.db.transaction(tenant, async tx => {
       if (!await this.current(tx, work, conv)) return;
       await tx.query('UPDATE business_work_items SET facts_ciphertext=$3,revision=revision+1,next_action=$4,updated_at=now() WHERE tenant_id=$1 AND id=$2',
-        [tenant, work.id, this.flow.db.seal(tenant, `work:${work.id}`, facts), snapshot ? 'review_proposal' : 'ask_customer']);
+        [tenant, work.id, this.flow.db.seal(tenant, `work:${work.id}`, facts),
+          snapshot ? (snapshot.kind === 'business_action_plan' ? 'review_proposal' : 'edit_and_send_reply') : 'ask_customer']);
       if (conv.mode === 'shadow') {
         await this.flow.closeInTransaction(tx, work, 'shadow_recorded', 'service:planner', null);
       } else if (snapshot) {
         await this.flow.invalidate(tx, work, 'autonomous_plan_prepared');
-        await this.operator.savePlan(tx, work, snapshot, 'service:planner');
+        if (snapshot.kind === 'business_action_plan') {
+          // 业务动作方案:落库待审,由有权限者批准后执行(指令 §5 A2)。
+          await this.operator.savePlan(tx, work, snapshot, 'service:planner');
+        } else {
+          // 回复:不是业务方案。L0 直接发送,L1 转为待回复由客服编辑草稿(指令 §4)。
+          await this.flow.dispatchReplyInTransaction(tx, work, snapshot, conv);
+        }
       }
       await this.flow.db.audit(tx, tenant, 'planning.prepared', work.id, {
         kind: work.kind, mode: conv.mode, observations: facts.source_refs,

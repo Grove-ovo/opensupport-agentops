@@ -45,8 +45,8 @@ type Scoped = { Querystring: { tenant_id: string }; Params: { id: string } };
 export async function registerConnectionRoutes(app: FastifyInstance, service: ConnectionManagement, access: OperatorAccess) {
   app.addHook('preValidation', async (request, reply) => {
     await access.requireSession(request, reply);
-    const principal = access.principal(request);
-    if (!principal.admin && !principal.roles.includes('connections.manage')) throw new ConnectionError('forbidden', 403);
+    // 平台接入、凭证与连接测试属于 Admin(指令 §3.3、§3.4);客服与主管无配置入口。
+    access.requirePermission(request, 'connections.manage');
     if (request.method !== 'GET') await access.requireCsrf(request, reply);
     rejectUnknown(request.query, query);
     const tenant = (request.query as { tenant_id?: unknown }).tenant_id;

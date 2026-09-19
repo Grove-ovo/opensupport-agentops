@@ -16,47 +16,69 @@ import {
   OidcOperatorAccess,
   OperatorAccessError,
 } from './operator-auth.js';
-import { TestOperatorAccess } from './test-operator-access.js';
+import { TestOperatorAccess, testPrincipal } from './test-operator-access.js';
 
 const TENANT_ID = '00000000-0000-4000-8000-000000000001';
 const OTHER_TENANT_ID = '00000000-0000-4000-8000-000000000002';
 
-test('claim mapping requires an operator role and explicit tenant scope', () => {
+test('claim mapping requires an explicitly granted role and tenant scope', () => {
   const config = {
     roleClaim: 'roles',
     tenantClaim: 'tenants',
     operatorRole: 'operator',
+    supervisorRole: 'supervisor',
     adminRole: 'admin',
   };
-  assert.deepEqual(
-    mapOperatorClaims(
-      {
-        sub: 'user-1',
-        name: 'Operator One',
-        email: 'one@example.test',
-        roles: ['operator'],
-        tenants: [TENANT_ID],
-      },
-      config,
-    ),
+  const operator = mapOperatorClaims(
     {
-      subject: 'user-1',
-      display_name: 'Operator One',
+      sub: 'user-1',
+      name: 'Operator One',
       email: 'one@example.test',
       roles: ['operator'],
-      tenant_ids: [TENANT_ID],
-      admin: false,
+      tenants: [TENANT_ID],
     },
+    config,
   );
-  assert.equal(
-    mapOperatorClaims(
-      { sub: 'admin-1', roles: ['admin'], tenants: [] },
-      config,
-    ).tenant_ids[0],
-    '*',
+  assert.equal(operator.subject, 'user-1');
+  assert.equal(operator.display_name, 'Operator One');
+  assert.deepEqual(operator.roles, ['operator']);
+  assert.deepEqual(operator.tenant_ids, [TENANT_ID]);
+  assert.equal(operator.admin, false);
+  assert.equal(operator.default_workbench, 'my_work');
+  // 客服可以批准授权范围内的业务方案(§5.3)。
+  assert.ok(operator.permissions.includes('aftersales.approve'));
+  // 客服没有平台接入入口。
+  assert.equal(operator.permissions.includes('connections.manage'), false);
+
+  // 主管:业务审批 + 改派,但没有后台导入入口。
+  const supervisor = mapOperatorClaims(
+    { sub: 'user-3', roles: ['supervisor'], tenants: [TENANT_ID] },
+    config,
   );
+  assert.equal(supervisor.default_workbench, 'team_queue');
+  assert.ok(supervisor.permissions.includes('work_items.reassign'));
+  assert.equal(supervisor.permissions.includes('policy.import'), false);
+
+  // Admin 身份不再自动获得通配租户范围,也不获得业务批准权(§3.3、§5.3)。
+  const admin = mapOperatorClaims(
+    { sub: 'admin-1', roles: ['admin'], tenants: [] },
+    config,
+  );
+  assert.deepEqual(admin.tenant_ids, []);
+  assert.equal(admin.admin, true);
+  assert.equal(admin.default_workbench, 'system_admin');
+  assert.equal(admin.permissions.includes('aftersales.approve'), false);
+  assert.equal(admin.permissions.includes('connections.manage'), true);
+
+  // 必须显式授予角色:未授予任何已知角色时不构成身份。
   assert.throws(
     () => mapOperatorClaims({ sub: 'user-2', roles: ['viewer'] }, config),
+    (error: unknown) =>
+      error instanceof OperatorAccessError && error.code === 'forbidden',
+  );
+  // 业务角色需要显式租户范围。
+  assert.throws(
+    () => mapOperatorClaims({ sub: 'user-4', roles: ['operator'] }, config),
     (error: unknown) =>
       error instanceof OperatorAccessError && error.code === 'forbidden',
   );
@@ -83,14 +105,9 @@ test('operator APIs reject anonymous and cross-tenant access', async () => {
   const scoped = buildApp({
     store,
     redis: new FakeRedis(),
-    operatorAccess: new TestOperatorAccess({
-      subject: 'operator-1',
-      display_name: null,
-      email: null,
-      roles: ['operator'],
-      tenant_ids: [TENANT_ID],
-      admin: false,
-    }),
+    operatorAccess: new TestOperatorAccess(
+      testPrincipal(['operator'], [TENANT_ID]),
+    ),
     requiredMigration: 16,
     dedupeTtlSeconds: 86_400,
     buildVersion: 'test',
@@ -256,6 +273,7 @@ function createOidcApp(
       roleClaim: 'agentops_roles',
       tenantClaim: 'agentops_tenants',
       operatorRole: 'operator',
+      supervisorRole: 'supervisor',
       adminRole: 'admin',
       sessionKeys: keys,
       sessionTtlSeconds,

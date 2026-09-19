@@ -6,6 +6,7 @@ import {
   unwrap,
   validateFacts,
   ownershipFingerprint,
+  requireWorkOwnership,
   trackingVersion,
 } from './service.js';
 import {
@@ -104,6 +105,13 @@ export class WorkflowOperatorService {
       },
     );
   }
+  /**
+   * 提交业务方案(指令 §5、§6)。
+   *
+   * 只处理业务动作方案。回复不再走方案与审批:客服在独立草稿区编辑后直接发送,
+   * 见 ReplyService.saveDraft / sendDraft。传入 reply_text 会被明确拒绝,
+   * 避免调用方误以为回复仍可批准。
+   */
   async propose(
     ctx: OperatorContext,
     id: string,
@@ -114,25 +122,21 @@ export class WorkflowOperatorService {
       expected_plan_version?: number;
     },
   ) {
-    const role =
-      input.reply_text !== undefined
-        ? 'conversation.reply.approve'
-        : 'aftersales.propose';
+    if (input.reply_text !== undefined)
+      throw new BusinessError('use_reply_draft_path', 409);
+    const role = 'aftersales.propose';
     this.role(ctx, role);
     const previous = await this.previous(ctx, 'plan.propose', id, input);
     if (previous) return previous;
     const work = await this.flow.db.work(ctx.tenant_id, id);
     this.version(work, input.expected_revision);
-    const snapshot =
-      input.reply_text !== undefined
-        ? await this.replyPlan(work, text(input.reply_text, 20000))
-        : await this.flow.prepareBusinessPlan(
-            ctx.tenant_id,
-            id,
-            (await this.flow.conversation(work)).control === 'human_owned'
-              ? 'operator_directed'
-              : 'autonomous',
-          );
+    const snapshot = await this.flow.prepareBusinessPlan(
+      ctx.tenant_id,
+      id,
+      (await this.flow.conversation(work)).control === 'human_owned'
+        ? 'operator_directed'
+        : 'autonomous',
+    );
     if (input.notification_template !== undefined) {
       if (input.notification_template !== null) {
         text(input.notification_template, 1000);
@@ -176,6 +180,9 @@ export class WorkflowOperatorService {
     const conv = await this.flow.conversation(work, tx);
     if (conv.mode === 'shadow')
       throw new BusinessError('shadow_write_disabled', 403);
+    // 只有业务动作方案可落库待审。回复不再产生方案(指令 §4.1)。
+    if (snapshot.kind !== 'business_action_plan')
+      throw new BusinessError('unsupported_plan_kind', 400);
     if (
       conv.generation !== snapshot.generation ||
       conv.ownership_epoch !== snapshot.ownership_epoch
@@ -213,12 +220,8 @@ export class WorkflowOperatorService {
       ],
     );
     await tx.query(
-      "UPDATE business_work_items SET state='waiting_approval',pending_action_kind=$3,revision=revision+1,next_action='approve_or_revise',due_at=now()+interval '24 hours',reason_code=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2",
-      [
-        work.tenant_id,
-        work.id,
-        snapshot.kind === 'public_reply' ? 'reply' : 'aftersales_create',
-      ],
+      "UPDATE business_work_items SET state='waiting_approval',pending_action_kind='aftersales_create',revision=revision+1,next_action='approve_or_revise',due_at=now()+interval '24 hours',reason_code=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2",
+      [work.tenant_id, work.id],
     );
     return {
       id: planId,
@@ -263,10 +266,10 @@ export class WorkflowOperatorService {
       )
     ).rows[0];
     if (!initial) throw new BusinessError('not_found', 404);
-    const role =
-      initial.kind === 'public_reply'
-        ? 'conversation.reply.approve'
-        : 'aftersales.approve';
+    // 回复路径没有审批。历史遗留的回复方案不可再决策(指令 §4.1)。
+    if (initial.kind !== 'business_action_plan')
+      throw new BusinessError('reply_not_approvable', 409);
+    const role = 'aftersales.approve';
     text(input.reason, 1000);
     return this.flow.db.operator(
       ctx,
@@ -295,10 +298,9 @@ export class WorkflowOperatorService {
       )
     ).rows[0];
     if (!plan) throw new BusinessError('not_found', 404);
-    const role =
-      plan.kind === 'public_reply'
-        ? 'conversation.reply.approve'
-        : 'aftersales.approve';
+    if (plan.kind !== 'business_action_plan')
+      throw new BusinessError('reply_not_approvable', 409);
+    const role = 'aftersales.approve';
     this.role(ctx, role);
     if (
       plan.version !== input.expected_plan_version ||
@@ -325,6 +327,8 @@ export class WorkflowOperatorService {
     )
       throw new BusinessError('approval_unavailable');
     const work = await this.flow.db.work(ctx.tenant_id, plan.work_item_id, tx);
+    // 审批前校验负责人:他人负责的待办必须停止并提示刷新(指令 §11.4)。
+    requireWorkOwnership(work, ctx);
     if (input.decision === 'reject') {
       await tx.query("UPDATE business_plans SET state='rejected' WHERE id=$1", [
         planId,
@@ -403,10 +407,7 @@ export class WorkflowOperatorService {
         expiry,
       ],
     );
-    const operation =
-      snapshot.kind === 'public_reply'
-        ? 'conversation.message.create'
-        : 'aftersales.request.create';
+    const operation = 'aftersales.request.create';
     const logical = `work:${work.id}:plan:${planId}`;
     const payload = {
       snapshot,
@@ -544,20 +545,25 @@ export class WorkflowOperatorService {
     id: string,
     input: {
       expected_revision: number;
-      action: 'close' | 'reopen' | 'merge' | 'claim';
+      action: 'close' | 'reopen' | 'merge' | 'claim' | 'reassign';
       reason: string;
       resolution_code?: string;
       target_work_item_id?: string;
+      target_owner?: string | null;
       evidence_ref?: string;
     },
   ) {
     text(input.reason, 1000);
+    // 主管在权限内改派负责人(§3.2、§11.4):改派需要主管专属权限,
+    // 其余流转只需要 work_items.manage。
+    const required =
+      input.action === 'reassign' ? 'work_items.reassign' : 'work_items.manage';
     return this.flow.db.operator(
       ctx,
       'work.transition',
       id,
       input,
-      'work_items.manage',
+      required,
       async (tx) => {
         const work = await this.flow.db.work(ctx.tenant_id, id, tx);
         this.version(work, input.expected_revision);
@@ -567,6 +573,19 @@ export class WorkflowOperatorService {
             [ctx.tenant_id, id, ctx.actor_id],
           );
           return { id, revision: work.revision + 1, owner_user: ctx.actor_id };
+        }
+        if (input.action === 'reassign') {
+          if (work.state === 'closed') throw new BusinessError('work_closed');
+          // target_owner 为 null 表示退回未分配,由队列继续承载。
+          const target =
+            input.target_owner === undefined || input.target_owner === null
+              ? null
+              : text(input.target_owner, 256);
+          await tx.query(
+            'UPDATE business_work_items SET owner_user=$3,revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND id=$2',
+            [ctx.tenant_id, id, target],
+          );
+          return { id, revision: work.revision + 1, owner_user: target };
         }
         if (input.action === 'close') {
           const resolution = choice(input.resolution_code, [
@@ -771,53 +790,14 @@ export class WorkflowOperatorService {
       },
     );
   }
-  async replyPlan(work: WorkItem, reply: string): Promise<PlanSnapshot> {
-    const conv = await this.flow.conversation(work),
-      c = await this.flow.connection(work.tenant_id, work.connection_id),
-      call = this.flow.callContext(work, c);
-    const current = unwrap(
-      await this.flow.ports
-        .conversation(call)
-        .loadContext(call, {
-          conversation_ref: this.flow.conversationRef(work),
-          include_internal: false,
-          limit: 30,
-        }),
-    );
-    return {
-      work_item_id: work.id,
-      kind: 'public_reply',
-      conversation_ref: this.flow.conversationRef(work),
-      store_scope_id: work.store_scope_id ?? '',
-      target_connection_id: work.connection_id,
-      connection_version: c.config_version,
-      conversation_connection_version: c.config_version,
-      identity_binding_id: null,
-      identity_expires_at: null,
-      customer_id: work.contact_id,
-      generation: conv.generation,
-      ownership_epoch: conv.ownership_epoch,
-      external_snapshot: current.snapshot_ref,
-      ownership_fingerprint: ownershipFingerprint(current),
-      policy_version: 'operator-preview-v1',
-      profile: null,
-      draft: null,
-      facts_hash: stableHash(this.flow.facts(work)),
-      facts_observations: [],
-      evidence_hashes: {},
-      reply_text: reply,
-      notification_template: null,
-      execution_origin: 'operator_directed',
-      created_at: new Date().toISOString(),
-    };
-  }
   version(work: WorkItem, expected: number) {
     integer(expected, 1);
     if (work.revision !== expected) throw new BusinessError('version_conflict');
   }
   role(ctx: OperatorContext, role: string) {
-    if (!ctx.roles.includes('admin') && !ctx.roles.includes(role))
-      throw new BusinessError('forbidden', 403);
+    // 不再有 admin 旁路:管理员身份不构成业务授权(指令 §3.3、§5.3)。
+    // 权限由 API 层按角色派生后下发,这里只做能力校验。
+    if (!ctx.roles.includes(role)) throw new BusinessError('forbidden', 403);
   }
   private async previous(
     ctx: OperatorContext,

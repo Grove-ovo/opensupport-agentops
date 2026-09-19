@@ -10,6 +10,8 @@ const WARNING_VALUES = new Set([
   'assist',
   'escalated',
   'waiting_approval',
+  'waiting_reply',
+  'unverified',
   'evaluating',
 ]);
 const SUCCESS_VALUES = new Set([
@@ -21,6 +23,7 @@ const SUCCESS_VALUES = new Set([
   'succeeded',
   'pass',
   'published',
+  'confirmed',
 ]);
 
 export function StatusBadge({ value }: StatusBadgeProps) {
