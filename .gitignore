@@ -24,15 +24,13 @@ temp/
 # Local AI/editor assistant state
 .codebuddy/
 .workbuddy/
+.workbuddy-ai/
 
 # Local Chatwoot runtime data and generated secrets
 infra/chatwoot/postgres-data/
 infra/chatwoot/redis-data/
 infra/chatwoot/storage/
 infra/chatwoot/secret.key
-
-# Trellis local runtime state
-.trellis/.runtime/
 
 # Local Redis dump and Qoder editor state
 dump.rdb

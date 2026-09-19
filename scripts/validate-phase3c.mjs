@@ -4,7 +4,6 @@ const required = [
   'packages/shared/src/chatwoot-delivery.ts',
   'packages/chatwoot/src/delivery.ts',
   'packages/chatwoot/src/delivery.test.ts',
-  '.trellis/spec/integrations/phase-3c-chatwoot-delivery.md',
   'docs/chatwoot_connector.md',
 ];
 const failures = required

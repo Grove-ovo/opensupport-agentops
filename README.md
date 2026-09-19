@@ -222,22 +222,25 @@ live-service cases.
 
 ## Development Workflow
 
-The repository is managed by Trellis:
+Use the Total PRD for product behavior and the existing code and technical docs
+for implementation context. Work directly on a scoped change, run the relevant
+checks, and keep its Git diff reviewable. There is no required task registration,
+phase template, journal or agent-dispatch ceremony.
 
 ```bash
-npm run trellis:context
-npm run trellis:tasks
+npm run typecheck
+npm run lint
+# Run the package or integration tests relevant to the change.
 ```
 
-Branch policy:
+Use `codex/` for new assistant-created branches unless another name is requested.
+Keep unrelated work out of commits. Existing branch names do not impose a
+mandatory merge strategy. GitHub CI continues to check types, tests, reports and
+security; archived task completion flags are not release prerequisites.
 
-- `main`: stable, fully verified milestones.
-- `dev`: integration branch for completed feature work.
-- `feat/*`: one Trellis task or coherent feature per branch.
-
-Every implementation task is checked, committed, archived, and merged with a
-non-fast-forward merge. GitHub CI runs type-check, diff validation, and the
-full deterministic test/report chain.
+Historical plans, notes and verification records are preserved in
+[the development archive](./docs/archive/trellis/README.md), which is not a source
+of active workflow rules.
 
 ## Security
 

@@ -4,7 +4,6 @@ const required = [
   'packages/runtime-orchestrator/src/orchestrator.ts',
   'packages/runtime-orchestrator/src/orchestrator.test.ts',
   'packages/runtime-orchestrator/src/types.ts',
-  '.trellis/spec/agent/phase-3f-runtime-orchestration.md',
   'docs/runtime_modes.md',
   'docs/approval_flow.md',
 ];

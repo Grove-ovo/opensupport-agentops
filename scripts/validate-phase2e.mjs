@@ -7,7 +7,6 @@ const requiredPaths = [
   'packages/tools/src/repository.ts',
   'packages/tools/src/tools.test.ts',
   'docs/tool_contract.md',
-  '.trellis/spec/agent/phase-2e-tool-contracts.md',
 ];
 const failures = [];
 for (const path of requiredPaths) {

@@ -1,0 +1,13 @@
+{"file": ".trellis/tasks/09-16-interaction-boundary-adjustments/research/gap-analysis.md", "reason": "Full current-vs-target gap analysis with file:line evidence for every layer touched by this refactor"}
+{"file": ".trellis/tasks/09-16-interaction-boundary-adjustments/prd.md", "reason": "Confirmed scope, phase breakdown P0-P6, acceptance criteria mapped to directive checkpoints"}
+{"file": "OpenSupport_AgentOps_Total_PRD.md", "reason": "Canonical PRD v2.4; original directive numbering 1–18 preserved, traceability in section 19; acceptance in sections 13, 17.9, 18.10, 19.7 and 20–22"}
+{"file": ".trellis/spec/agent/index.md", "reason": "Agent pipeline pre-development checklist and quality gates"}
+{"file": ".trellis/spec/agent/phase-3f-runtime-orchestration.md", "reason": "Owns Shadow/Assist/Auto side effects, delivery and approvals - P0 rewrites this boundary"}
+{"file": ".trellis/spec/agent/phase-2f-risk-guardrail.md", "reason": "Rule-first risk precedence; P3 authority decisions must stay rule-based not LLM-judged"}
+{"file": ".trellis/spec/integrations/index.md", "reason": "Integration pre-development checklist"}
+{"file": ".trellis/spec/integrations/conversation-platform-port.md", "reason": "Conversation adapter contract used by the L1 draft-send path and system message marking"}
+{"file": ".trellis/spec/integrations/connector-management.md", "reason": "Connection type vs instance, capability declaration - P4 capability-gap handling depends on this"}
+{"file": ".trellis/spec/frontend/index.md", "reason": "Frontend guidelines entry point for role-scoped nav and the two card templates"}
+{"file": ".trellis/spec/frontend/type-safety.md", "reason": "API/component type patterns for the new tier and card contracts"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "Local vs server state rules for draft editing and stale-operator refresh"}
+{"file": ".trellis/spec/guides/code-reuse-thinking-guide.md", "reason": "Mandatory pre-modification search habit; avoids duplicating existing helpers"}

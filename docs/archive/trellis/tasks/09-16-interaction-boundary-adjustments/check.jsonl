@@ -1,0 +1,9 @@
+{"file": ".trellis/tasks/09-16-interaction-boundary-adjustments/prd.md", "reason": "Acceptance criteria and phase scope to verify against"}
+{"file": ".trellis/tasks/09-16-interaction-boundary-adjustments/research/gap-analysis.md", "reason": "Gap list and the explicit keep-list of existing strengths that must not regress"}
+{"file": "OpenSupport_AgentOps_Total_PRD.md", "reason": "Canonical PRD v2.4; original directive numbering 1–18 preserved, traceability in section 19; acceptance in sections 13, 17.9, 18.10, 19.7 and 20–22"}
+{"file": ".trellis/spec/agent/index.md", "reason": "Agent quality check commands"}
+{"file": ".trellis/spec/agent/phase-3f-runtime-orchestration.md", "reason": "Verify side-effect idempotency and audit references survived the P0 rewrite"}
+{"file": ".trellis/spec/integrations/index.md", "reason": "Integration quality check commands"}
+{"file": ".trellis/spec/frontend/index.md", "reason": "Frontend quality guidelines"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "Testing and locale validation requirements for frontend changes"}
+{"file": ".trellis/spec/guides/code-reuse-thinking-guide.md", "reason": "Check for duplicated logic introduced during the refactor"}

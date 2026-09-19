@@ -9,8 +9,6 @@
     "packages/*"
   ],
   "scripts": {
-    "trellis:context": "python3 ./.trellis/scripts/get_context.py",
-    "trellis:tasks": "python3 ./.trellis/scripts/task.py list --mine",
     "build": "tsc -b --pretty false",
     "db:up": "docker compose -f infra/docker/compose.phase1.yml up -d",
     "db:psql": "psql \"${DATABASE_URL:-postgresql://agentops:agentops@localhost:5432/agentops}\"",

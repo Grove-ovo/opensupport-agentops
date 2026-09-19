@@ -5,7 +5,6 @@ const required = [
   'packages/guardrails/src/guardrails.ts',
   'packages/guardrails/src/guardrails.test.ts',
   'docs/risk_guardrail.md',
-  '.trellis/spec/agent/phase-2f-risk-guardrail.md',
 ];
 const failures = [];
 for (const path of required) {

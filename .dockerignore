@@ -1,6 +1,6 @@
 .git
 .github
-.trellis
+docs/archive
 .agents
 .codex
 node_modules

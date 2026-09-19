@@ -6,7 +6,6 @@ const required = [
   'packages/runtime-control/src/mode-decision.test.ts',
   'infra/migrations/0007_runtime_mode_decisions.sql',
   'infra/verification/phase3b_runtime_mode_decisions.sql',
-  '.trellis/spec/infra/phase-3b-runtime-mode-decision.md',
 ];
 const failures = required
   .filter((path) => !existsSync(path))

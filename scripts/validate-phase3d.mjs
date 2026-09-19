@@ -7,7 +7,6 @@ const required = [
   'infra/migrations/0008_approval_snapshots.sql',
   'infra/verification/phase3d_approval_snapshots.sql',
   'docs/approval_flow.md',
-  '.trellis/spec/infra/phase-3d-approval-snapshots.md',
 ];
 const failures = required
   .filter((path) => !existsSync(path))

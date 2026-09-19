@@ -5,7 +5,6 @@ const required = [
   'packages/agent-runtime/src/runtime.ts',
   'packages/agent-runtime/src/agent-runtime.test.ts',
   'docs/agent_runtime.md',
-  '.trellis/spec/agent/phase-2g-agent-runtime.md',
   'scripts/validate-phase2.mjs',
 ];
 const failures = [];

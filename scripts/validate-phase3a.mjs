@@ -7,7 +7,6 @@ const required = [
   'infra/migrations/0006_ticket_execution_state_machine.sql',
   'infra/verification/phase3a_ticket_execution_state_machine.sql',
   'docs/runtime_modes.md',
-  '.trellis/spec/infra/phase-3a-ticket-execution-state-machine.md',
 ];
 const failures = [];
 for (const path of required) {

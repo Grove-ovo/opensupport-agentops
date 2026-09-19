@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs';
 const required = [
   'packages/eval/src/security.ts',
   'packages/eval/src/security.test.ts',
-  '.trellis/spec/agent/phase-4c-security-eval.md',
   'docs/eval_framework.md',
 ];
 const failures = required

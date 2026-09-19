@@ -4,7 +4,6 @@ const required = [
   'packages/shared/src/load.ts',
   'packages/eval/src/load.ts',
   'packages/eval/src/load.test.ts',
-  '.trellis/spec/agent/phase-5e-application-load-harness.md',
   'docs/benchmark_framework.md',
 ];
 const failures = required

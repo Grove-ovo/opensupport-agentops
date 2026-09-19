@@ -7,7 +7,6 @@ const required = [
   'reports/benchmark_report.md',
   'reports/load_test_report.md',
   'reports/cost_report.md',
-  '.trellis/spec/agent/phase-5f-reports-integration.md',
 ];
 const failures = required
   .filter((path) => !existsSync(path))

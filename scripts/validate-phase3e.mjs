@@ -5,7 +5,6 @@ const required = [
   'packages/approvals/src/actions.test.ts',
   'infra/migrations/0009_approval_actions.sql',
   'infra/verification/phase3e_approval_actions.sql',
-  '.trellis/spec/infra/phase-3e-approval-actions.md',
 ];
 const failures = required
   .filter((path) => !existsSync(path))

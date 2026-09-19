@@ -5,7 +5,6 @@ const required = [
   'packages/eval/src/comparison.test.ts',
   'scripts/generate-phase5-benchmark-report.mjs',
   'reports/benchmark_report.md',
-  '.trellis/spec/agent/phase-5d-comparative-benchmark.md',
   'docs/benchmark_framework.md',
 ];
 const failures = required

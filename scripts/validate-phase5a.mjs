@@ -4,7 +4,6 @@ const required = [
   'packages/shared/src/benchmark.ts',
   'packages/eval/src/benchmark.ts',
   'packages/eval/src/benchmark.test.ts',
-  '.trellis/spec/agent/phase-5a-benchmark-contracts.md',
   'docs/benchmark_framework.md',
 ];
 const failures = required

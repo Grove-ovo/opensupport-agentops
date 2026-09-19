@@ -11,7 +11,6 @@ const required = [
   'reports/security_eval_report.md',
   'reports/failure_analysis.md',
   'docs/failure_buckets.md',
-  '.trellis/spec/agent/phase-4f-failure-buckets-reports.md',
 ];
 const failures = required
   .filter((path) => !existsSync(path))

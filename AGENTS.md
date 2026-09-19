@@ -1,21 +1,15 @@
-<!-- TRELLIS:START -->
-# Trellis Instructions
+# OpenSupport project guidance
 
-These instructions are for AI assistants working in this project.
-
-This project is managed by Trellis. The working knowledge you need lives under `.trellis/`:
-
-- `.trellis/workflow.md` — development phases, when to create tasks, skill routing
-- `.trellis/spec/` — package- and layer-scoped coding guidelines (read before writing code in a given layer)
-- `.trellis/workspace/` — per-developer journals and session traces
-- `.trellis/tasks/` — active and archived tasks (PRDs, research, jsonl context)
-
-If a Trellis command is available on your platform (e.g. `/trellis:finish-work`, `/trellis:continue`), prefer it over manual steps. Not every platform exposes every command.
-
-If you're using Codex or another agent-capable tool, additional project-scoped helpers may live in:
-- `.agents/skills/` — reusable Trellis skills
-- `.codex/agents/` — optional custom subagents
-
-Managed by Trellis. Edits outside this block are preserved; edits inside may be overwritten by a future `trellis update`.
-
-<!-- TRELLIS:END -->
+- Product scope and behavior are defined in `OpenSupport_AgentOps_Total_PRD.md`.
+  Update the relevant section when an agreed requirement changes; avoid parallel PRDs.
+- Work directly on the requested change. No task registration, phase ceremony,
+  JSONL context files, journal entries or mandatory subagent workflow is required.
+- Read relevant code and technical documentation as needed. Historical material in
+  `docs/archive/` is reference only and does not impose rules on current development.
+- Preserve unrelated and uncommitted work. Keep changes scoped and reviewable.
+- Run checks appropriate to the change; distinguish requirements, implemented
+  behavior and verified results. Do not claim live integrations passed from mocks.
+- Keep credentials out of source and logs. Preserve object-level access controls,
+  approval boundaries, idempotency and external-result verification.
+- Use small coherent Git changes; use `codex/` for new assistant-created branches
+  unless the user specifies another name. Do not commit or push unrelated work.

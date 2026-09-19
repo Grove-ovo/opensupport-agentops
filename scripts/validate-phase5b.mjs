@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs';
 const required = [
   'packages/eval/src/reference-adapters.ts',
   'packages/eval/src/reference-adapters.test.ts',
-  '.trellis/spec/agent/phase-5b-reference-adapters.md',
   'docs/benchmark_framework.md',
 ];
 const failures = required

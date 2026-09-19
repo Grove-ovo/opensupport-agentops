@@ -7,7 +7,6 @@ const requiredPaths = [
   'packages/rag/src/rag.test.ts',
   'docs/rag_pipeline.md',
   'reports/rag_eval_baseline.md',
-  '.trellis/spec/agent/phase-2d-rag-evidence.md',
 ];
 const failures = [];
 for (const path of requiredPaths) {

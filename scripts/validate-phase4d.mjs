@@ -7,7 +7,6 @@ const required = [
   'infra/migrations/0011_release_candidates.sql',
   'infra/verification/phase4d_release_candidates.sql',
   'docs/release_gate.md',
-  '.trellis/spec/infra/phase-4d-release-candidate-state-machine.md',
 ];
 const failures = required
   .filter((path) => !existsSync(path))

@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs';
 const required = [
   'packages/eval/src/replay.ts',
   'packages/eval/src/replay.test.ts',
-  '.trellis/spec/agent/phase-4b-replay-eval.md',
   'docs/eval_framework.md',
 ];
 const failures = required
